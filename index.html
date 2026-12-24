@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>VÈO! Đổ đèo Fansipan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Game trượt tuyết 3D điều khiển bằng cơ thể qua camera, chạy ngay trên trình duyệt.">
+<meta name="theme-color" content="#1c1f4a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231c1f4a'/><path d='M4 26 16 6l12 20z' fill='%23fff'/><path d='m11 15 5-9 5 9-5 3z' fill='%23e6335a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=Bungee&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+<style>
+:root{--indigo:#1c1f4a;--pink:#e6335a;--sun:#ffc52e;--snow:#fff;--soft:#c9d2ff;color-scheme:dark;
+  --pt:max(16px,env(safe-area-inset-top,0px));--pr:max(16px,env(safe-area-inset-right,0px));--pb:max(16px,env(safe-area-inset-bottom,0px));--pl:max(16px,env(safe-area-inset-left,0px));
+  --zig:conic-gradient(from 135deg at top,var(--sun) 90deg,#0000 0) 0 0/20px 10px repeat-x}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#8fb4e8;color:var(--snow);font:500 16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+#scene{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+h1,h2,.num,#countdown,#promptText,.toast b{font-family:Bungee,"Be Vietnam Pro",sans-serif;font-weight:400;line-height:1.05}
+button{font:700 16px/1.2 inherit;font-family:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;padding:12px 22px;border-radius:14px;background:#ffffff24;touch-action:manipulation}
+button:hover{background:#ffffff3a}button:disabled{opacity:.6;cursor:progress}
+:focus-visible{outline:3px solid var(--snow);outline-offset:3px}
+.go{background:var(--pink);font-size:19px;padding:17px 28px;box-shadow:0 6px 0 #a11c3d}.go:hover{background:#f3476d}.go:active{translate:0 4px;box-shadow:0 2px 0 #a11c3d}
+.panel{position:fixed;background:var(--indigo);border-radius:22px;overflow:hidden}
+.panel::before{content:"";display:block;height:20px;background:var(--zig),var(--pink)}
+
+#menu{left:max(4vw,var(--pl));top:50%;translate:0 -50%;width:min(430px,calc(100vw - 32px))}
+#menu>div{padding:24px 28px 26px;display:grid;gap:16px}
+#menu h1{font-size:clamp(60px,8vw,92px);color:var(--sun)}
+#menu p{text-wrap:pretty}
+fieldset{border:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}legend{font-weight:700;margin-bottom:8px}
+fieldset label{display:grid;padding:10px 14px;border-radius:14px;background:#ffffff14;cursor:pointer;line-height:1.35;font-weight:700}
+fieldset label span{font-weight:500;font-size:14px;color:var(--soft)}
+fieldset label:has(:checked){background:var(--sun);color:var(--indigo)}fieldset label:has(:checked) span{color:#4a3a10}
+fieldset label:has(:focus-visible){outline:3px solid var(--snow);outline-offset:2px}
+fieldset input{position:absolute;opacity:0;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row button{flex:1 1 140px}
+.small{font-size:14px;color:var(--soft)}#camMsg{color:var(--sun);font-weight:700}#camMsg:empty,#rHint:empty{display:none}
+
+#lobby{left:50%;bottom:var(--pb);translate:-50% 0;width:min(620px,calc(100vw - 32px));text-align:center}
+#lobby>div{padding:16px 22px 20px;display:grid;gap:8px;justify-items:center}#lobbyMsg{font-weight:800;font-size:clamp(18px,2.4vw,24px);line-height:1.3;text-wrap:balance}
+.ring{width:100%;height:12px;border-radius:9px;background:#ffffff22;overflow:hidden}.ring::after{content:"";display:block;height:100%;background:var(--sun);border-radius:9px;transform-origin:0 0;scale:var(--k,0) 1}
+
+#camBox{position:fixed;right:var(--pr);bottom:var(--pb);width:clamp(110px,17vw,220px);border-radius:16px;overflow:hidden;border:4px solid var(--snow);background:var(--indigo)}
+#camBox canvas{display:block;width:100%;height:auto}#camBox.lost{border-color:var(--pink)}
+[data-state=lobby] #camBox{top:var(--pt);bottom:auto;width:clamp(170px,28vw,360px)}
+
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 0 #1c1f4a80,0 0 14px #1c1f4a73}
+#stats{position:absolute;left:var(--pl);top:var(--pt)}#score{font-size:clamp(30px,4.6vw,52px)}#stats p{font-weight:800;font-size:18px;display:flex;gap:14px;align-items:center}#stats svg{width:22px;height:22px;vertical-align:-4px}#mult{color:var(--sun)}
+#route{position:absolute;left:50%;top:var(--pt);translate:-50% 0;width:min(34vw,420px);text-align:center;font-weight:800}
+#bar{height:12px;border-radius:9px;background:#1c1f4a99;position:relative;margin-top:4px}#bar::before{content:"";position:absolute;inset:0;border-radius:9px;background:var(--sun);transform-origin:0 0;scale:var(--p,0) 1}
+#zone{display:block;font-size:17px}@media(prefers-reduced-motion:no-preference){#zone{animation:pop .5s}}
+#tools{position:fixed;right:var(--pr);top:var(--pt);display:flex;gap:8px;z-index:3}#tools button{padding:0;width:48px;background:#1c1f4acc;display:grid;place-items:center}#tools svg{width:24px;height:24px}#mute[data-on=false] .w{display:none}
+[data-state=lobby] #tools{right:auto;left:var(--pl)}body:not([data-state=run]) #pauseBtn{display:none}
+
+#prompt{position:absolute;left:50%;top:21%;translate:-50% 0;display:grid;justify-items:center;gap:6px}
+#prompt .disc{width:clamp(96px,14vmin,136px);aspect-ratio:1;border-radius:50%;padding:9px;background:conic-gradient(var(--sun) calc(var(--k)*1turn),#ffffff55 0)}
+#prompt svg{width:100%;height:100%;border-radius:50%;background:var(--indigo);display:block}#prompt.now .disc{background:var(--pink)}#prompt.now svg{background:var(--pink)}
+#promptText{font-size:clamp(28px,5vmin,46px);white-space:nowrap}
+#poses{position:absolute;left:50%;bottom:calc(var(--pb) + 8px);translate:-50% 0;display:flex;gap:10px;list-style:none;padding:0}
+#poses li{width:clamp(64px,10vw,92px);text-align:center;font-weight:800;font-size:14px;line-height:1.2}#poses svg{display:block;width:100%;aspect-ratio:1;background:var(--indigo);border-radius:16px;margin-bottom:4px}
+#poses[data-done~=up] .up,#poses[data-done~=wide] .wide,#poses[data-done~=one] .one,#poses[data-done~=tuck] .tuck{opacity:.35}
+.stick{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+
+#toasts{position:fixed;left:0;right:0;top:33%;display:grid;justify-items:center;gap:6px;pointer-events:none;text-shadow:0 3px 0 #1c1f4a99}
+.toast{text-align:center;display:grid}.toast b{font-size:clamp(28px,5.6vmin,54px)}.toast span{font-weight:800;font-size:20px}.toast.gold b{color:var(--sun)}.toast.bad b{color:#ff8fa8}
+@media(prefers-reduced-motion:no-preference){.toast{animation:pop .35s,gone .35s 1.15s forwards}}
+@keyframes pop{from{opacity:0;scale:.6}60%{scale:1.08}}@keyframes gone{to{opacity:0;translate:0 -24px}}
+#countdown{position:fixed;inset:0;display:grid;place-items:center;font-size:clamp(110px,30vmin,280px);color:var(--sun);text-shadow:0 8px 0 var(--indigo);pointer-events:none}
+.center{left:50%;top:50%;translate:-50% -50%;width:min(400px,calc(100vw - 32px));text-align:center;z-index:4}.center>div{padding:22px 26px 26px;display:grid;gap:14px}.center h2{font-size:32px}
+
+#results{left:max(4vw,var(--pl));top:50%;translate:0 -50%;width:min(720px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+#results>div{padding:20px 26px 24px;display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:24px;align-items:center}
+#card{width:100%;height:auto;border-radius:10px;display:block}#rScore{font-size:clamp(40px,6vw,62px);color:var(--sun)}
+#stars{display:flex;gap:6px}#stars svg{width:38px;height:38px;fill:#ffffff2b}#stars[data-n="1"]>:nth-child(-n+1),#stars[data-n="2"]>:nth-child(-n+2),#stars[data-n="3"]>*{fill:var(--sun)}
+dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}dd{font-weight:800;margin:0;text-align:right}
+.stack{display:grid;gap:10px}
+@media(max-width:640px),(max-aspect-ratio:1/1){
+  #menu{top:auto;bottom:var(--pb);left:50%;translate:-50% 0}#menu>div{padding:14px 18px 18px;gap:11px}#menu h1{font-size:54px}
+  #route{left:auto;right:var(--pr);top:calc(var(--pt) + 60px);translate:none;width:42vw;text-align:right}#prompt{top:25%}
+  #results{left:50%;translate:-50% -50%}#results>div{grid-template-columns:minmax(0,1fr);gap:14px}#card{width:min(210px,56vw);margin:auto}
+  [data-state=lobby] #camBox{width:38vw}
+  #poses{bottom:calc(var(--pb) + 150px)}}
+@media(max-height:520px) and (orientation:landscape){#menu,#lobby{max-height:calc(100dvh - 16px);overflow:auto}#menu>div{gap:9px;padding:10px 18px 14px}#menu h1{font-size:40px}#prompt{top:15%}}
+</style>
+</head>
+<body data-state="menu">
+<canvas id="scene" aria-label="Khung cảnh trượt tuyết 3D"></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="p-jump" viewBox="0 0 100 100"><g class="stick"><circle cx="50" cy="25" r="7"/><path d="M50 35v20M50 40 34 25M50 40l16-15M50 55l-12 9 3 12M50 55l12 9-3 12M36 90h28M50 98"/></g></symbol>
+  <symbol id="p-duck" viewBox="0 0 100 100"><g class="stick"><circle cx="58" cy="42" r="7"/><path d="M52 50 40 66l18 2-4 17h10M52 53l16 9M26 22h48M50 8v8"/></g></symbol>
+  <symbol id="p-up" viewBox="0 0 100 100"><g class="stick"><circle cx="50" cy="34" r="8"/><path d="M50 44v24M50 49 34 34V16M50 49l16-15V16M50 68 40 88M50 68l10 20"/></g></symbol>
+  <symbol id="p-wide" viewBox="0 0 100 100"><g class="stick"><circle cx="50" cy="26" r="8"/><path d="M50 37v30M14 44h72M50 67 40 88M50 67l10 21"/></g></symbol>
+  <symbol id="p-one" viewBox="0 0 100 100"><g class="stick"><circle cx="50" cy="32" r="8"/><path d="M50 43v26M50 48l17-14V14M50 48 35 58v12M50 69 40 88M50 69l10 19"/></g></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="m12 1.8 3.1 6.6 7.1.9-5.200 5 1.300 7.100L12 17.900 5.700 21.400 7 14.300l-5.200-5 7.100-.9z"/></symbol>
+</defs></svg>
+
+<main>
+<section id="menu" class="panel" aria-labelledby="title"><div>
+  <h1 id="title">VÈO!</h1>
+  <p>Trượt từ đỉnh Fansipan xuống Sa Pa bằng chính cơ thể bạn: nghiêng để rẽ, nhảy, cúi, và tạo dáng trên không.</p>
+  <fieldset><legend>Chọn nhân vật</legend>
+    <label><input type="radio" name="hero" value="0" checked>Bé Mận<span>Heo Ỉ mê tốc độ</span></label>
+    <label><input type="radio" name="hero" value="1">Đội trưởng Cộc<span>Chó cứu hộ núi</span></label>
+  </fieldset>
+  <button id="camBtn" class="go">Bật camera để chơi</button>
+  <p id="camMsg" role="status"></p>
+  <button id="keyBtn">Chơi bằng phím hoặc chạm</button>
+  <p class="small">Hình từ camera được xử lý trên máy bạn, không gửi đi đâu.</p>
+</div></section>
+
+<section id="lobby" class="panel" hidden><div>
+  <p id="lobbyMsg" role="status"></p><div id="ring" class="ring"></div><button id="back">Quay lại</button>
+</div></section>
+
+<div id="hud" hidden>
+  <div id="stats"><div id="score" class="num">0</div><p><span><svg viewBox="0 0 24 24" fill="#ffc52e" aria-hidden="true"><path d="M12 2a2 2 0 0 0-2 2c-3 1-4 4-4 7 0 4-1 5-3 7h18c-2-2-3-3-3-7 0-3-1-6-4-7a2 2 0 0 0-2-2M9.500 19.500a2.500 2.500 0 0 0 5 0z"/></svg> <span id="bells">0</span></span><span id="mult">×1</span><span id="speed"></span></p></div>
+  <div id="route"><span id="zone"></span><div id="bar"></div><span id="alt"></span></div>
+  <div id="prompt" hidden><div class="disc"><svg aria-hidden="true"><use id="promptUse" href="#p-jump"/></svg></div><div id="promptText"></div></div>
+  <ul id="poses" hidden>
+    <li class="up"><svg><use href="#p-up"/></svg>Hai tay lên</li><li class="wide"><svg><use href="#p-wide"/></svg>Dang tay</li><li class="one"><svg><use href="#p-one"/></svg>Một tay</li><li class="tuck"><svg><use href="#p-duck"/></svg>Cúi</li>
+  </ul>
+</div>
+<div id="camBox" hidden><canvas id="cam" width="320" height="240" aria-label="Hình bạn từ camera"></canvas></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="countdown" hidden></div>
+<div id="stepIn" class="panel center" hidden><div><h2>Bạn đâu rồi?</h2><p>Bước vào khung hình để trượt tiếp.</p></div></div>
+<section id="paused" class="panel center" hidden><div><h2 id="pauseWhy"></h2><button id="resume" class="go">Trượt tiếp</button><button id="quit">Về màn hình chính</button></div></section>
+
+<section id="results" class="panel" aria-label="Kết quả" hidden><div>
+  <canvas id="card" width="1080" height="1350" aria-label="Bưu thiếp chuyến trượt của bạn"></canvas>
+  <div><div id="stars" role="img"><svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg></div>
+    <div id="rScore" class="num"></div><p id="rBest"></p>
+    <dl><dt>Chuông</dt><dd id="rBells"></dd><dt>Tuyệt chiêu</dt><dd id="rTricks"></dd><dt>Lần ngã</dt><dd id="rHits"></dd><dt>Tốc độ cao nhất</dt><dd id="rTop"></dd></dl>
+    <div class="stack"><button id="again" class="go">Trượt lại</button><p id="rHint" class="small"></p><div id="ring2" class="ring"></div><div class="row"><button id="save">Lưu bưu thiếp</button><button id="home">Màn hình chính</button></div></div>
+  </div></div></section>
+</main>
+<div id="tools"><button id="pauseBtn" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button id="mute" data-on="true" aria-label="Tắt âm thanh"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path class="w" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button></div>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
