@@ -39,6 +39,7 @@ const FX = {
   launch(t) { hiss('bandpass', 400, t, 0.9, 0.5, master, 3800); osc('sawtooth', 110, t, 0.7, 0.07, master, 520); },
   land(t) { osc('sine', 130, t, 0.28, 0.6, master, 42); hiss('lowpass', 2400, t, 0.35, 0.4, master, 300); },
   duck(t) { hiss('bandpass', 1800, t, 0.25, 0.2, master, 500); },
+  hit(t, n = 1) { const k = song?.key ?? 69, up = [0, 7, 12, 19, 24][Math.min(4, Math.floor(n / 2) % 5)]; osc('triangle', hz(k + 12 + up), t, 0.28, 0.17); osc('sine', hz(k + 24 + up), t + 0.03, 0.4, 0.07); hiss('bandpass', 1900, t, 0.09, 0.26); osc('sine', 150, t, 0.12, 0.28, master, 60); }, // a clap plus a note of the song's own key, climbing with the streak
   trick(t, n = 0) { [0, 4, 7, 12].forEach((s, i) => osc('triangle', hz(72 + n * 2 + s), t + i * 0.055, 0.3, 0.13)); },
   crash(t) { hiss('lowpass', 3000, t, 0.5, 0.7, master, 200); osc('square', 320, t, 0.45, 0.09, master, 70); },
   tick(t) { osc('triangle', hz(76), t, 0.16, 0.25); }, go(t) { [76, 83, 88].forEach((n) => osc('triangle', hz(n), t, 0.6, 0.16)); },

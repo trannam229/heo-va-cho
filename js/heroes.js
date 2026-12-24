@@ -1,6 +1,8 @@
-// Two original heroes; the player picks one.
+// Four original heroes; the player picks one.
 // Mận: a plum-grey Ỉ piglet in a mustard beanie and teal down jacket, trailing a brocade scarf.
 // Cộc: a brindle H'Mông bobtail dog, captain of the mountain rescue, orange jacket and pack.
+// Đôn: a young elephant from Buôn Đôn, violet jacket, Ê Đê brocade headband, a trunk that dances along.
+// Trăng: a moon bear (gấu ngựa), berry jacket carrying the pale crescent this species wears on its chest.
 import * as THREE from 'three';
 import { clamp } from './pose.js';
 const { damp, lerp, smoothstep: ss } = THREE.MathUtils, V3 = THREE.Vector3;
@@ -60,28 +62,37 @@ function puffy(profile, len, tubes, puff = 0.02) { const pts = [], n = tubes * 9
 const UP = new V3(0, -1, 0), dir = new V3();
 const span = (m, a, b) => { m.position.copy(a); m.quaternion.setFromUnitVectors(UP, dir.copy(b).sub(a).normalize()); };
 
+const STOUT = { prof: [0.1, 0.2, 0.3, 0.37, 0.41, 0.4, 0.36], h: 0.62, fat: 1.18, stout: true };
+const KIND = {
+  man: { ...STOUT, name: 'Bé Mận', jacket: '#0f8f8c', jacket2: '#0b6b70', pants: '#2b2f5e', glove: '#e0a21d', boot: '#dfe4ee', sheet: '#c42a4e', scarf: '#17a398', lens: '#ff7a4a', iris: '#5a3a22', nose: '#d98f94', go: [0.255, -0.205, 0.42], eye: [0.105, 0.045, -0.258, 0.052] },
+  coc: { prof: [0.09, 0.2, 0.275, 0.3, 0.29, 0.275, 0.27], h: 0.68, fat: 1, stout: false, name: 'Đội trưởng Cộc', jacket: '#f25a12', jacket2: '#26306e', pants: '#23262f', glove: '#1d2230', boot: '#f3b51f', sheet: '#e9a51c', scarf: '#26306e', lens: '#3fa9ff', iris: '#7a4a16', nose: '#17131a', go: [0.155, -0.155, 0.75], eye: [0.085, 0.045, -0.2, 0.046] },
+  voi: { ...STOUT, fat: 1.3, name: 'Voi Đôn', jacket: '#6a4fc0', jacket2: '#43308c', pants: '#2c3a55', glove: '#ffc52e', boot: '#e9e2f5', sheet: '#5b3fb5', scarf: '#c42a4e', lens: '#35d0a5', iris: '#6b4426', nose: '#8d97a8', go: [0.245, -0.2, 0.5], eye: [0.135, 0.035, -0.232, 0.046] },
+  gau: { ...STOUT, name: 'Gấu Trăng', jacket: '#b8264f', jacket2: '#7c1838', pants: '#2a2f3d', glove: '#f3e6c4', boot: '#e8c27a', sheet: '#2f7fc4', scarf: '#e0a21d', lens: '#ffc52e', iris: '#8a5320', nose: '#17131a', go: [0.2, -0.175, 0.6], eye: [0.098, 0.035, -0.222, 0.044] },
+};
 export class Hero {
   constructor(kind, env) {
-    const pig = (this.pig = kind === 'man'); this.name = pig ? 'Bé Mận' : 'Đội trưởng Cộc';
+    const Q = KIND[kind], pig = kind === 'man', stout = Q.stout; this.kind = kind; this.name = Q.name;
     this.root = new THREE.Group(); this.spin = group(this.root, [0, 0.95, 0]); const rig = (this.rig = group(this.spin, [0, -0.95, 0]));
-    const jacket = cloth(pig ? '#0f8f8c' : '#f25a12'), jacket2 = cloth(pig ? '#0b6b70' : '#26306e'), pants = cloth(pig ? '#2b2f5e' : '#23262f', { roughness: 0.75 }), glove = cloth(pig ? '#e0a21d' : '#1d2230'), dark = new THREE.MeshStandardMaterial({ color: '#17141c', roughness: 0.35 });
-    const shell = new THREE.MeshStandardMaterial({ color: pig ? '#dfe4ee' : '#f3b51f', roughness: 0.25, envMap: env, envMapIntensity: 0.5 }), metal = new THREE.MeshStandardMaterial({ color: '#c9d0da', roughness: 0.25, metalness: 0.9, envMap: env }), refl = new THREE.MeshStandardMaterial({ color: '#e9edf2', roughness: 0.35, emissive: '#8d95a0', emissiveIntensity: 0.25 });
-    const topSheet = new THREE.MeshStandardMaterial({ map: brocade(pig ? '#c42a4e' : '#e9a51c'), roughness: 0.28, envMap: env, envMapIntensity: 0.6 });
+    const jacket = cloth(Q.jacket), jacket2 = cloth(Q.jacket2), pants = cloth(Q.pants, { roughness: 0.75 }), glove = cloth(Q.glove), dark = new THREE.MeshStandardMaterial({ color: '#17141c', roughness: 0.35 });
+    const shell = new THREE.MeshStandardMaterial({ color: Q.boot, roughness: 0.25, envMap: env, envMapIntensity: 0.5 }), metal = new THREE.MeshStandardMaterial({ color: '#c9d0da', roughness: 0.25, metalness: 0.9, envMap: env }), refl = new THREE.MeshStandardMaterial({ color: '#e9edf2', roughness: 0.35, emissive: '#8d95a0', emissiveIntensity: 0.25 });
+    const topSheet = new THREE.MeshStandardMaterial({ map: brocade(Q.sheet), roughness: 0.28, envMap: env, envMapIntensity: 0.6 });
 
     // skis with a real shovel, waist and turned-up tip
     const sk = new THREE.PlaneGeometry(1, 1, 2, 40).rotateX(-Math.PI / 2), sp = sk.attributes.position; const bottom = [];
     for (let i = 0; i < sp.count; i++) { const t = 0.5 - sp.getZ(i), w = 0.052 + 0.02 * (2 * t - 1) ** 2, tip = t > 0.94 ? Math.sqrt(Math.max(0, 1 - ((t - 0.94) / 0.06) ** 2)) : 1; sp.setXYZ(i, sp.getX(i) * 2 * w * tip, 0.022 + 0.24 * ss(t, 0.82, 1.06) ** 1.6 + 0.05 * ss(0.06 - t, 0, 0.06), 0.82 - t * 1.95); } sk.computeVertexNormals(); topSheet.side = THREE.DoubleSide;
     this.feet = [-1, 1].map((s) => { const g = group(rig, [s * 0.15, 0, 0]); add(g, sk, topSheet); add(g, new THREE.BoxGeometry(0.075, 0.035, 0.34), dark, [0, 0.045, 0.02]);
       const b = add(g, blob([[0, 0, 0.02, 0.085, 0.09, 0.13], [0, -0.02, -0.1, 0.075, 0.065, 0.1], [0, 0.12, 0.05, 0.08, 0.13, 0.085]], 0.05, () => '#ffffff', 24, 18), shell, [0, 0.14, 0]); for (const y of [-0.01, 0.07, 0.14]) add(g, new THREE.TorusGeometry(0.083, 0.011, 6, 20), dark, [0, 0.15 + y, 0.02], [1, 1.25, 1], [Math.PI / 2 - 0.25, 0, 0]); return g; });
-    this.L = 0.4; const fat = pig ? 1.18 : 1;
+    this.L = 0.4; const fat = Q.fat;
     this.legs = [-1, 1].map(() => ({ up: add(rig, puffy([0.135 * fat, 0.14 * fat, 0.12 * fat, 0.105 * fat], this.L + 0.05, 1, 0.012), pants), lo: add(rig, puffy([0.105 * fat, 0.115 * fat, 0.105 * fat, 0.12 * fat], this.L, 1, 0.012), pants), knee: add(rig, SPH, pants, [0, 0, 0], 0.112 * fat) }));
 
     const T = (this.torso = group(rig)); // origin at the hips, spine up
-    const prof = pig ? [0.1, 0.2, 0.3, 0.37, 0.41, 0.4, 0.36] : [0.09, 0.2, 0.275, 0.3, 0.29, 0.275, 0.27];
-    this.h = pig ? 0.62 : 0.68; add(T, puffy(prof, this.h + 0.06, pig ? 6 : 7, 0.03), jacket, [0, this.h, 0], [1, 1, pig ? 0.95 : 0.8]); add(T, SPH, pants, [0, 0, 0.01], pig ? [0.34, 0.2, 0.32] : [0.25, 0.18, 0.21]);
-    add(T, new THREE.TorusGeometry(pig ? 0.17 : 0.14, 0.065, 12, 28), jacket2, [0, this.h - 0.01, 0], [1, 1, 1.5], [Math.PI / 2, 0, 0]);
-    add(T, puffy(pig ? [0.38, 0.41, 0.4] : [0.285, 0.29, 0.28], 0.11, 1, 0.02), jacket2, [0, 0.13, 0], [1.02, 1, pig ? 0.97 : 0.82]);
+    this.h = Q.h; add(T, puffy(Q.prof, this.h + 0.06, stout ? 6 : 7, 0.03), jacket, [0, this.h, 0], [1, 1, stout ? 0.95 : 0.8]); add(T, SPH, pants, [0, 0, 0.01], stout ? [0.34, 0.2, 0.32] : [0.25, 0.18, 0.21]);
+    add(T, new THREE.TorusGeometry(stout ? 0.17 : 0.14, 0.065, 12, 28), jacket2, [0, this.h - 0.01, 0], [1, 1, 1.5], [Math.PI / 2, 0, 0]);
+    add(T, puffy(stout ? [0.38, 0.41, 0.4] : [0.285, 0.29, 0.28], 0.11, 1, 0.02), jacket2, [0, 0.13, 0], [1.02, 1, stout ? 0.97 : 0.82]);
     if (pig) { const c = new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => new V3(Math.cos(i * 0.62) * (0.075 - i * 0.0015), Math.sin(i * 0.62) * (0.075 - i * 0.0015), i * 0.0105))); this.tail = group(T, [0, 0.2, 0.36]); add(this.tail, new THREE.TubeGeometry(c, 70, 0.02, 8), new THREE.MeshStandardMaterial({ color: '#8d6472', roughness: 0.7 })); }
+    else if (kind === 'voi') { this.tail = group(T, [0, 0.14, 0.36]); add(this.tail, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0, 0], [0, -0.06, 0.09], [0, -0.2, 0.12], [0, -0.32, 0.1]].map((q) => new V3(...q))), 20, 0.018, 8), new THREE.MeshStandardMaterial({ color: '#7f8a9c', roughness: 0.8 })); furry(this.tail, blob([[0, 0, 0, 0.032, 0.055, 0.032]], 0.02, () => '#4a4652', 16, 12), 0.03, false, [0, -0.34, 0.1]); }
+    else if (kind === 'gau') { this.tail = furry(T, blob([[0, 0, 0, 0.075, 0.07, 0.07]], 0.02, () => '#3b3139', 20, 14), 0.045, false, [0, 0.1, 0.37]);
+      add(T, new THREE.TorusGeometry(0.2, 0.05, 10, 40, 2.5), new THREE.MeshStandardMaterial({ color: '#fff0cf', roughness: 0.8 }), [0, 0.5, -0.355], [1, 1, 0.9], [0.1, 0, Math.PI + 0.32]); }
     else {
       for (const y of [0.24, 0.44]) add(T, new THREE.TorusGeometry(0.307 - y * 0.03, 0.014, 6, 40), refl, [0, y, 0], [1, 0.8, 1.7], [Math.PI / 2, 0, 0]);
       const pk = group(T, [0, 0.38, 0.29]); add(pk, blob([[0, 0, 0, 0.2, 0.25, 0.11], [0, -0.1, 0.06, 0.16, 0.11, 0.08]], 0.05, () => '#ffffff', 32, 24), jacket2); add(pk, puffy([0.04, 0.075, 0.075, 0.04], 0.4, 1), cloth('#c9302c'), [-0.2, 0.25, 0], 1, [0, 0, Math.PI / 2]);
@@ -89,11 +100,11 @@ export class Hero {
       this.tail = furry(T, blob([[0, 0, 0, 0.06, 0.06, 0.09]], 0.02, () => '#8a5a30', 20, 14), 0.045, true, [0, 0.08, 0.25]);
     }
 
-    this.arms = [-1, 1].map((s) => { const a = group(T, [s * (pig ? 0.27 : 0.235), this.h - 0.1, 0]), U = 0.29; add(a, SPH, jacket, [0, 0, 0], 0.115 * fat); add(a, puffy([0.11, 0.115, 0.1, 0.09].map((r) => r * fat), U + 0.03, 3, 0.02), jacket);
+    this.arms = [-1, 1].map((s) => { const a = group(T, [s * (stout ? 0.27 : 0.235), this.h - 0.1, 0]), U = 0.29; add(a, SPH, jacket, [0, 0, 0], 0.115 * fat); add(a, puffy([0.11, 0.115, 0.1, 0.09].map((r) => r * fat), U + 0.03, 3, 0.02), jacket);
       const e = group(a, [0, -U, 0]); add(e, SPH, jacket, [0, 0, 0], 0.09 * fat); add(e, puffy([0.09, 0.095, 0.085, 0.07].map((r) => r * fat), U, 3, 0.018), jacket); add(e, puffy([0.075, 0.085, 0.08], 0.09, 1, 0.012), glove, [0, -U + 0.05, 0]); add(e, blob([[0, 0, 0, 0.075, 0.09, 0.065], [s * -0.05, 0.01, -0.04, 0.03, 0.055, 0.03]], 0.03, () => '#ffffff', 22, 16), glove, [0, -U - 0.07, 0]);
       const p = (this.poles ??= [])[(s + 1) / 2] = group(e, [0, -U - 0.08, 0]); add(p, new THREE.CylinderGeometry(0.009, 0.007, 1.1, 8), metal, [0, -0.45, 0]); add(p, new THREE.CylinderGeometry(0.018, 0.018, 0.15, 8), dark); add(p, new THREE.CylinderGeometry(0.05, 0.05, 0.012, 14), glove, [0, -0.93, 0]); return { a, e }; });
 
-    const H = (this.head = group(T, [0, this.h + 0.28, -0.03])), nose = new THREE.MeshStandardMaterial({ color: pig ? '#d98f94' : '#17131a', roughness: pig ? 0.6 : 0.18, envMap: env, envMapIntensity: pig ? 0.1 : 0.35 });
+    const H = (this.head = group(T, [0, this.h + 0.28, -0.03])), nose = new THREE.MeshStandardMaterial({ color: Q.nose, roughness: pig ? 0.6 : 0.18, envMap: env, envMapIntensity: pig ? 0.1 : 0.35 });
     H.scale.setScalar(1.16);
     if (pig) {
       furry(H, blob([[0, 0.02, 0.02, 0.275, 0.26, 0.27], [0, -0.1, -0.2, 0.115, 0.095, 0.18], [0, -0.115, -0.31, 0.092, 0.076, 0.05], [0.15, -0.1, -0.05, 0.14, 0.14, 0.15], [-0.15, -0.1, -0.05, 0.14, 0.14, 0.15], [0, -0.19, -0.13, 0.12, 0.07, 0.14]], 0.07,
@@ -103,6 +114,23 @@ export class Hero {
       this.ears = [-1, 1].map((s) => { const e = group(H, [s * 0.215, 0.13, -0.05]); furry(e, blob([[s * 0.07, 0.03, -0.01, 0.115, 0.07, 0.03], [s * 0.14, -0.04, -0.07, 0.085, 0.09, 0.028], [s * 0.17, -0.13, -0.12, 0.035, 0.07, 0.022]], 0.06, (x, y, z, n) => mixC('#8b6b80', '#d38f95', ss(-n.z, 0.35, 0.8)), 30, 24), 0.009, false); return e; });
       const wool = new THREE.MeshStandardMaterial({ color: '#dc9c1a', roughness: 1, bumpMap: ribs(), bumpScale: 5 }), hat = blob([[0, 0.1, 0.04, 0.275, 0.25, 0.265], [0, 0.26, 0.06, 0.15, 0.12, 0.15]], 0.1, () => '#ffffff'); wool.bumpMap.repeat.set(3, 1); add(H, hat, wool, [0, 0.055, 0.01]);
       add(H, new THREE.TorusGeometry(0.262, 0.048, 12, 60), wool, [0, 0.16, 0.045], [1, 1, 1.15], [Math.PI / 2 - 0.22, 0, 0]); furry(H, blob([[0, 0, 0, 0.075, 0.075, 0.075]], 0.02, () => '#fff4dc', 24, 18), 0.06, false, [0, 0.46, 0.09]);
+    } else if (kind === 'voi') {
+      const grey = '#8f9bb0', pink = '#d9a0a8', hide = new THREE.MeshStandardMaterial({ color: grey, roughness: 0.75 });
+      furry(H, blob([[0, 0.02, 0.02, 0.265, 0.25, 0.255], [0.085, 0.15, -0.03, 0.15, 0.14, 0.16], [-0.085, 0.15, -0.03, 0.15, 0.14, 0.16], [0.13, -0.1, -0.07, 0.125, 0.125, 0.14], [-0.13, -0.1, -0.07, 0.125, 0.125, 0.14], [0, -0.05, -0.2, 0.115, 0.115, 0.11], [0, -0.2, -0.1, 0.1, 0.06, 0.1]], 0.08,
+        (x, y, z) => mixC(grey, pink, ss(0.07 - Math.hypot(Math.abs(x) - 0.2, y + 0.1), 0, 0.05) * 0.7 + ss(-y, 0.17, 0.24) * 0.5)), 0.008, false);
+      // the trunk: a chain of rounded links, each turning a little more than the last
+      this.trunk = []; let link = group(H, [0, -0.05, -0.255]); for (let i = 0; i < 8; i++) { const R = 0.092 - i * 0.0065; add(link, SPH, hide, [0, 0, 0], [R, R * 0.98, R]); add(link, new THREE.CylinderGeometry(R, R - 0.0065, 0.062, 22, 1, true), hide, [0, -0.031, 0]); add(link, new THREE.TorusGeometry(R - 0.004, 0.006, 6, 24), hide, [0, -0.03, 0], 1, [Math.PI / 2, 0, 0]); this.trunk.push(link); link = group(link, [0, -0.062, 0]); }
+      add(this.trunk[7], SPH, new THREE.MeshStandardMaterial({ color: pink, roughness: 0.7 }), [0, -0.034, 0], [0.037, 0.02, 0.037]);
+      for (const s of [-1, 1]) add(H, new THREE.CapsuleGeometry(0.02, 0.075, 6, 14), new THREE.MeshStandardMaterial({ color: '#fff6e0', roughness: 0.3 }), [s * 0.115, -0.165, -0.235], 1, [0.95, 0, s * 0.12]);
+      this.ears = [-1, 1].map((s) => { const e = group(H, [s * 0.225, 0.06, 0.03]); furry(e, blob([[s * 0.15, 0.03, 0, 0.19, 0.2, 0.034], [s * 0.13, -0.12, 0, 0.13, 0.15, 0.03]], 0.06, (x, y, z, n) => mixC(grey, pink, ss(-n.z, 0.3, 0.8) * ss(0.2 - Math.hypot(x - s * 0.15, y + 0.02), 0, 0.07)), 40, 28), 0.008, false); return e; });
+      add(H, new THREE.TorusGeometry(0.252, 0.034, 12, 60), new THREE.MeshStandardMaterial({ map: brocade('#c42a4e'), roughness: 0.9 }), [0, 0.185, 0.015], [1, 0.98, 1.35], [Math.PI / 2 - 0.2, 0, 0]);
+      furry(H, blob([[0, 0, 0, 0.05, 0.04, 0.05]], 0.02, () => '#5a5563', 18, 12), 0.085, false, [0, 0.285, 0.0]);
+    } else if (kind === 'gau') {
+      const coat = '#40353d', tan = '#d8b184';
+      furry(H, blob([[0, 0.02, 0.02, 0.26, 0.235, 0.235], [0, -0.075, -0.19, 0.105, 0.085, 0.125], [0.13, -0.06, -0.02, 0.135, 0.135, 0.14], [-0.13, -0.06, -0.02, 0.135, 0.135, 0.14], [0, 0.07, -0.12, 0.13, 0.07, 0.1]], 0.07,
+        (x, y, z) => mixC(coat, tan, ss(0.14 - Math.hypot(x, (y + 0.085) * 1.1), 0, 0.045) * ss(-z, 0.17, 0.22) + ss(0.034 - Math.hypot(Math.abs(x) - 0.09, y - 0.115), 0, 0.02) * ss(-z, 0.1, 0.15) * 0.8)), 0.038, false);
+      add(H, blob([[0, 0, 0, 0.048, 0.033, 0.03], [0, -0.02, 0, 0.02, 0.025, 0.02]], 0.02, () => '#ffffff', 22, 16), nose, [0, -0.035, -0.345]); add(H, new THREE.TorusGeometry(0.05, 0.006, 6, 18, 2.4), dark, [0, -0.1, -0.33], 1, [0.5, 0, Math.PI + 0.37]);
+      this.ears = [-1, 1].map((s) => { const e = group(H, [s * 0.195, 0.175, 0.03]); furry(e, blob([[0, 0.045, 0, 0.09, 0.09, 0.038]], 0.04, (x, y, z, n) => mixC(coat, '#a98272', ss(-n.z, 0.45, 0.85) * ss(0.065 - Math.hypot(x, y - 0.045), 0, 0.02)), 24, 20), 0.03, false); return e; });
     } else {
       furry(H, blob([[0, 0.02, 0.02, 0.235, 0.205, 0.22], [0, -0.06, -0.21, 0.1, 0.082, 0.155], [0.1, -0.06, -0.05, 0.11, 0.11, 0.13], [-0.1, -0.06, -0.05, 0.11, 0.11, 0.13], [0, 0.07, -0.13, 0.12, 0.06, 0.09]], 0.07,
         (x, y, z) => mixC('#9b6431', '#ecd6b0', ss(-y - z * 0.35, 0.1, 0.17) + ss(0.05 - Math.hypot(Math.abs(x) - 0.085, y - 0.115), 0, 0.03) * ss(-z, 0.1, 0.15))), 0.042, true);
@@ -110,14 +138,14 @@ export class Hero {
       this.ears = [-1, 1].map((s) => { const e = group(H, [s * 0.135, 0.17, 0.02]); furry(e, blob([[0, 0.03, 0, 0.075, 0.09, 0.035], [s * 0.012, 0.13, 0, 0.035, 0.1, 0.02]], 0.05, (x, y, z, n) => mixC('#7a4a24', '#e0b59a', ss(-n.z, 0.4, 0.85)), 24, 20), 0.026, true); return e; });
     }
     // goggles: pushed up on the forehead, mirrored lens
-    const go = group(H, pig ? [0, 0.255, -0.205] : [0, 0.155, -0.155]); go.rotation.x = pig ? 0.42 : 0.75; const lens = new THREE.MeshStandardMaterial({ color: pig ? '#ff7a4a' : '#3fa9ff', roughness: 0.12, metalness: 0.5, envMap: env, envMapIntensity: 0.7 });
-    add(go, blob([[0.07, 0, 0, 0.1, 0.075, 0.05], [-0.07, 0, 0, 0.1, 0.075, 0.05]], 0.05, () => '#ffffff', 32, 20), dark, [0, 0, 0]); add(go, blob([[0.065, 0, 0, 0.088, 0.062, 0.05], [-0.065, 0, 0, 0.088, 0.062, 0.05]], 0.05, () => '#ffffff', 32, 20), lens, [0, 0, -0.014]); if (!pig) add(H, new THREE.TorusGeometry(0.228, 0.02, 8, 48), jacket2, [0, 0.105, 0.02], [1, 1.05, 1.7], [Math.PI / 2 + 0.28, 0, 0]);
-    const wet = new THREE.MeshStandardMaterial({ color: '#0d0a10', roughness: 0.05, envMap: env, envMapIntensity: 0.9 }), iris = new THREE.MeshStandardMaterial({ color: pig ? '#5a3a22' : '#7a4a16', roughness: 0.15, envMap: env, envMapIntensity: 0.5 }), sclera = new THREE.MeshStandardMaterial({ color: '#f4efe9', roughness: 0.15 });
-    this.eyes = [-1, 1].map((s) => { const e = group(H, pig ? [s * 0.105, 0.045, -0.258] : [s * 0.085, 0.045, -0.2]), r = pig ? 0.052 : 0.046; e.rotation.y = -s * 0.3; add(e, SPH, sclera, [0, 0, 0], [r, r * 1.05, r * 0.8]); add(e, SPH, iris, [0, 0, -r * 0.36], [r * 0.76, r * 0.82, r * 0.52]); add(e, SPH, wet, [0, 0, -r * 0.52], [r * 0.5, r * 0.56, r * 0.42]); add(e, SPH, new THREE.MeshBasicMaterial({ color: '#fff' }), [r * 0.28, r * 0.34, -r * 0.88], r * 0.13); return e; });
+    const go = group(H, [0, Q.go[0], Q.go[1]]); go.rotation.x = Q.go[2]; const lens = new THREE.MeshStandardMaterial({ color: Q.lens, roughness: 0.12, metalness: 0.5, envMap: env, envMapIntensity: 0.7 });
+    add(go, blob([[0.07, 0, 0, 0.1, 0.075, 0.05], [-0.07, 0, 0, 0.1, 0.075, 0.05]], 0.05, () => '#ffffff', 32, 20), dark, [0, 0, 0]); add(go, blob([[0.065, 0, 0, 0.088, 0.062, 0.05], [-0.065, 0, 0, 0.088, 0.062, 0.05]], 0.05, () => '#ffffff', 32, 20), lens, [0, 0, -0.014]); if (kind === 'coc' || kind === 'gau') add(H, new THREE.TorusGeometry(kind === 'gau' ? 0.25 : 0.228, 0.02, 8, 48), jacket2, [0, 0.105, 0.02], [1, 1.05, 1.7], [Math.PI / 2 + 0.28, 0, 0]);
+    const wet = new THREE.MeshStandardMaterial({ color: '#0d0a10', roughness: 0.05, envMap: env, envMapIntensity: 0.9 }), iris = new THREE.MeshStandardMaterial({ color: Q.iris, roughness: 0.15, envMap: env, envMapIntensity: 0.5 }), sclera = new THREE.MeshStandardMaterial({ color: '#f4efe9', roughness: 0.15 });
+    this.eyes = [-1, 1].map((s) => { const e = group(H, [s * Q.eye[0], Q.eye[1], Q.eye[2]]), r = Q.eye[3]; e.rotation.y = -s * 0.3; add(e, SPH, sclera, [0, 0, 0], [r, r * 1.05, r * 0.8]); add(e, SPH, iris, [0, 0, -r * 0.36], [r * 0.76, r * 0.82, r * 0.52]); add(e, SPH, wet, [0, 0, -r * 0.52], [r * 0.5, r * 0.56, r * 0.42]); add(e, SPH, new THREE.MeshBasicMaterial({ color: '#fff' }), [r * 0.28, r * 0.34, -r * 0.88], r * 0.13); return e; });
 
     // brocade scarf: a ribbon that streams behind
     const n = 18; this.rib = new THREE.BufferGeometry(); this.rib.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); this.rib.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 4), 2)); const idx = []; for (let i = 0; i < n; i++) { this.rib.attributes.uv.setXY(i * 2, 0, i / 7); this.rib.attributes.uv.setXY(i * 2 + 1, 1, i / 7); if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } this.rib.setIndex(idx);
-    const sm = new THREE.MeshStandardMaterial({ map: brocade(pig ? '#17a398' : '#26306e'), side: THREE.DoubleSide, roughness: 0.9 }); this.ribbon = new THREE.Mesh(this.rib, sm); this.ribbon.castShadow = true; this.ribbon.frustumCulled = false; rig.add(this.ribbon); add(T, new THREE.TorusGeometry(pig ? 0.175 : 0.15, 0.06, 12, 30), sm, [0, this.h + 0.045, -0.005], [1.05, 1, 1.25], [Math.PI / 2 - 0.1, 0, 0]);
+    const sm = new THREE.MeshStandardMaterial({ map: brocade(Q.scarf), side: THREE.DoubleSide, roughness: 0.9 }); this.ribbon = new THREE.Mesh(this.rib, sm); this.ribbon.castShadow = true; this.ribbon.frustumCulled = false; rig.add(this.ribbon); add(T, new THREE.TorusGeometry(stout ? 0.175 : 0.15, 0.06, 12, 30), sm, [0, this.h + 0.045, -0.005], [1.05, 1, 1.25], [Math.PI / 2 - 0.1, 0, 0]);
 
     this.shadow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 28).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { o: { value: 0.4 } }, vertexShader: 'varying vec2 v; void main(){ v=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float o; void main(){ gl_FragColor=vec4(.05,.1,.25,o*smoothstep(.5,.05,length(v))); }' }));
     this.arm = [{ a: -0.5, b: 0, f: 0.5, g: 0.8 }, { a: 0.5, b: 0, f: 0.5, g: 0.8 }]; this.c = 0; this.lean = 0; this.blink = 2; this.k = { A: new V3(), K: new V3(), H: new V3(), n: new V3() };
@@ -127,7 +155,7 @@ export class Hero {
 
   animate(dt, t, o) {
     this.c = damp(this.c, o.crouch, 12, dt); this.lean = damp(this.lean, o.lean, 8, dt);
-    const c = this.c, w = Math.min(1, o.speed / 20), l = this.lean, stance = 0.32 * w, bend = clamp(stance + c * 0.8 + (o.air ? 0.25 : 0), 0, 1), chatter = Math.sin(t * 31) * 0.006 * w * (o.air ? 0 : 1);
+    const c = this.c, joy = o.joy ?? 0, w = Math.min(1, o.speed / 20), l = this.lean, stance = 0.32 * w, bend = clamp(stance + c * 0.8 + (o.air ? 0.25 : 0), 0, 1), chatter = Math.sin(t * 31) * 0.006 * w * (o.air ? 0 : 1);
     this.root.rotation.set(o.pitch, o.yaw, 0, 'YXZ'); this.rig.rotation.z = -l * 0.48; // whole body tips into the turn, chest stays upright
     let hy = lerp(0.98, 0.52, bend) + chatter + Math.sin(t * 2) * 0.006 * (1 - w), hz = 0.06 + bend * 0.2; let hx = l * 0.05;
     const D = o.dance, hop = [0, 0]; if (D) { hx += D.sway * 0.09; hy += D.bob * 0.05 - 0.05; hop[D.foot] = D.lift * 0.13; } // hips, bounce and stepping feet follow the beat
@@ -154,7 +182,9 @@ export class Hero {
     for (let i = 0; i < P.count / 2; i++) { const q = i / 17, amp = q * (0.35 + 0.35 * back), ph = t * (3 + 8 * back) - i * 0.62, wy = Math.sin(ph) * amp, wx = Math.cos(ph * 0.7 + 1) * amp * 0.7 - l * 0.5 * q, half = 0.075, tw = Math.sin(ph * 0.8) * 0.5 * q;
       P.setXYZ(i * 2, x - half * Math.cos(tw), y - half * Math.sin(tw), z); P.setXYZ(i * 2 + 1, x + half * Math.cos(tw), y + half * Math.sin(tw), z); const st = 0.072; x += wx * st; y += (lerp(-1, 0.22, back) + wy) * st; z += lerp(0.12 + 0.25 * Math.exp(-i), 1, back) * st; }
     P.needsUpdate = true; this.rib.computeVertexNormals();
-    this.ears.forEach((g, i) => { const s = i ? 1 : -1; g.rotation.z = this.pig ? s * (0.3 * w + 0.13 * Math.sin(t * 14 + i) * w) : -s * 0.12 * w; g.rotation.x = this.pig ? -0.15 * w : 0.55 * w + 0.05 * Math.sin(t * 17 + i) * w; });
+    this.ears.forEach((g, i) => { const s = i ? 1 : -1; if (this.kind === 'voi') { g.rotation.y = s * (-0.35 - 0.35 * w + 0.16 * Math.sin(t * (D ? 6 : 2.2 + 9 * w)) + 0.3 * joy); return; } if (this.kind === 'gau') { g.rotation.z = -s * (0.12 * w + 0.1 * joy); return; }
+      const floppy = this.kind === 'man'; g.rotation.z = floppy ? s * (0.3 * w + 0.13 * Math.sin(t * 14 + i) * w) : -s * 0.12 * w; g.rotation.x = floppy ? -0.15 * w : 0.55 * w + 0.05 * Math.sin(t * 17 + i) * w; });
+    this.trunk?.forEach((g, i) => { const lift = Math.max(joy, o.cheer ? 1 : 0, o.air ? 0.6 : 0); this.lift = i ? this.lift : damp(this.lift ?? 0, lift, 9, dt); const u = this.lift; g.rotation.x = lerp(i ? (i < 4 ? -0.17 : 0.3) : 0.95, i ? 0.27 : 1.45, u) + Math.sin(t * 2.4 - i * 0.5) * 0.04; g.rotation.z = (D ? D.sway * 0.11 : Math.sin(t * 1.7 - i * 0.4) * 0.05) - l * 0.06; }); // it trumpets when a move lands
     this.tail.rotation.z = Math.sin(t * (o.cheer ? 22 : 9)) * 0.3; this.blink -= dt; if (this.blink < -0.12) this.blink = 1.5 + Math.random() * 3; const open = this.blink < 0 ? 0.1 : 1; this.eyes.forEach((g) => (g.scale.y = open));
     this.shadow.scale.setScalar(clamp(1 + o.height * 0.05, 1, 1.5)); this.shadow.material.uniforms.o.value = 0.38 * clamp(1 - o.height * 0.12, 0.3, 1);
   }

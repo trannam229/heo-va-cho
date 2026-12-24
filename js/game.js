@@ -8,9 +8,10 @@ import { Hero } from './heroes.js';
 import { PoseTracker, clamp } from './pose.js';
 import { Camera } from './camera.js';
 import { buildCourse, buildFlags, buildWalls } from './course.js';
-import { POSES, SONGS, HOLES, RECALL, RATES, ARROW, buildDance, barsOf, match, rate, noteScore, dancePoints, recallRound, figure } from './dance.js';
+import { POSES, SONGS, HOLES, RECALL, RATES, ARROW, buildDance, barsOf, match, rate, noteScore, dancePoints, recallRound, figure, armMatch, inWindow, HIT } from './dance.js';
 import { Stage, STAGE, DECK } from './stage.js';
 import * as audio from './audio.js';
+import { PERIODS, NAME, top, rank, prune, parse } from './board.js';
 
 const { damp, lerp, smoothstep } = THREE.MathUtils;
 // every way to play; `from` is where a ski run starts
@@ -20,6 +21,7 @@ const MODES = {
 };
 let game = 'ski', mode = 'classic';
 const $ = (id) => document.getElementById(id);
+const debug = new URLSearchParams(location.search).has('debug');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fmt = (n) => Math.round(n).toLocaleString('vi-VN');
 
@@ -37,7 +39,7 @@ let heroes;
 function resize() {
   const w = innerWidth, h = innerHeight, r = Math.min(devicePixelRatio, [0.8, 1.25, 1.5][quality]);
   renderer.setPixelRatio(r); renderer.setSize(w, h, false); composer.setPixelRatio(r); composer.setSize(w, h); bloom.setSize(w * r / 2, h * r / 2);
-  cam.aspect = w / h; cam.updateProjectionMatrix(); world.lite.value = quality ? 0 : 1; for (const x of heroes ?? []) x.lite = !quality;
+  cam.aspect = w / h; cam.updateProjectionMatrix(); world.lite.value = quality ? 0 : 1; heroes?.forEach((x) => (x.lite = !quality));
 }
 addEventListener('resize', resize); resize();
 
@@ -118,9 +120,10 @@ const ROWS = 110, groove = [-1, 1].map((side) => {
 /* ---------- state ---------- */
 const env = (() => { const g = new THREE.PMREMGenerator(renderer), s = new THREE.Scene(); s.add(world.sky.clone()); const t = g.fromScene(s, 0, 0.1, 1000).texture; g.dispose(); return t; })();
 bellMesh.material.envMap = env;
-heroes = [new Hero('man', env), new Hero('coc', env)]; heroes.forEach((h, i) => { h.root.visible = h.shadow.visible = i === 0; scene.add(h.root, h.shadow); });
+heroes = []; // built when first picked: the other three cost nothing
+function choose(i) { choice = i; if (heroes[i]) return; const h = (heroes[i] = new Hero(['man', 'coc', 'voi', 'gau'][i], env)); h.lite = !quality; scene.add(h.root, h.shadow); }
 const stage = new Stage(scene), tracker = new PoseTracker();
-let state = 'menu', D = null, S, clock = 0, slow = 1, flash = 0, hold = 0, holding = false, count = 0, lost = 0, shake = 0, choice = 0, facing = 1;
+let state = 'menu', D = null, S, clock = 0, slow = 1, flash = 0, hold = 0, holding = false, count = 0, lost = 0, shake = 0, choice = 0, facing = 1; choose(0);
 const playing = () => state === 'run' || state === 'dance';
 const newPlayer = () => ({ u: 0, vu: 0, a: 0, va: 0, air: false, big: false, crouch: 0, hurt: 0, tumble: 0, trick: null, done: [], cand: null, candT: 0, max: 0, key: { l: 0, r: 0, d: 0 }, jump: false, flick: null });
 function reset() {
@@ -140,8 +143,8 @@ function drawCam() {
   const c = $('cam'), x = c.getContext('2d'), v = camera.video; if (!v.videoWidth) return;
   const w = 320, h = Math.round((320 * v.videoHeight) / v.videoWidth); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   x.save(); x.translate(w, 0); x.scale(-1, 1); x.drawImage(v, 0, 0, w, h); x.restore(); x.fillStyle = 'rgba(28,31,74,.28)'; x.fillRect(0, 0, w, h); x.lineCap = 'round';
-  { const b = tracker.body; if (!b.present || !b.lm) return; x.strokeStyle = x.fillStyle = '#ffc52e'; x.lineWidth = 7; const q = (n) => [b.lm[n].x * h, b.lm[n].y * h];
-    for (const [m, n] of BONES) if (b.lm[m].v > 0.4 && b.lm[n].v > 0.4) { x.beginPath(); x.moveTo(...q(m)); x.lineTo(...q(n)); x.stroke(); }
+  { const b = tracker.body, want = state === 'dance' ? D?.pose : null, good = (k) => want && armMatch(b, want, k) >= HIT; if (!b.present || !b.lm) return; const L = good('L'), R = good('R'); x.strokeStyle = x.fillStyle = '#ffc52e'; const q = (n) => [b.lm[n].x * h, b.lm[n].y * h];
+    for (const [m, n] of BONES) if (b.lm[m].v > 0.4 && b.lm[n].v > 0.4) { const on = (L && (n === 13 || n === 15)) || (R && (n === 14 || n === 16)); x.strokeStyle = on ? '#4ff0c0' : '#ffc52e'; x.lineWidth = on ? 13 : 7; x.beginPath(); x.moveTo(...q(m)); x.lineTo(...q(n)); x.stroke(); } // an arm in the right place turns thick and green
     x.beginPath(); x.arc(...q(0), 13, 0, 7); x.fill(); }
 }
 const say = audio.say;
@@ -363,10 +366,33 @@ function summary() {
   if (mode === 'walls') { const all = S.items.filter((o) => o.k === 'wall').length; return { title: 'VÈO!', sub: 'Tường dáng, Fansipan', value: s, big: fmt(s), stars: 1 + (S.passed >= all * 0.5) + (S.passed >= all * 0.85), rows: [['Tường lọt qua', `${S.passed}/${all}`], ['Chuông', fmt(S.bells)], top], stats: [[fmt(s), 'điểm'], [`${S.passed}/${all}`, 'bức tường']] }; }
   return { title: 'VÈO!', sub: 'Fansipan 3.147 m → Sa Pa 1.500 m', value: s, big: fmt(s), stars: of(s, 5001, 9001), rows: [['Chuông', fmt(S.bells)], ['Tuyệt chiêu', fmt(S.tricks)], ['Lần ngã', fmt(S.hits)], top], stats: [[fmt(s), 'điểm'], [fmt(S.bells), 'chuông'], [fmt(S.tricks), 'tuyệt chiêu']] };
 }
+/* ---------- high scores ---------- */
+const HERO = ['Bé Mận', 'Cộc', 'Voi Đôn', 'Gấu Trăng'], store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { if (!debug) try { localStorage.setItem(k, v); } catch { /* storage blocked: the board lasts until the page closes */ } } };
+let scores = null, mine = null;
+function loadScores() { // read again each time, so two open tabs do not wipe each other's scores
+  const saved = store.get('veo-board'); if (debug && scores) return; if (saved || !scores) scores = parse(saved); if (mine) mine = scores.find((e) => e.t === mine.t && e.m === mine.m) ?? null; if (saved) return;
+  for (const m of Object.values(MODES).flatMap(Object.keys)) { const v = store.get('veo-best' + (m === 'classic' ? '' : '-' + m)); if (v !== null && +v && !scores.some((e) => e.m === m)) scores.push({ m, v: +v, n: 'Kỷ lục cũ', h: -1, t: 0 }); } // records from before there was a board
+}
+const saveScores = () => store.set('veo-board', JSON.stringify((scores = prune(scores))));
+const points = (m, v) => (m === 'flags' ? mmss(-v) : m === 'nho' ? `${v} dáng` : fmt(v));
+const ranks = () => Object.entries(PERIODS).flatMap(([p, name]) => { const k = mine ? rank(scores, mine, p) : 0; return k > 0 && k <= 10 ? [`hạng ${k} ${name.toLowerCase()}`] : []; }).join(', ');
+function drawBoard() {
+  const m = $('boardMode').value, p = document.querySelector('input[name=period]:checked').value, list = top(scores, m, p), when = new Intl.DateTimeFormat('vi-VN', p === 'day' ? { hour: '2-digit', minute: '2-digit' } : p === 'week' ? { weekday: 'short', day: 'numeric', month: 'numeric' } : { day: '2-digit', month: '2-digit', year: '2-digit' });
+  $('boardRows').replaceChildren(...list.map((e, i) => { const tr = document.createElement('tr'), cell = (tag, cls, t) => { const c = document.createElement(tag); c.className = cls; c.textContent = t; tr.append(c); return c; }; if (mine && e.t === mine.t && e.m === mine.m) { tr.className = 'me'; tr.setAttribute('aria-current', 'true'); }
+    cell('th', '', i + 1).scope = 'row'; const n = cell('td', 'n', e.n); if (HERO[e.h] && HERO[e.h] !== e.n) { const h = document.createElement('span'); h.textContent = ` ${HERO[e.h]}`; n.append(h); } cell('td', 'v r', points(m, e.v)); cell('td', 'r', e.t ? when.format(e.t) : 'trước đây'); return tr; }));
+  document.querySelector('#boardWrap thead').hidden = !list.length; text('boardEmpty', list.length ? '' : `${PERIODS[p]} chưa có điểm nào. Chơi một ván để đứng đầu!`);
+}
+for (const [g, name] of [['ski', 'VÈO! Trượt tuyết'], ['dance', 'QUẨY!']]) { const o = document.createElement('optgroup'); o.label = name; for (const [k, m] of Object.entries(MODES[g])) o.append(new Option(m.name, k)); $('boardMode').append(o); }
+Object.entries(PERIODS).forEach(([k, name], i) => { const l = document.createElement('label'); l.append(Object.assign(document.createElement('input'), { type: 'radio', name: 'period', value: k, checked: !i, onchange: drawBoard }), name); $('periods').append(l); });
+$('boardMode').onchange = drawBoard;
+document.querySelectorAll('.boardBtn').forEach((b) => (b.onclick = () => { loadScores(); $('boardMode').value = mode; drawBoard(); $('board').showModal(); }));
+$('nick').oninput = () => { const n = $('nick').value.trim().slice(0, NAME); store.set('veo-name', n); loadScores(); if (mine) { mine.n = n || HERO[mine.h]; saveScores(); } };
+$('nick').onkeydown = (e) => { if (e.key === 'Enter') $('nick').blur(); };
+
 function results() {
-  const sum = summary(), key = 'veo-best' + (mode === 'classic' ? '' : '-' + mode); let old = null; try { old = localStorage.getItem(key); } catch { /* storage blocked */ }
-  const rec = old === null || sum.value > +old; if (rec) try { localStorage.setItem(key, sum.value); } catch { /* storage blocked */ }
-  text('rScore', sum.big); $('rows').replaceChildren(...sum.rows.flatMap(([a, b]) => [['dt', a], ['dd', b]].map(([t, v]) => Object.assign(document.createElement(t), { textContent: v })))); text('rBest', rec ? 'Kỷ lục mới!' : 'Kỷ lục: ' + (mode === 'flags' ? mmss(-old) : fmt(+old) + (mode === 'nho' ? ' dáng' : '')));
+  const sum = summary(); mine = null; loadScores(); const old = top(scores, mode, 'all')[0]?.v, rec = old === undefined || sum.value > old, nick = $('nick').value.trim() || store.get('veo-name')?.slice(0, NAME) || ''; $('nick').value = nick; $('nick').placeholder = HERO[choice];
+  mine = sum.value ? { m: mode, v: sum.value, n: nick || HERO[choice], h: choice, t: Date.now() } : null; if (mine) { scores.push(mine); saveScores(); } show('who', !!mine); const r = ranks(); text('rRank', r && r[0].toUpperCase() + r.slice(1));
+  text('rScore', sum.big); $('rows').replaceChildren(...sum.rows.flatMap(([a, b]) => [['dt', a], ['dd', b]].map(([t, v]) => Object.assign(document.createElement(t), { textContent: v })))); text('rBest', !mine ? '' : rec ? 'Kỷ lục mới!' : 'Kỷ lục: ' + points(mode, old));
   $('stars').dataset.n = sum.stars; $('stars').setAttribute('aria-label', `${sum.stars} trên 3 sao`); text('rHint', S.body ? 'Giơ hai tay lên để chơi lại' : ''); setState('results'); show('ring2', S.body); hold = 0; postcard(sum);
 }
 
@@ -375,7 +401,7 @@ function hud0() { // clears what the last game left behind
   const d = game === 'dance'; show('bellBox', !d); $('pow').innerHTML = ''; $('toasts').replaceChildren(); $('track').replaceChildren(); for (const k of ['alt', 'speed', 'mult']) text(k, ''); text('score', d && mode === 'nho' ? 'Vòng 1' : S.mode === 'flags' ? '0:00,0' : '0'); text('zone', d ? MODES.dance[mode].name : ''); $('bar').style.setProperty('--p', 0);
 }
 function startDance() {
-  const song = SONGS[mode] ?? SONGS.cho, recall = mode === 'nho'; D = { song, recall, t: -0.12, beat: 0, spb: 60 / song.bpm, notes: [], cards: new Map(), combo: 0, max: 0, counts: [0, 0, 0, 0], lastKey: -9, pose: null, heat: 0, level: 0, right: 0, lives: 3, chain: [] };
+  const song = SONGS[mode] ?? SONGS.cho, recall = mode === 'nho'; D = { song, recall, t: -0.12, beat: 0, spb: 60 / song.bpm, notes: [], cards: new Map(), combo: 0, max: 0, counts: [0, 0, 0, 0], lastKey: -9, pose: null, heat: 0, pop: 0, level: 0, right: 0, lives: 3, chain: [] };
   setState('dance'); audio.ride(0, 0, false);
   if (recall) { audio.play('cho'); D.end = Infinity; const a = RECALL[(Math.random() * RECALL.length) | 0]; D.chain = [a]; grow(); round(8); }
   else { D.notes = buildDance(song); D.end = song.chart.length * 4; audio.play(mode, { bars: song.chart.length, quiet: barsOf(song.chart, '!'), loud: [...song.chart].flatMap((c, i) => (/[A-Z]/.test(c) ? [i - 1, i] : [])) }); }
@@ -384,14 +410,27 @@ function grow() { const left = RECALL.filter((k) => k !== D.chain.at(-1)); D.cha
 function round(at) { D.round = recallRound(at, D.chain); D.notes = [...D.round.show, ...D.round.ask]; D.called = false; toast('Xem kỹ nhé', `${D.chain.length} dáng`); }
 function danceKey(k) {
   D.lastKey = D.t; let near = null, gap = 0.28; for (const n of D.notes) if (!n.done && !n.show) for (const h of n.hits) { const g = Math.abs(h.at * D.spb - D.t); if (!h.best && h.pose.key === k && g < gap) { gap = g; near = h; } }
-  if (near) { near.best = gap < 0.13 ? 1 : 0.72; audio.fx('tick'); }
+  if (near) { near.best = gap < 0.13 ? 1 : 0.72; } // nail() answers on the next frame
+}
+// The moment a move lands, everything answers at once: card, hit line, floor, hands, crowd, hero, camera frame and sound.
+// It fires when the pose matches, not when the card ends, so the player knows which move did it.
+const pop = (e, frames, ms) => calm || e?.animate(frames, { duration: ms, easing: 'cubic-bezier(.2,.9,.3,1)' });
+const hand = new THREE.Vector3(), SPARK = { '#ffc52e': [1, 0.72, 0.18], '#4ff0c0': [0.25, 1, 0.72] };
+function nail(n, h) {
+  h.hit = true; D.combo++; D.max = Math.max(D.max, D.combo); D.pop = 1; const k = D.combo, hot = k >= 8, col = n.gold || hot ? '#ffc52e' : '#4ff0c0', rgb = SPARK[col]; audio.fx('hit', k);
+  const card = D.cards.get(n), i = n.hits.indexOf(h); let g = card?.querySelectorAll('svg')[i]; if (g) { if (n.hidden) { g.insertAdjacentHTML('afterend', figure(h.pose)); const v = g.nextElementSibling; v.style.cssText = g.style.cssText; g.remove(); g = v; } g.classList.add('ok'); g.insertAdjacentHTML('beforeend', '<path class="tick" d="M70 80l9 9 17-20"/>'); pop(g, [{ scale: 1 }, { scale: 1.5, offset: 0.3 }, { scale: 1 }], 420); }
+  pop($('hitRing'), [{ scale: 0.3, opacity: 1 }, { scale: 1.9, opacity: 0 }], 480); pop($('score'), [{ scale: 1.22 }, { scale: 1 }], 300); pop($('mult'), [{ scale: 1.5 }, { scale: 1 }], 350); if (S.body) pop($('camBox'), [{ borderColor: col, scale: 1.05 }, { borderColor: '#fff', scale: 1 }], 500);
+  stage.hit(D.beat, col); const m = calm ? 3 : n.gold || hot ? 16 : 10;
+  for (const a of heroes[choice].arms) { hand.set(0, -0.36, 0).applyMatrix4(a.e.matrixWorld); for (let j = 0; j < m; j++) { const q = Math.random() * 6.28, f = 1.2 + Math.random() * 2.6; spark.emit(hand.x, hand.y, hand.z, Math.cos(q) * f, Math.sin(q) * f + 1, rand(1.2), ...rgb, 0.65, 4, 0.13 + Math.random() * 0.12); } }
+  if (hot && !calm) for (const x of [-3, 3]) { place(at, S.d, x, DECK); for (let j = 0; j < 14; j++) spark.emit(at.x, at.y, at.z, -Math.sign(x) * Math.random() * 0.9, 5 + Math.random() * 4, rand(0.7), 1, 0.45 + Math.random() * 0.4, 0.12, 0.9, 7, 0.2); } // fountains while the streak is hot
+  if (k % 10 === 0) { firework(); firework(); toast(`${k} động tác liền!`, 'cả hội đang nhìn bạn', 'gold'); say(`${k} động tác liền!`); }
 }
 function judge(n) {
   n.done = true; if (n.show) return; const s = noteScore(n), r = rate(s), el = D.cards.get(n); if (el) el.dataset.r = r;
-  if (D.recall) { if (s >= 0.55) { D.right++; audio.fx('bell', D.right % 10); } else D.round.miss = true; return; }
-  if (n.freeze) { if (s > 0.75) { toast('Như tượng!', 'điểm nhân đôi', 'gold'); audio.fx('trick', 2); } else toast('Nhúc nhích rồi!', '', 'bad'); S.score = dancePoints(D.notes); return; }
-  D.counts[r]++; D.combo = r < 3 ? D.combo + 1 : 0; D.max = Math.max(D.max, D.combo); S.score = dancePoints(D.notes); const [, word, kind] = RATES[r]; toast(n.gold && r < 2 ? 'Vàng rực!' : word, D.combo > 2 ? `${D.combo} liền nhịp` : '', n.gold && r < 2 ? 'gold' : kind);
-  if (r === 0) burst(S.p, 16); if (n.gold && r < 2) { firework(); firework(); S.shotName = n.name; S.wantShot = S.p; audio.fx('trick', 3); }
+  if (D.recall) { if (s >= 0.55) { D.right++; if (!n.hits[0].hit) audio.fx('bell', D.right % 10); } else D.round.miss = true; return; }
+  if (n.freeze) { if (s > 0.75) { toast('Như tượng!', 'điểm nhân đôi', 'gold'); audio.fx('trick', 2); stage.hit(D.beat, '#9fe0ff'); for (let i = 0; i < (calm ? 10 : 40); i++) { const a = i * 2.4; place(at, S.d, S.p.u + Math.cos(a) * 0.9, S.p.a + (i % 10) * 0.2); spark.emit(at.x, at.y, at.z + Math.sin(a) * 0.9, 0, 0.5, 0, 0.4, 0.8, 1, 1, -0.5, 0.16); } } else toast('Nhúc nhích rồi!', '', 'bad'); S.score = dancePoints(D.notes); return; }
+  D.counts[r]++; S.score = dancePoints(D.notes); const [, word, kind] = RATES[r]; toast(n.gold && r < 2 ? 'Vàng rực!' : word, D.combo > 2 ? `${D.combo} động tác liền` : '', n.gold && r < 2 ? 'gold' : kind);
+  if (n.gold && r < 2) { firework(); firework(); S.shotName = n.name; S.wantShot = S.p; audio.fx('trick', 3); }
 }
 function dance(dt, forced) {
   D.t = (forced ? null : audio.songTime()) ?? D.t + dt; const t = D.t, beat = (D.beat = t / D.spb), b = tracker.body, live = S.body && b.present; S.time += dt;
@@ -399,15 +438,15 @@ function dance(dt, forced) {
   D.pose = null; D.still = false;
   for (const n of D.notes) {
     if (n.freeze) { const a = n.at * D.spb, z = a + n.len * D.spb; if (t > a - 0.1 && t < z) { D.still = true; if (!n.said) { n.said = true; toast('Đứng im!', 'đừng nhúc nhích', 'gold'); say('Đứng im!'); } } if (t > a + 0.7 && t < z - 0.15) { n.seen++; n.still += S.body ? +(live && b.motion < 0.9) : +(D.lastKey < a + 0.2); } if (t >= z && !n.done) judge(n); continue; }
-    for (const h of n.hits) { const at = h.at * D.spb; if (live && !n.done && t > at - 0.15 && t < at + 0.45) h.best = Math.max(h.best, match(b, h.pose)); if (!n.hidden && beat > h.at - 0.4 && beat < h.at + n.every) D.pose = h.pose; }
+    for (const h of n.hits) { const at = h.at * D.spb; if (live && !n.done && inWindow(t, at, n.every * D.spb)) h.best = Math.max(h.best, match(b, h.pose)); if (!n.show && !h.hit) { if (h.best >= HIT) nail(n, h); else if (!h.gone && t > at + 0.45) { h.gone = true; D.combo = 0; } } if (!n.hidden && beat > h.at - 0.4 && beat < h.at + n.every) D.pose = h.pose; }
     if (!n.done && t > n.hits.at(-1).at * D.spb + 0.46) judge(n);
   }
   if (D.recall) {
     if (!D.called && beat > D.round.turn) { D.called = true; toast('Đến lượt bạn!', S.body ? 'nhảy lại từ đầu' : 'bấm lại từ đầu', 'gold'); say('Đến lượt bạn!'); }
     if (beat > D.round.end) { if (D.round.miss) { D.lives--; toast('Nhầm mất rồi', D.lives ? `còn ${D.lives} mạng` : '', 'bad'); } else { D.level = D.chain.length; S.score += D.level * 100; toast('Nhớ siêu!', `${D.level} dáng`, 'gold'); firework(); S.shotName = `Nhớ ${D.level} dáng`; S.wantShot = S.p; grow(); } if (!D.lives || D.level >= 12) return void (D.end = beat + 2, D.recall = false, D.over = true, D.notes = []); D.next = Math.ceil(beat / 4) * 4 + 2; round(D.next); }
     text('score', `Vòng ${Math.max(1, D.chain.length - 1)}`); text('mult', '♥'.repeat(D.lives)); $('bar').style.setProperty('--p', D.level / 12);
-  } else if (!D.over) { text('score', fmt(S.score)); text('mult', D.combo > 2 ? `${D.combo} liền nhịp` : ''); $('bar').style.setProperty('--p', clamp(beat / D.end, 0, 1)); }
-  D.heat = damp(D.heat, D.still ? 0 : clamp(0.25 + D.combo * 0.06, 0, 1), 3, dt); lane(beat); if (beat > D.end + 1) results();
+  } else if (!D.over) { text('score', fmt(S.score)); text('mult', D.combo > 2 ? `${D.combo} động tác liền` : ''); $('bar').style.setProperty('--p', clamp(beat / D.end, 0, 1)); }
+  D.heat = damp(D.heat, D.still ? 0 : clamp(0.25 + D.combo * 0.04, 0, 1), 3, dt); D.pop = Math.max(0, D.pop - dt / 0.38); $('lane').dataset.hot = D.combo >= 8; lane(beat); if (beat > D.end + 1) results();
 }
 const hitX = 0.24; let ppb = 80;
 function lane(beat) { // the whole track slides as one layer; cards join and leave at its ends
@@ -432,7 +471,8 @@ function drawHero(dt) {
   place(h.root.position, S.d, p.u, p.a); h.shadow.position.set(h.root.position.x, height(S.d, p.u) + lift(S.d) + 0.06 + (deck ? DECK : 0), h.root.position.z); if (S.pow.shield) bubble.position.copy(h.root.position).y += 1; bubble.visible = !!S.pow.shield;
   if (deck !== h.deck) { h.deck = deck; h.skis = !deck; } const beat = D ? (D.still ? (D.stop ??= D.beat) : ((D.stop = undefined), D.beat)) : clock * 1.6, ph = beat - Math.floor(beat), act = state === 'dance' ? D.pose : state === 'run' && !S.body ? S.show : null;
   const yaw = -Math.atan(p.vu / Math.max(9, S.v)) * 0.95 - Math.atan((trackX(S.d + 2) - trackX(S.d - 2)) / 4);
-  h.animate(dt, clock, { dance: deck ? { bob: Math.abs(Math.sin(beat * Math.PI)) - 0.5, sway: Math.cos(beat * Math.PI) * (D?.still ? 0.3 : 1), foot: Math.floor(beat) & 1, lift: D?.still ? 0 : Math.sin(ph * Math.PI) ** 2 } : null, exact: !!act || (live && deck), arms: act ? act.arms : live && state !== 'dance' && !p.tumble ? b.arms : null, facing: facing > 0.5, crouch: act ? act.c : idle && live ? b.crouch : p.crouch, lean: act && deck ? -act.dir * 0.35 : idle ? (live ? -b.steer * 0.6 : 0) : p.vu / 8, yaw: yaw * (1 - facing) + facing * 0.02, pitch: deck ? 0 : Math.atan(slope(S.d)) * (p.air ? 0.4 : 1), speed: S.v, air: p.air, trick: p.trick, tumble: p.tumble, height: deck ? 0 : p.a - lift(S.d), wedge: state === 'finish' && S.v > 1 ? 0.22 : 0, cheer: (state === 'finish' && S.end > 1.4 && !live) || (state === 'results' && !live), look: idle ? -0.05 : 0 });
+  h.animate(dt, clock, { joy: state === 'dance' ? Math.min(1, D.pop * 1.6) : 0, dance: deck ? { bob: Math.abs(Math.sin(beat * Math.PI)) - 0.5, sway: Math.cos(beat * Math.PI) * (D?.still ? 0.3 : 1), foot: Math.floor(beat) & 1, lift: D?.still ? 0 : Math.sin(ph * Math.PI) ** 2 } : null, exact: !!act || (live && deck), arms: act ? act.arms : live && state !== 'dance' && !p.tumble ? b.arms : null, facing: facing > 0.5, crouch: act ? act.c : idle && live ? b.crouch : p.crouch, lean: act && deck ? -act.dir * 0.35 : idle ? (live ? -b.steer * 0.6 : 0) : p.vu / 8, yaw: yaw * (1 - facing) + facing * 0.02, pitch: deck ? 0 : Math.atan(slope(S.d)) * (p.air ? 0.4 : 1), speed: S.v, air: p.air, trick: p.trick, tumble: p.tumble, height: deck ? 0 : p.a - lift(S.d), wedge: state === 'finish' && S.v > 1 ? 0.22 : 0, cheer: (state === 'finish' && S.end > 1.4 && !live) || (state === 'results' && !live), look: idle ? -0.05 : 0 });
+  const sq = state === 'dance' && !calm ? 0.17 * Math.sin(D.pop * Math.PI * 2) * D.pop : 0; h.root.scale.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6); // a landed move stretches the hero, then settles
   if (p.hurt > 0 && p.tumble === 0 && Math.sin(clock * 28) > 0.3) h.root.visible = false;
 }
 function drawCamera(dt) {
@@ -454,14 +494,14 @@ function drawCamera(dt) {
 }
 function lobby(dt) {
   const b = tracker.body, up = b.present && b.handsUp;
-  if (state === 'lobby') text('lobbyMsg', camera.error ? 'Không tải được bộ nhận diện. Kiểm tra mạng rồi tải lại trang.' : !camera.ready ? `Đang tải bộ nhận diện… ${Math.round(camera.progress * 100)}%` : !b.present ? 'Lùi lại để camera thấy đầu, vai và hai tay' : `Bạn là ${heroes[choice].name}. Giơ hai tay để bắt đầu`);
-  hold = clamp(hold + (up ? dt / 1.1 : -dt * 2), 0, 1); for (const id of ['ring', 'ring2']) $(id).style.setProperty('--k', hold); if (hold >= 1) { hold = 0; audio.fx('go'); begin(); }
+  if (state === 'lobby') text('lobbyMsg', camera.error ? 'Không tải được bộ nhận diện. Kiểm tra mạng rồi tải lại trang.' : !camera.ready ? `Đang tải bộ nhận diện… ${Math.round(camera.progress * 100)}%` : !b.present ? 'Lùi lại để camera thấy đầu, vai và hai tay' : b.tight && (game === 'dance' || mode === 'walls') ? 'Lùi thêm một bước để đủ chỗ dang hai tay' : `Bạn là ${heroes[choice].name}. Giơ hai tay để bắt đầu`);
+  hold = $('board').open || document.activeElement === $('nick') ? 0 : clamp(hold + (up ? dt / 1.1 : -dt * 2), 0, 1); for (const id of ['ring', 'ring2']) $(id).style.setProperty('--k', hold); if (hold >= 1) { hold = 0; audio.fx('go'); begin(); }
 }
 
 let ema = 16, slowFor = 0, last = performance.now(), acc = 0;
 function frame(now, forced) {
   const raw = (now - last) / 1000; if (!forced && raw < 1 / 63) return; last = now; const dt = Math.min(raw, 0.05); if (paused) return;
-  clock += dt; camera.tick(now);
+  clock += dt; camera.tick(now); if (camera.on) tracker.expire(now / 1000, 1.2);
   if (state === 'lobby' || (state === 'results' && S.body)) lobby(dt);
   if (state === 'count') { const n = Math.floor(count); count -= dt; const m = Math.floor(count); if (m !== n) { if (m > 0) { audio.fx('tick'); say(['', 'Một', 'Hai', 'Ba'][m]); } } text('countdown', m > 0 ? String(m) : game === 'dance' ? 'QUẨY!' : 'VÈO!'); if (count < 0.99 && !S.gone) { S.gone = true; audio.fx('go'); say(game === 'dance' ? 'Quẩy!' : 'Vèo!'); } if (count <= 0.5) { tracker.calibrating = false; tracker.body.takeJump(); if (game === 'dance') startDance(); else { setState('run'); S.v = 9; } } }
   if (state === 'run') run(dt); if (state === 'dance') dance(dt, forced); if (game === 'dance') stage.update(D ? D.beat : clock * 1.6, D ? D.heat : 0.3);
@@ -488,9 +528,8 @@ function pickGame(g) {
 }
 document.querySelectorAll('input[name=game]').forEach((r) => (r.onchange = () => { pickGame(r.value); audio.fx('bell', 2); }));
 document.querySelectorAll('#pads button').forEach((e) => (e.onpointerdown = () => state === 'dance' && danceKey(e.dataset.k)));
-document.querySelectorAll('input[name=hero]').forEach((r) => (r.onchange = () => { choice = +r.value; audio.fx('bell', choice * 3); }));
+document.querySelectorAll('input[name=hero]').forEach((r) => (r.onchange = () => { choose(+r.value); audio.fx('bell', choice * 3); }));
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing()) pause(true, 'Bạn vừa rời trang'); else audio.sleep(true); } else if (!paused) audio.sleep(false); last = performance.now(); });
 pickGame('ski'); camera.load();
-const debug = new URLSearchParams(location.search).has('debug');
-if (debug) window.veo = { get S() { return S; }, get D() { return D; }, POSES, pick(g, m) { pickGame(g); if (m) pickMode(m); }, press(k) { press(S.p, k, true); }, stage, get state() { return state; }, get quality() { return quality; }, get ema() { return ema; }, set quality(q) { quality = q; resize(); }, tracker, camera, world, cam, scene, renderer, heroes, begin, results, finish, setState, snap() { snap = true; }, jump(d) { S.d = d; S.p.wasRamp = false; world.update(d, cam, clock, true); snap = true; }, go(sec, dt = 1 / 60) { let t = last; for (let i = 0; i < sec / dt; i++) { t += dt * 1000; frame(t, true); } last = performance.now(); } };
+if (debug) window.veo = { get S() { return S; }, get D() { return D; }, POSES, pick(g, m) { pickGame(g); if (m) pickMode(m); }, press(k) { press(S.p, k, true); }, stage, get state() { return state; }, get quality() { return quality; }, get ema() { return ema; }, set quality(q) { quality = q; resize(); }, tracker, camera, world, cam, scene, renderer, heroes, choose, begin, results, finish, setState, snap() { snap = true; }, jump(d) { S.d = d; S.p.wasRamp = false; world.update(d, cam, clock, true); snap = true; }, go(sec, dt = 1 / 60) { let t = last; for (let i = 0; i < sec / dt; i++) { t += dt * 1000; frame(t, true); } last = performance.now(); } };
 if (!debug) renderer.setAnimationLoop((t) => frame(performance.now())); // the browser stops this loop when the tab is hidden

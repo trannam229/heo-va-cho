@@ -28,7 +28,7 @@ button:hover{background:#ffffff3a}button:disabled{opacity:.6;cursor:progress}
 .panel{position:fixed;background:var(--indigo);border-radius:22px;overflow:hidden}
 .panel::before{content:"";display:block;height:20px;background:var(--zig),var(--pink)}
 
-#menu{left:max(4vw,var(--pl));top:50%;translate:0 -50%;width:min(430px,calc(100vw - 32px))}
+#menu{max-height:calc(100dvh - 16px);overflow:auto;left:max(4vw,var(--pl));top:50%;translate:0 -50%;width:min(430px,calc(100vw - 32px))}
 #menu>div{padding:24px 28px 26px;display:grid;gap:16px}
 #menu h1{font-size:clamp(60px,8vw,92px);color:var(--sun)}
 #menu p{text-wrap:pretty}
@@ -39,7 +39,7 @@ fieldset label:has(:checked){background:var(--sun);color:var(--indigo)}fieldset 
 fieldset label:has(:focus-visible){outline:3px solid var(--snow);outline-offset:2px}
 fieldset input{position:absolute;opacity:0;pointer-events:none}
 .row{display:flex;flex-wrap:wrap;gap:10px}.row button{flex:1 1 140px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{flex:1 1 auto;min-height:44px;padding:8px 12px;place-content:center;text-align:center;font-size:15px}#modeTip{min-height:3em}
+.four{grid-template-columns:repeat(4,1fr);gap:8px}.four label{padding-inline:6px;text-align:center}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{flex:1 1 auto;min-height:44px;padding:8px 12px;place-content:center;text-align:center;font-size:15px}#modeTip{min-height:3em}
 .small{font-size:14px;color:var(--soft)}#camMsg{color:var(--sun);font-weight:700}#camMsg:empty,#rHint:empty{display:none}
 
 #lobby{left:50%;bottom:var(--pb);translate:-50% 0;width:min(620px,calc(100vw - 32px));text-align:center}
@@ -71,7 +71,9 @@ fieldset input{position:absolute;opacity:0;pointer-events:none}
 .al{stroke:#ff8fa8}.ar{stroke:var(--sun)}
 #lane{position:absolute;left:0;right:0;bottom:calc(var(--pb) + 4px);height:calc(var(--b)*1.2 + 34px);--b:80px;text-shadow:none}
 #lane::before{content:"";position:absolute;inset:0;background:#1c1f4ab3}
-#lane::after{content:"";position:absolute;left:24%;top:-8px;bottom:-8px;width:6px;margin-left:-3px;border-radius:6px;background:var(--snow)}
+#lane::after{content:"";position:absolute;left:24%;top:-8px;bottom:-8px;width:6px;margin-left:-3px;border-radius:6px;background:var(--snow)}#lane[data-hot=true]::after{background:var(--sun)}
+#hitRing{position:absolute;left:24%;top:50%;width:calc(var(--b)*1.3);aspect-ratio:1;translate:-50% -50%;scale:1;border:7px solid #4ff0c0;border-radius:50%;opacity:0;z-index:1}[data-hot=true] #hitRing{border-color:var(--sun)}
+#score,#mult{transform-origin:0 50%;scale:1}#score{width:max-content}#mult{display:inline-block}.card svg{scale:1}.card svg.ok .stick{color:#8dffdc;stroke:#8dffdc}.card svg.ok .al,.card svg.ok .ar{stroke:#8dffdc}.card .tick{fill:none;stroke:#8dffdc;stroke-width:9px;stroke-linecap:round;stroke-linejoin:round;paint-order:normal}
 #track{position:absolute;left:24%;top:4px;bottom:4px;width:0}
 .card{position:absolute;top:0;bottom:0;left:calc((var(--at) - .6)*var(--b));width:calc(var(--len)*var(--b) - 8px);border-radius:14px;background:#3a4080;font-weight:800;font-size:14px;line-height:24px}
 .card>b{position:absolute;left:10px;top:0;white-space:nowrap}.card svg{position:absolute;bottom:2px;left:calc((.6 + var(--j))*var(--b) - var(--w)/2);width:var(--w);height:var(--w);--w:calc(var(--b)*.86);overflow:visible}.card.slow svg{--w:calc(var(--b)*1.16)}
@@ -93,13 +95,24 @@ fieldset input{position:absolute;opacity:0;pointer-events:none}
 #stars{display:flex;gap:6px}#stars svg{width:38px;height:38px;fill:#ffffff2b}#stars[data-n="1"]>:nth-child(-n+1),#stars[data-n="2"]>:nth-child(-n+2),#stars[data-n="3"]>*{fill:var(--sun)}
 dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}dd{font-weight:800;margin:0;text-align:right}
 .stack{display:grid;gap:10px}
+#rRank{font-weight:700;color:var(--sun)}#rRank:empty{display:none}#who{display:grid;gap:4px;margin-bottom:12px}#who label,#board>div>label{font-weight:700}
+#nick,#boardMode{font:700 16px/1.2 "Be Vietnam Pro",system-ui,sans-serif;color:var(--snow);background-color:#3a4080;border:2px solid #8f99dd;border-radius:12px;min-height:46px;padding:8px 12px;width:100%}
+#board{margin:auto;padding:0;border:0;border-radius:22px;background:var(--indigo);color:var(--snow);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}#board::before{content:"";display:block;height:20px;background:var(--zig),var(--pink)}
+#board::backdrop{background:#0b0d2acc;overflow:hidden;overscroll-behavior:contain}#board>div{padding:16px 22px 22px;display:grid;gap:8px}#board h2{font-size:clamp(26px,6vw,36px);color:var(--sun)}#board .go{width:100%}#periods{margin-top:6px}.three{grid-template-columns:1fr 1fr 1.35fr}
+#boardWrap{overflow:auto;max-height:min(420px,46dvh);min-height:150px;border-radius:12px;background:#ffffff0d}#boardWrap table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+#boardWrap th,#boardWrap td{padding:8px 10px;text-align:left;white-space:nowrap}#boardWrap thead th{position:sticky;top:0;background:#2b3070;font-size:14px;color:var(--soft)}#boardWrap .r{text-align:right}#boardWrap td.n{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700}#boardWrap td.n span{font-weight:500;color:var(--soft);font-size:14px}#boardWrap td.v{font-weight:800;color:var(--sun)}#boardWrap tr.me td,#boardWrap tr.me th{background:#127d6d}#boardWrap tr.me span{color:#fff}
+#nick::placeholder{color:#b9c4ff;opacity:1;font-weight:500}
+@media(max-height:820px){#menu>div{gap:10px;padding-block:14px 16px}#menu h1{font-size:64px}}
+#boardEmpty{padding:22px 16px;text-align:center;text-wrap:balance}#boardEmpty:empty{display:none}
 @media(max-width:640px),(max-aspect-ratio:1/1){
   #menu{top:auto;bottom:var(--pb);left:50%;translate:-50% 0}#menu>div{padding:14px 18px 18px;gap:11px}#menu h1{font-size:54px}
   #route{left:auto;right:var(--pr);top:calc(var(--pt) + 60px);translate:none;width:42vw;text-align:right}#prompt{top:25%}
+  #boardWrap{max-height:36dvh}#boardWrap th,#boardWrap td{padding:7px 6px;font-size:15px}#boardWrap td.n span{display:block;line-height:1.2}#board>div{padding:12px 16px 18px;gap:6px}
   #results{left:50%;translate:-50% -50%}#results>div{grid-template-columns:minmax(0,1fr);gap:14px}#card{width:min(210px,56vw);margin:auto}
   [data-state=lobby] #camBox{width:38vw}
   #poses{bottom:calc(var(--pb) + 150px)}[data-state=dance] #toasts{top:27%}[data-state=dance] #camBox{top:calc(var(--pt) + 130px)}
   fieldset label span{display:none}fieldset label{padding:8px 12px;min-height:44px;align-content:center;font-size:15px}legend{margin-bottom:5px}.chips label{flex:1 1 40%}#modeTip{min-height:4.5em}}
+@media(max-height:700px) and (max-width:640px){#menu h1{font-size:40px}#menu>div{gap:8px;padding-top:8px}}
 @media(max-height:520px) and (orientation:landscape){#menu,#lobby{max-height:calc(100dvh - 16px);overflow:auto}#menu>div{gap:9px;padding:10px 18px 14px}#menu h1{font-size:40px}#prompt{top:15%}}
 </style>
 </head>
@@ -122,15 +135,17 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}d
     <label><input type="radio" name="game" value="ski" checked>Trượt tuyết<span>Fansipan xuống Sa Pa</span></label>
     <label><input type="radio" name="game" value="dance">Quẩy!<span>Nhảy ở đêm hội Sa Pa</span></label>
   </fieldset>
-  <fieldset><legend>Chọn nhân vật</legend>
-    <label><input type="radio" name="hero" value="0" checked>Bé Mận<span>Heo Ỉ mê tốc độ</span></label>
-    <label><input type="radio" name="hero" value="1">Đội trưởng Cộc<span>Chó cứu hộ núi</span></label>
+  <fieldset class="four"><legend>Chọn nhân vật</legend>
+    <label><input type="radio" name="hero" value="0" checked>Heo<span>Bé Mận</span></label>
+    <label><input type="radio" name="hero" value="1">Chó<span>Cộc</span></label>
+    <label><input type="radio" name="hero" value="2">Voi<span>Đôn</span></label>
+    <label><input type="radio" name="hero" value="3">Gấu<span>Trăng</span></label>
   </fieldset>
   <fieldset id="modes" class="chips"><legend id="modesTitle">Chọn chế độ</legend></fieldset>
   <p id="modeTip" class="small" aria-live="polite"></p>
   <button id="camBtn" class="go">Bật camera để chơi</button>
   <p id="camMsg" role="status"></p>
-  <button id="keyBtn">Chơi bằng phím hoặc chạm</button>
+  <div class="row"><button id="keyBtn">Chơi bằng phím hoặc chạm</button><button class="boardBtn">Bảng xếp hạng</button></div>
   <p class="small">Hình từ camera được xử lý trên máy bạn, không gửi đi đâu.</p>
 </div></section>
 
@@ -142,7 +157,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}d
   <div id="stats"><div id="score" class="num">0</div><p><span id="bellBox"><svg viewBox="0 0 24 24" fill="#ffc52e" aria-hidden="true"><path d="M12 2a2 2 0 0 0-2 2c-3 1-4 4-4 7 0 4-1 5-3 7h18c-2-2-3-3-3-7 0-3-1-6-4-7a2 2 0 0 0-2-2M9.500 19.500a2.500 2.500 0 0 0 5 0z"/></svg> <span id="bells">0</span></span><span id="mult">×1</span><span id="speed"></span></p><div id="pow"></div></div>
   <div id="route"><span id="zone"></span><div id="bar"></div><span id="alt"></span></div>
   <div id="prompt" hidden><div class="disc"><svg id="promptIcon" aria-hidden="true"></svg></div><div id="promptText"></div></div>
-  <div id="lane" hidden aria-hidden="true"><div id="track"></div></div>
+  <div id="lane" hidden aria-hidden="true"><i id="hitRing"></i><div id="track"></div></div>
   <div id="pads" hidden><button data-k="l" aria-label="Trái">←</button><button data-k="d" aria-label="Xuống">↓</button><button data-k="u" aria-label="Lên">↑</button><button data-k="r" aria-label="Phải">→</button></div>
   <ul id="poses" hidden>
     <li class="up"><svg><use href="#p-up"/></svg>Hai tay lên</li><li class="wide"><svg><use href="#p-wide"/></svg>Dang tay</li><li class="one"><svg><use href="#p-one"/></svg>Một tay</li><li class="tuck"><svg><use href="#p-duck"/></svg>Cúi</li>
@@ -157,11 +172,20 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}d
 <section id="results" class="panel" aria-label="Kết quả" hidden><div>
   <canvas id="card" width="1080" height="1350" aria-label="Bưu thiếp ván chơi của bạn"></canvas>
   <div><div id="stars" role="img"><svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg></div>
-    <div id="rScore" class="num"></div><p id="rBest"></p>
+    <div id="rScore" class="num"></div><p id="rBest"></p><p id="rRank"></p>
     <dl id="rows"></dl>
-    <div class="stack"><button id="again" class="go">Chơi lại</button><p id="rHint" class="small"></p><div id="ring2" class="ring"></div><div class="row"><button id="save">Lưu bưu thiếp</button><button id="home">Màn hình chính</button></div></div>
+    <div id="who"><label for="nick">Tên trên bảng xếp hạng</label><input id="nick" type="text" maxlength="16" autocomplete="nickname" enterkeyhint="done" spellcheck="false"></div>
+    <div class="stack"><button id="again" class="go">Chơi lại</button><p id="rHint" class="small"></p><div id="ring2" class="ring"></div><div class="row"><button class="boardBtn">Bảng xếp hạng</button><button id="save">Lưu bưu thiếp</button><button id="home">Màn hình chính</button></div></div>
   </div></div></section>
 </main>
+<dialog id="board" closedby="any" aria-labelledby="boardTitle"><div>
+  <h2 id="boardTitle">Bảng xếp hạng</h2>
+  <label for="boardMode">Chế độ</label><select id="boardMode"></select>
+  <fieldset class="four three" id="periods"><legend>Thời gian</legend></fieldset>
+  <div id="boardWrap" tabindex="0" role="region" aria-labelledby="boardTitle"><table><thead><tr><th scope="col">Hạng</th><th scope="col">Tên</th><th scope="col" class="r">Điểm</th><th scope="col" class="r">Lúc</th></tr></thead><tbody id="boardRows"></tbody></table><p id="boardEmpty" role="status"></p></div>
+  <p class="small">Bảng này lưu trên máy bạn, chưa gộp với máy khác.</p>
+  <form method="dialog"><button class="go">Đóng</button></form>
+</div></dialog>
 <div id="tools"><button id="pauseBtn" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button id="mute" data-on="true" aria-label="Tắt âm thanh"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path class="w" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button></div>
 <script type="module" src="js/game.js"></script>
 </body>

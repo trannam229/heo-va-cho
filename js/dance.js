@@ -39,12 +39,18 @@ export const buildDance = (song) => [...song.chart].flatMap((c, i) => {
   return [note(i * 4, LETTER[c.toLowerCase()], 4, c !== c.toLowerCase())];
 });
 
-// 0..1: how close a body is to a pose. Full marks within 18 degrees, nothing past 63.
-export function match(body, pose) {
-  let sum = 0;
-  for (const k of ['L', 'R']) for (const j of ['a', 'b']) { let d = Math.abs(body.arms[k][j] - pose.arms[k][j]) % (2 * Math.PI); if (d > Math.PI) d = 2 * Math.PI - d; sum += clamp(1 - (d / RAD - 18) / 45, 0, 1); }
-  return (sum / 4) * (pose.c ? 0.4 + 0.6 * clamp((body.crouch ?? 0) / 0.45, 0, 1) : 1 - 0.5 * clamp(((body.crouch ?? 0) - 0.3) / 0.4, 0, 1));
+// 0..1: how close one arm, or the whole body, is to a pose. Full marks within 18 degrees, nothing past 63.
+export function armMatch(body, pose, k) {
+  let sum = 0; for (const j of ['a', 'b']) { let d = Math.abs(body.arms[k][j] - pose.arms[k][j]) % (2 * Math.PI); if (d > Math.PI) d = 2 * Math.PI - d; sum += clamp(1 - (d / RAD - 18) / 45, 0, 1); }
+  return sum / 2;
 }
+export function match(body, pose) { // the weaker arm counts most: one arm right and one wrong is not the move
+  const l = armMatch(body, pose, 'L'), r = armMatch(body, pose, 'R'), c = body.crouch ?? 0;
+  return (0.2 * (l + r) + 0.6 * Math.min(l, r)) * (pose.c ? 0.4 + 0.6 * clamp(c / 0.45, 0, 1) : 1 - 0.5 * clamp((c - 0.3) / 0.4, 0, 1));
+}
+// When a pose may land, in seconds around its beat. Late is normal (camera plus reaction), but it must not reach the next pose.
+export const inWindow = (t, at, gap) => t > at - 0.12 && t < at + Math.min(0.45, 0.85 * gap);
+export const HIT = 0.7; // from here on a pose counts as done right
 export const RATES = [[0.8, 'Đỉnh!', 'gold'], [0.6, 'Đẹp!', ''], [0.4, 'Được!', ''], [0, 'Hụt nhịp', 'bad']];
 export const rate = (s) => RATES.findIndex(([min]) => s >= min);
 export const noteScore = (n) => (n.freeze ? (n.seen ? n.still / n.seen : 0) : n.hits.reduce((a, h) => a + h.best, 0) / n.hits.length);
