@@ -1,4 +1,5 @@
-// All sound is synthesised here: wind, skis, effects and an original pentatonic tune on a bamboo-xylophone voice.
+// Wind, skis, effects and music are synthesised here (an original pentatonic tune on a bamboo-xylophone voice); only the spoken cues are recordings.
+import { CLIPS } from './voice.js';
 let ac, master, music, tone, wind, windG, carve, carveG, noiseBuf, on = true, timer, step = 0, next = 0;
 export const mood = { drums: 0, rush: 0, night: 0 };
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
@@ -13,10 +14,10 @@ export function start() {
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const b = noiseBuf.getChannelData(0); for (let i = 0; i < b.length; i++) b[i] = Math.random() * 2 - 1;
   const loop = (type, f, q) => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(master); s.start(); return [fl, g]; };
   [wind, windG] = loop('bandpass', 400, 0.6); [carve, carveG] = loop('bandpass', 2600, 0.8);
-  next = ac.currentTime + 0.1; timer = setInterval(schedule, 60);
+  next = ac.currentTime + 0.1; timer = setInterval(schedule, 60); loadVoice();
 }
 export const sleep = (s) => ac && (s ? ac.suspend() : ac.resume());
-export function toggle() { on = !on; if (master) master.gain.setTargetAtTime(on ? 0.8 : 0, ac.currentTime, 0.05); if (!on) window.speechSynthesis?.cancel(); return on; }
+export function toggle() { on = !on; if (master) master.gain.setTargetAtTime(on ? 0.8 : 0, ac.currentTime, 0.05); return on; }
 export function ride(speed, turn, air) {
   if (!ac) return; const t = ac.currentTime, v = Math.min(1, speed / 30);
   wind.frequency.setTargetAtTime(250 + v * 700 + (air ? 500 : 0), t, 0.15); windG.gain.setTargetAtTime(v * v * 0.16 + (air ? 0.06 : 0), t, 0.15);
@@ -105,9 +106,12 @@ function schedule() {
   }
 }
 
-let voice;
-const findVoice = () => (voice = window.speechSynthesis?.getVoices().find((v) => v.lang.replace('_', '-').startsWith('vi')));
-findVoice(); window.speechSynthesis?.addEventListener?.('voiceschanged', findVoice);
-export function say(text) { // spoken cues help when the player stands far from the screen; silent without a Vietnamese voice
-  if (!voice || !on || !ac) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = voice.lang; u.rate = 1.25; u.volume = 0.9; speechSynthesis.speak(u);
+// Spoken cues, recorded with VieNeu-TTS: they help when the player stands far from the screen. One file, one line at a time.
+let lines, speaking, waiting;
+const file = fetch('audio/voice.mp3', { priority: 'low' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); // no voice: every cue is also on screen
+async function loadVoice() { try { const b = await file; if (b) lines = await ac.decodeAudioData(b); } catch { return; } if (waiting && ac.currentTime - waiting.t < 0.4) say(waiting.text); }
+export function say(text) {
+  const c = CLIPS[text]; if (!c || !on || !ac) return; if (!lines) { waiting = { text, t: ac.currentTime }; return; } if (ac.state !== 'running') return; const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain();
+  speaking?.stop(); speaking = s; s.buffer = lines; g.gain.value = 1.5; s.connect(g).connect(master); s.start(t, c[0], c[1] + 0.05);
+  music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(0.24, t, 0.03); music.gain.setTargetAtTime(0.5, t + c[1], 0.15); // the band steps back while someone talks
 }

@@ -7,8 +7,8 @@ import { World, LENGTH, HALF, trackX, height, slope, place, zones, rng, paint, m
 import { Hero } from './heroes.js';
 import { PoseTracker, clamp } from './pose.js';
 import { Camera } from './camera.js';
-import { buildCourse, buildFlags, buildWalls } from './course.js';
-import { POSES, SONGS, HOLES, RECALL, RATES, ARROW, buildDance, barsOf, match, rate, noteScore, dancePoints, recallRound, figure, armMatch, inWindow, HIT } from './dance.js';
+import { buildCourse, buildFlags, buildWalls, WALL_FIT } from './course.js';
+import { POSES, SONGS, HOLES, RECALL, RATES, buildDance, barsOf, match, rate, noteScore, dancePoints, recallRound, figure, armMatch, inWindow, HIT } from './dance.js';
 import { Stage, STAGE, DECK } from './stage.js';
 import * as audio from './audio.js';
 import { PERIODS, NAME, top, rank, prune, parse } from './board.js';
@@ -16,7 +16,7 @@ import { PERIODS, NAME, top, rank, prune, parse } from './board.js';
 const { damp, lerp, smoothstep } = THREE.MathUtils;
 // every way to play; `from` is where a ski run starts
 const MODES = {
-  ski: { classic: { name: 'Đổ đèo', from: 0, tip: 'Cả con dốc: đá, gỗ, trâu, tuyết lở. Nhặt nam châm, khiên và ớt tăng tốc.' }, flags: { name: 'Đua cờ', from: 900, tip: 'Lách qua từng cổng cờ, càng nhanh càng tốt. Trượt một cổng cộng 2 giây.' }, walls: { name: 'Tường dáng', from: 900, tip: 'Tường tuyết chắn đường! Tạo đúng dáng của lỗ hổng để chui lọt.' } },
+  ski: { classic: { name: 'Đổ đèo', from: 0, tip: 'Cả con dốc: đá, gỗ, trâu, tuyết lở. Nhặt nam châm, khiên và ớt tăng tốc.' }, flags: { name: 'Đua cờ', from: 900, tip: 'Lách qua từng cổng cờ, càng nhanh càng tốt. Trượt một cổng cộng 2 giây.' }, walls: { name: 'Tường dáng', from: 900, tip: 'Tường tuyết chắn đường! Tự lái tới lỗ hổng và tạo đúng dáng để chui lọt.' } },
   dance: { ...Object.fromEntries(Object.entries(SONGS).map(([k, v]) => [k, { name: v.name, tip: `${v.level}, ${v.bpm} nhịp mỗi phút. Nhảy theo nhân vật như soi gương; thẻ vàng nhân ba điểm; nghe “Đứng im!” thì đừng nhúc nhích.` }])), nho: { name: 'Nhớ điệu', tip: 'Xem chuỗi dáng, rồi tự nhảy lại. Mỗi vòng dài thêm một dáng, bạn có 3 mạng.' } },
 };
 let game = 'ski', mode = 'classic';
@@ -100,10 +100,10 @@ Object.assign(BUILD, {
 });
 const holes = {}; function holeMap(id) { // a snow-brick wall with the pose cut out, drawn once per pose, at 56 px per metre
   if (holes[id]) return holes[id]; const c = document.createElement('canvas'), k = 56, W = (c.width = 18 * k), H = (c.height = 5 * k), x = c.getContext('2d'), p = POSES[id]; const sky = x.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#eef5ff'); sky.addColorStop(1, '#a9c6ee'); x.fillStyle = sky; x.fillRect(0, 0, W, H);
-  x.strokeStyle = '#7fa3d6'; x.lineWidth = 3; for (let j = 0; j < 8; j++) for (let i = -1; i < 14; i++) x.strokeRect((i + (j % 2) / 2) * 80, 24 + j * 33, 80, 33); for (const [y, col] of [[0, '#e6335a'], [12, '#ffc52e']]) { x.fillStyle = col; x.fillRect(0, y, W, 12); } x.fillStyle = '#e6335a'; for (let i = 0; i < W; i += 24) { x.beginPath(); x.moveTo(i, 24); x.lineTo(i + 12, 12); x.lineTo(i + 24, 24); x.fill(); }
+  x.strokeStyle = '#7fa3d6'; x.lineWidth = 3; for (let j = 0; j < 8; j++) for (let i = -1; i < 14; i++) x.strokeRect((i + (j % 2) / 2) * 84, 24 + j * 33, 84, 33); for (const [y, col] of [[0, '#e6335a'], [12, '#ffc52e']]) { x.fillStyle = col; x.fillRect(0, y, W, 12); } x.fillStyle = '#e6335a'; for (let i = 0; i < W; i += 24) { x.beginPath(); x.moveTo(i, 24); x.lineTo(i + 12, 12); x.lineTo(i + 24, 24); x.fill(); }
   const cx = W / 2, Y = (m) => H - (m + 0.1) * k, d = p.c * 0.42, sh = 1.5 - d; x.lineCap = x.lineJoin = 'round';
   const cut = (grow) => { x.lineWidth = (0.52 + grow) * k; for (const [q, s] of [[p.arms.L, -1], [p.arms.R, 1]]) { const x0 = cx + s * 0.24 * k, y0 = Y(sh), x1 = x0 + Math.sin(q.a) * 0.34 * k, y1 = y0 + Math.cos(q.a) * 0.34 * k; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.lineTo(x1 + Math.sin(q.b) * 0.5 * k, y1 + Math.cos(q.b) * 0.5 * k); x.stroke(); } x.lineWidth = (1.05 + grow) * k; x.beginPath(); x.moveTo(cx, Y(sh - 0.1)); x.lineTo(cx, Y(0.95 - d)); x.stroke(); x.lineWidth = (0.95 + grow) * k; x.beginPath(); x.moveTo(cx, Y(0.95 - d)); x.lineTo(cx, Y(0.1)); x.stroke(); x.beginPath(); x.arc(cx, Y(sh + 0.5), (0.52 + grow / 2) * k, 0, 7); x.fill(); };
-  x.strokeStyle = x.fillStyle = '#e6335a'; cut(0.42); x.strokeStyle = x.fillStyle = '#ffc52e'; cut(0.24); x.globalCompositeOperation = 'destination-out'; cut(0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (holes[id] = t);
+  x.strokeStyle = x.fillStyle = '#e6335a'; cut(0.42); x.strokeStyle = x.fillStyle = '#ffc52e'; cut(0.24); x.globalCompositeOperation = 'destination-out'; cut(0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = THREE.RepeatWrapping; return (holes[id] = t);
 }
 const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.35, 24, 16), new THREE.MeshBasicMaterial({ color: '#7cc4ff', transparent: true, opacity: 0.2, depthWrite: false })); bubble.visible = false; scene.add(bubble);
 const pool = {}; const take = (k) => { const m = (pool[k] ??= []).pop() ?? BUILD[k](); scene.add(m); return m; }; const give = (k, m) => { scene.remove(m); pool[k].push(m); };
@@ -169,13 +169,13 @@ async function openCamera() {
 let lock; async function wake() { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ } }
 
 function begin() {
-  reset(); S.body = camera.on; tracker.calibrating = true; count = 3.99; setState('count'); world.update(S.d, cam, clock, true);
+  reset(); S.body = camera.on; tracker.calibrating = true; count = 4; setState('count'); world.update(S.d, cam, clock, true);
 }
 
 /* ---------- keyboard and touch ---------- */
 const KEYS = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', ' ': 'u', a: 'l', d: 'r', w: 'u', s: 'd' };
 function press(p, k, on) {
-  if (state === 'dance') return on && danceKey(k); if (S.wall && on) { S.wall.keyed = k; S.show = POSES[S.wall.pose].key === k ? POSES[S.wall.pose] : POSES.hips; return; }
+  if (state === 'dance') return on && danceKey(k); if (S.wall && on && k === 'u') { S.wall.keyed = true; S.show = POSES[S.wall.pose]; return; } // on keys: left and right steer, up strikes the pose
   if (k === 'u') { if (on) p.jump = true; } else p.key[k] = on ? 1 : 0;
   if (on && p.air) p.flick = { u: 'up', d: 'tuck', l: 'wide', r: 'one' }[k];
 }
@@ -187,7 +187,7 @@ for (const [ev, on] of [['keydown', true], ['keyup', false]]) addEventListener(e
 let touch = null;
 $('scene').addEventListener('pointerdown', (e) => { if (state === 'run' && !S.body) { touch = { id: e.pointerId, x: e.clientX, y: e.clientY, used: false }; $('scene').setPointerCapture(e.pointerId); } });
 $('scene').addEventListener('pointermove', (e) => { if (!touch || e.pointerId !== touch.id) return; const p = S.p, dx = e.clientX - touch.x, dy = e.clientY - touch.y; p.drag = clamp(dx / (innerWidth * 0.22), -1, 1);
-  if (!touch.used && Math.max(Math.abs(dy), p.air || S.wall ? Math.abs(dx) : 0) > 46) { touch.used = true; if (Math.abs(dy) > Math.abs(dx)) { if (dy < 0) press(p, 'u', true); else press(p, 'd', true); } else if (S.wall) press(p, dx < 0 ? 'l' : 'r', true); else if (p.air) p.flick = dx < 0 ? 'wide' : 'one'; } });
+  if (!touch.used && Math.max(Math.abs(dy), p.air ? Math.abs(dx) : 0) > 46) { touch.used = true; if (Math.abs(dy) > Math.abs(dx)) { if (dy < 0) press(p, 'u', true); else press(p, 'd', true); } else if (p.air) p.flick = dx < 0 ? 'wide' : 'one'; } });
 for (const ev of ['pointerup', 'pointercancel']) $('scene').addEventListener(ev, () => { if (touch) { S.p.key.d = 0; S.p.drag = undefined; touch = null; } });
 
 /* ---------- players ---------- */
@@ -202,7 +202,7 @@ function control(p, dt) {
     const k = p.drag !== undefined ? p.drag : p.key.r - p.key.l; target = clamp(p.u + k * 5, -HALF, HALF); duck = p.key.d; jump = p.jump; p.jump = false;
     if (p.flick) { pose = p.flick; p.candT = 1; }
   }
-  if (S.wall) { target = 0; jump = false; if (!S.body) duck = S.show?.c ?? 0; } else if (S.mode === 'walls') jump = false; // the wall lines you up, you bring the pose
+  if (S.mode === 'walls') { jump = false; if (S.wall && !S.body) duck = S.show?.c ?? 0; } // no help here: the player steers to the hole and brings the pose
   if (p.tumble > 0) { duck = 0; jump = false; }
   target = clamp(target, -HALF, HALF); const grip = p.air ? 0.55 : 1;
   p.vu = damp(p.vu, clamp((target - p.u) * 5.5, -13, 13) * grip, 9, dt); p.u = clamp(p.u + p.vu * dt, -HALF - 0.4, HALF + 0.4); p.crouch = p.air ? duck * 0.6 : duck;
@@ -242,9 +242,9 @@ function plume(p, dt) {
   for (let i = many(4 + 24 * turn); i > 0; i--) { place(at, S.d + rand(0.7) - 0.2, p.u + side * 0.2 + rand(0.15), p.a); const o = (0.5 + Math.random()) * (1 + 5.5 * turn) * k; snow.emit(at.x, at.y + 0.04, at.z, side * o + rand(0.8), (0.9 + Math.random() * (1.4 + 5.4 * turn)) * k, -S.v * (0.62 + Math.random() * 0.36), 0.97, 0.985, 1, 0.4 + Math.random() * 0.6, 9, 0.035 + Math.random() ** 4 * 0.15); }
   for (let i = many(0.5 + 2.2 * turn); i > 0; i--) { place(at, S.d - 0.7 + rand(0.4), p.u + side * 0.25, p.a); snow.emit(at.x, at.y + 0.12, at.z, side * (0.4 + 3.2 * turn * Math.random()) + rand(0.5), 0.5 + 1.8 * turn * Math.random(), -S.v * 0.8, 0.93, 0.96, 1, 0.5 + Math.random() * 0.5, 0.8, 0.3 + 0.35 * turn, 0.2 + 0.4 * turn, 1.3 + 1.5 * turn); }
 }
-function crash(p) {
+function crash(p, why = '') {
   if (p.hurt > 0) return; if (S.pow.shield) { S.pow.shield = 0; p.hurt = 1.2; puff(p, 30); burst(p, 20); audio.fx('land'); toast('Khiên đỡ!', 'không mất gì', 'gold'); return; } p.hurt = 1.9; S.boost = 0; S.pow.turbo = 0; p.tumble = 1; puff(p, 40); audio.fx('crash');
-  { S.v *= 0.45; S.hits++; S.streak = 0; S.mult = 1; shake = calm ? 0 : 0.8; const k = Math.min(5, S.bells); S.bells -= k; toast('Ngã rồi!', k ? `rơi ${k} chuông` : 'đứng dậy nào', 'bad'); }
+  { S.v *= 0.45; S.hits++; S.streak = 0; S.mult = 1; shake = calm ? 0 : 0.8; const k = Math.min(5, S.bells); S.bells -= k; toast('Ngã rồi!', why || (k ? `rơi ${k} chuông` : 'đứng dậy nào'), 'bad'); }
 }
 
 /* ---------- run ---------- */
@@ -266,7 +266,7 @@ function items(dt) {
     }
     if (o.k === 'slide') { if (gap < 0 && !o.done) { o.done = true; S.slide = 10; S.slideNext = 1.2; toast('Tuyết lở!', 'Né vệt đỏ trên tuyết', 'bad'); say('Tuyết lở! Né vệt đỏ!'); audio.fx('rumble'); } continue; }
     if (o.gift) { if (!o.m) o.m = take(o.k); place(o.m.position, o.d, o.u, 1.15 + Math.sin(clock * 3 + o.d) * 0.12); o.m.rotation.y = clock * 2.4; if (Math.abs(gap) < 1.5 && Math.abs(S.p.u - o.u) < 1.6 && S.p.a < 2.6) { o.got = true; give(o.k, o.m); o.m = null; power(o.k); } continue; }
-    if (!o.m) { o.m = take(o.k); o.m.visible = true; if (o.k === 'wall') { const m = o.m.userData.m, t = holeMap(o.pose); if (m.map !== t) { m.map = m.emissiveMap = t; m.needsUpdate = true; } } place(o.m.position, o.d, o.u ?? 0, o.k === 'ramp' ? -0.15 : 0); o.m.rotation.set(o.k === 'ramp' ? Math.atan(slope(o.d + 4)) : 0, o.k === 'rock' ? o.d : 0, 0); }
+    if (!o.m) { o.m = take(o.k); o.m.visible = true; if (o.k === 'wall') { const m = o.m.userData.m, t = holeMap(o.pose); if (m.map !== t) { m.map = m.emissiveMap = t; m.needsUpdate = true; } for (const w of o.m.children) { const uv = w.geometry.attributes.uv, x = w.geometry.attributes.position; for (let j = 0; j < uv.count; j++) uv.setX(j, 0.5 + (x.getX(j) - o.hole) / 18); uv.needsUpdate = true; } } place(o.m.position, o.d, o.u ?? 0, o.k === 'ramp' ? -0.15 : 0); o.m.rotation.set(o.k === 'ramp' ? Math.atan(slope(o.d + 4)) : 0, o.k === 'rock' ? o.d : 0, 0); }
     if (o.k === 'wall') { wall(o, gap); continue; } if (o.gate) { if (gap <= 0 && !o.done) gate(o); continue; }
     if (o.k === 'buffalo') { if (gap < 75) { if (!o.moo) { o.moo = true; audio.fx('moo'); } o.x = (o.x ?? 0) + dt * 2.6 * o.dir; } o.now = clamp(o.u + (o.x ?? 0), -8, 8); place(o.m.position, o.d, o.now, Math.abs(Math.sin(clock * 5)) * 0.08); o.m.rotation.y = o.dir > 0 ? 0 : Math.PI; }
     { const p = S.p;
@@ -280,7 +280,7 @@ function items(dt) {
   bellMesh.count = nb; bellMesh.instanceMatrix.needsUpdate = true;
 
   const c = ahead(['log', 'arch', 'ramp', 'wall'], S.v * 2.1);
-  if (c && !c.done && !S.p.air) { const [t, ic] = CUE[c.k] ?? [HOLES[c.pose]], face = c.k === 'wall', left = clamp((c.d + (c.k === 'ramp' ? 8 : 0) - S.d) / S.v, 0, 2.1); show('prompt', true); if (S.cue !== c) { S.cue = c; text('promptText', face && !S.body ? `${ARROW[POSES[c.pose].key]} ${t}` : t); $('promptIcon').innerHTML = face ? figure(POSES[c.pose]) : `<use href="#p-${ic}"/>`; } $('prompt').style.setProperty('--k', 1 - left / 2.1); $('prompt').classList.toggle('now', left < 0.55); if (!S.spoken.has(c)) { S.spoken.add(c); say(t); } }
+  if (c && !c.done && !S.p.air) { const [t, ic] = CUE[c.k] ?? [HOLES[c.pose]], face = c.k === 'wall', left = clamp((c.d + (c.k === 'ramp' ? 8 : 0) - S.d) / S.v, 0, 2.1), off = face ? c.hole - S.p.u : 0, label = Math.abs(off) > WALL_FIT * 0.8 ? (off < 0 ? `← ${t}` : `${t} →`) : face && !S.body ? `↑ ${t}` : t; show('prompt', true); if (S.label !== label) text('promptText', (S.label = label)); if (S.cue !== c) { S.cue = c; $('promptIcon').innerHTML = face ? figure(POSES[c.pose]) : `<use href="#p-${ic}"/>`; } $('prompt').style.setProperty('--k', 1 - left / 2.1); $('prompt').classList.toggle('now', left < 0.55); if (!S.spoken.has(c)) { S.spoken.add(c); say(t); } }
   else show('prompt', false);
 }
 const POWER = { magnet: ['Nam châm!', 'hút chuông 8 giây', 8], shield: ['Khiên!', 'đỡ một cú va', 1], turbo: ['Ớt Mường Khương!', 'tăng tốc 5 giây', 5] };
@@ -292,9 +292,9 @@ function gate(o) {
 function wall(o, gap) {
   if (o.done) return; const pose = POSES[o.pose]; if (gap < S.v * 1.7 && S.wall !== o) { S.wall = o; S.show = null; }
   if (S.body && gap < S.v * 0.6 && tracker.body.present) o.best = Math.max(o.best ?? 0, match(tracker.body, pose));
-  if (gap > 0.7) return; o.done = true; S.wall = null; setTimeout(() => (S.show = null), 350); const k = S.body ? o.best ?? 0 : +(o.keyed === pose.key), n = calm ? 12 : 60;
+  if (gap > 0.7) return; o.done = true; S.wall = null; setTimeout(() => (S.show = null), 350); const k = S.body ? o.best ?? 0 : +!!o.keyed, off = Math.abs(S.p.u - o.hole) > WALL_FIT, n = calm ? 12 : 60;
   place(at, o.d, 0); for (let i = 0; i < n; i++) snow.emit(at.x + rand(6), at.y + Math.random() * 4.4, at.z, rand(4), Math.random() * 4, -S.v * (0.4 + Math.random() * 0.7), 1, 1, 1, 0.7 + Math.random() * 0.5, 9, 0.08 + Math.random() * 0.3); o.m.visible = false;
-  if (k < 0.55) { S.wrong = (S.wrong || 0) + 1; crash(S.p); return; }
+  if (off || k < 0.55) { S.wrong = (S.wrong || 0) + 1; crash(S.p, off ? 'lái vào đúng lỗ nhé' : 'chưa đúng dáng'); return; }
   S.passed++; S.streak += 3; const m = Math.min(5, 1 + Math.floor(S.streak / 15)); S.mult = m; const pts = Math.round(k * 20) * 10 * m; S.score += pts; audio.fx('trick', Math.min(4, m - 1)); toast(k > 0.85 ? 'Khít từng ly!' : 'Lọt rồi!', `+${fmt(pts)}`, 'gold'); if (k > 0.85 && S.photos.length < 3) { S.shotName = HOLES[o.pose]; S.wantShot = S.p; }
 }
 function snowballs(dt) {

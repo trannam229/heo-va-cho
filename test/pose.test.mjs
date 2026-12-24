@@ -61,3 +61,8 @@ for (const [name, o] of Object.entries(SEATS)) {
 }
 { const s = new Session().run(1, () => ({ lean: 0.35 })), b = s.b; assert(b.steer > 0.5); s.T.expire(s.t + 1.3); assert(!b.present && b.steer === 0, 'a frozen camera lets go of the steering'); }
 console.log('pose tests passed');
+{ // holding a step to the side for half a minute keeps steering the same amount
+  const s = new Session({ seed: 3 }); let first = 0, last = 0; s.run(30, (q) => ({ x: 0.22 * ease(q, 0.5) }), (q, b) => { if (q > 1 && q < 2) first = Math.max(first, b.steer); if (q > 29) last = Math.max(last, b.steer); });
+  assert(first > 0.3 && last > first * 0.75, `steer faded from ${first.toFixed(2)} to ${last.toFixed(2)}`); s.run(2, () => ({ x: 0 })); assert(Math.abs(s.b.steer) < 0.15, `back in the middle steers ${s.b.steer.toFixed(2)}`);
+}
+console.log('steady steering passed');

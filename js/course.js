@@ -46,11 +46,12 @@ export function buildFlags(from, to, R) {
   return items;
 }
 // "Tường dáng": snow walls with a hole in the shape of a pose, closer and closer together
+export const WALL_FIT = 1.5; // metres the hero may be off the middle of the hole
 export function buildWalls(from, to, R, poses) {
-  const items = []; let last = '';
+  const items = [], side = () => (R() < 0.5 ? -1 : 1) * (WALL_FIT + 0.4 + R() * 1.9); let last = '', hole = side(); // the hole is never straight ahead of the middle: standing still does not get you through
   for (let d = from + 110; d < to - 60; d += 92 - 30 * ((d - from) / (to - from))) {
-    const left = poses.filter((p) => p !== last); last = left[Math.floor(R() * left.length)]; items.push({ k: 'wall', d, u: 0, pose: last });
-    const u = (R() - 0.5) * 9; for (let i = 0; i < 4; i++) items.push({ k: 'bell', d: d + 12 + i * 3.2, u, h: 0 });
+    const left = poses.filter((p) => p !== last); last = left[Math.floor(R() * left.length)]; items.push({ k: 'wall', d, u: 0, hole, pose: last });
+    hole = side(); for (let i = 0; i < 4; i++) items.push({ k: 'bell', d: d + 12 + i * 3.2, u: hole, h: 0 }); // the bells point to the next hole
   }
   return items.sort((a, b) => a.d - b.d);
 }

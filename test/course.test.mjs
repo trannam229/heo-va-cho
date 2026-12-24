@@ -1,6 +1,6 @@
 // node test/course.test.mjs
 import assert from 'node:assert/strict';
-import { buildCourse, buildFlags, buildWalls } from '../js/course.js';
+import { buildCourse, buildFlags, buildWalls, WALL_FIT } from '../js/course.js';
 for (let s = 1; s < 300; s++) {
   let x = s; const R = () => ((x = (x * 48271) % 2147483647) / 2147483647);
   const c = buildCourse(2900, R), hard = c.filter((i) => i.k !== 'bell' && !i.gift), gifts = c.filter((i) => i.gift);
@@ -15,6 +15,6 @@ for (let s = 1; s < 100; s++) {
   let x = s; const R = () => ((x = (x * 48271) % 2147483647) / 2147483647);
   const f = buildFlags(900, 2900, R), g = f.filter((i) => i.gate), w = buildWalls(900, 2900, R, ['a', 'b', 'c']).filter((i) => i.k === 'wall');
   assert(g.length > 35 && f.at(-1).d < 2850 && g.every((i) => Math.abs(i.u) < 5)); f.forEach((a, i) => f[i + 1] && assert(f[i + 1].d - a.d > (a.k === 'ramp' ? 75 : 30)));
-  assert(w.length > 20 && w.at(-1).d < 2850); w.forEach((a, i) => w[i + 1] && assert(w[i + 1].d - a.d > 55 && w[i + 1].pose !== a.pose));
+  assert(w.length > 20 && w.at(-1).d < 2850); w.forEach((a, i) => w[i + 1] && assert(w[i + 1].d - a.d > 55 && w[i + 1].pose !== a.pose)); w.forEach((a) => assert(Math.abs(a.hole) > WALL_FIT && Math.abs(a.hole) < 4, 'the hole is off the middle and inside the track'));
 }
 console.log('course tests passed');

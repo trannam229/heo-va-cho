@@ -2,11 +2,11 @@
 // node serve.mjs --phone  -> https on your Wi-Fi, because phones only allow the camera over https
 import http from 'node:http'; import https from 'node:https'; import { readFile, mkdir, access } from 'node:fs/promises'; import { networkInterfaces, homedir } from 'node:os'; import { execFileSync } from 'node:child_process'; import path from 'node:path';
 const root = import.meta.dirname, phone = process.argv.includes('--phone'), port = +process.env.PORT || (phone ? 5443 : 5173);
-const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const handler = async (req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname), file = path.join(root, p === '/' ? 'index.html' : p), rel = path.relative(root, file);
-    if (rel !== 'index.html' && !/^(js|test)[\\/][\w-]+\.js$/.test(rel)) throw 0; // only the game is served, nothing else in this folder
+    if (rel !== 'index.html' && !/^((js|test)[\\/][\w-]+\.js|audio[\\/][\w-]+\.mp3)$/.test(rel)) throw 0; // only the game is served, nothing else in this folder
     const body = await readFile(file); res.writeHead(200, { 'content-type': TYPE[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }); res.end(body);
   } catch { res.writeHead(404); res.end('Not found'); }
 };

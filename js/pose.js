@@ -96,7 +96,8 @@ export class Body {
     const calm = !this.handsUp && Math.abs(this.vy) < 0.8;
     const k = (r) => 1 - Math.exp(-r * dt);
     if (calibrating) { if (calm) { const q = k(3); B.x = mix(B.x, sx, q); B.y = mix(B.y, sy, q); B.w = mix(B.w, w, q); if (!odd) B.roll = mix(B.roll, tilt, q); } }
-    else if (calm) { B.x = mix(B.x, sx, k(0.03)); if (!odd && Math.abs(this.steer) < 0.25) B.roll = mix(B.roll, tilt, k(0.02)); B.y = mix(B.y, sy, k(this.duck ? 0.04 : 0.25)); if (!this.duck) B.w = mix(B.w, w, k(0.1)); }
+    else if (calm) { B.x = mix(B.x, sx, k(Math.abs(this.steer) < 0.25 ? 0.03 : 0.006)); // standing aside on purpose must not become the new middle
+      if (!odd && Math.abs(this.steer) < 0.25) B.roll = mix(B.roll, tilt, k(0.02)); B.y = mix(B.y, sy, k(this.duck ? 0.04 : 0.25)); if (!this.duck) B.w = mix(B.w, w, k(0.1)); }
   }
 }
 
