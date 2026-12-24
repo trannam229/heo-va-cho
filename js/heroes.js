@@ -122,23 +122,25 @@ export class Hero {
     this.shadow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 28).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { o: { value: 0.4 } }, vertexShader: 'varying vec2 v; void main(){ v=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float o; void main(){ gl_FragColor=vec4(.05,.1,.25,o*smoothstep(.5,.05,length(v))); }' }));
     this.arm = [{ a: -0.5, b: 0, f: 0.5, g: 0.8 }, { a: 0.5, b: 0, f: 0.5, g: 0.8 }]; this.c = 0; this.lean = 0; this.blink = 2; this.k = { A: new V3(), K: new V3(), H: new V3(), n: new V3() };
   }
+  set skis(on) { this.feet.forEach((f) => { f.children[0].visible = f.children[1].visible = on; }); this.poles.forEach((p) => (p.visible = on)); }
   set lite(on) { this.root.traverse((o) => { if (o.name === 'shell') o.visible = !on; }); }
 
   animate(dt, t, o) {
     this.c = damp(this.c, o.crouch, 12, dt); this.lean = damp(this.lean, o.lean, 8, dt);
     const c = this.c, w = Math.min(1, o.speed / 20), l = this.lean, stance = 0.32 * w, bend = clamp(stance + c * 0.8 + (o.air ? 0.25 : 0), 0, 1), chatter = Math.sin(t * 31) * 0.006 * w * (o.air ? 0 : 1);
     this.root.rotation.set(o.pitch, o.yaw, 0, 'YXZ'); this.rig.rotation.z = -l * 0.48; // whole body tips into the turn, chest stays upright
-    const hy = lerp(0.98, 0.52, bend) + chatter + Math.sin(t * 2) * 0.006 * (1 - w), hz = 0.06 + bend * 0.2, hx = l * 0.05;
-    this.torso.position.set(hx, hy, hz); this.torso.rotation.set(-0.08 - stance * 0.75 - c * 0.62, 0, l * 0.34);
+    let hy = lerp(0.98, 0.52, bend) + chatter + Math.sin(t * 2) * 0.006 * (1 - w), hz = 0.06 + bend * 0.2; let hx = l * 0.05;
+    const D = o.dance, hop = [0, 0]; if (D) { hx += D.sway * 0.09; hy += D.bob * 0.05 - 0.05; hop[D.foot] = D.lift * 0.13; } // hips, bounce and stepping feet follow the beat
+    this.torso.position.set(hx, hy, hz); this.torso.rotation.set((D ? -0.02 : -0.08) - stance * 0.75 - c * (D ? 0.35 : 0.62), D ? D.sway * 0.16 : 0, l * 0.34 - (D ? D.sway * 0.07 : 0));
     const { A, K, H, n } = this.k;
-    this.feet.forEach((f, i) => { const s = i ? 1 : -1, wide = 0.13 + 0.05 * w; f.position.x = damp(f.position.x, s * wide, 8, dt); f.position.z = -s * l * 0.1; f.rotation.x = o.air ? 0.16 : 0; f.rotation.y = damp(f.rotation.y, (o.wedge ?? 0) * -s, 6, dt); f.rotation.z = -l * 0.15;
-      A.set(f.position.x, 0.27, f.position.z + 0.05); H.set(hx + s * 0.11, hy - 0.02, hz); n.copy(H).sub(A); const D = Math.min(n.length(), this.L * 2 - 0.001), h = Math.sqrt(this.L ** 2 - (D / 2) ** 2); n.normalize(); K.copy(A).addScaledVector(n, D / 2); K.z -= h * Math.abs(n.y); K.y += h * n.z; K.x += s * h * 0.25;
+    this.feet.forEach((f, i) => { const s = i ? 1 : -1, wide = 0.13 + 0.05 * w + (D ? 0.05 + c * 0.08 : 0); f.position.y = hop[i]; f.position.x = damp(f.position.x, s * wide, 8, dt); f.position.z = -s * l * 0.1; f.rotation.x = o.air ? 0.16 : 0; f.rotation.y = damp(f.rotation.y, (o.wedge ?? 0) * -s, 6, dt); f.rotation.z = -l * 0.15;
+      A.set(f.position.x, 0.27 + hop[i], f.position.z + 0.05); H.set(hx + s * 0.11, hy - 0.02, hz); n.copy(H).sub(A); const reach = Math.min(n.length(), this.L * 2 - 0.001), h = Math.sqrt(this.L ** 2 - (reach / 2) ** 2); n.normalize(); K.copy(A).addScaledVector(n, reach / 2); K.z -= h * Math.abs(n.y); K.y += h * n.z; K.x += s * h * 0.25;
       const g = this.legs[i]; span(g.up, H, K); span(g.lo, K, A); g.knee.position.copy(K); });
     this.head.rotation.set(0.06 + stance * 0.65 + c * 0.55 + (o.look ?? 0), -l * 0.45, -l * 0.25 + Math.sin(t * 1.3) * 0.03 * (1 - w));
 
     for (const i of [0, 1]) {
       const s = i ? 1 : -1, R = this.arm[i]; let a = s * (0.5 + 0.12 * w) + l * 0.35, b = a * 0.45, f = 0.75 + Math.sin(t * 2.2 + i * 3) * 0.05, g = 1.0; // hands forward, poles trailing
-      if (o.arms) { const src = o.facing ? o.arms[i ? 'L' : 'R'] : o.arms[i ? 'R' : 'L'], k = o.facing ? -1 : 1, up = ss(Math.abs(src.a), 0.45, 0.95); a = lerp(a, src.a * k, Math.max(up, o.facing ? 0.8 : 0)); b = lerp(b, src.b * k, Math.max(up, o.facing ? 0.8 : 0)); f *= 1 - up; g *= 1 - up; if (Math.abs(a) < 0.25) a = s * 0.25; }
+      if (o.arms) { const src = o.facing ? o.arms[i ? 'L' : 'R'] : o.arms[i ? 'R' : 'L'], k = o.facing ? -1 : 1, up = o.exact ? 1 : ss(Math.abs(src.a), 0.45, 0.95); a = lerp(a, src.a * k, Math.max(up, o.facing ? 0.8 : 0)); b = lerp(b, src.b * k, Math.max(up, o.facing ? 0.8 : 0)); f *= 1 - up; g *= 1 - up; if (Math.abs(a) < 0.25) a = s * 0.25; }
       const p = o.trick?.pose; if (p === 'up') { a = b = s * 2.75; f = g = 0; } else if (p === 'wide') { a = b = s * 1.6; f = g = 0; } else if (p === 'one') { a = b = i ? 3 : -0.3; f = g = 0; } else if (p === 'tuck') { a = s * 0.25; b = -s * 0.3; f = 1; g = 1.5; }
       if (o.cheer) { a = b = s * (2.5 + 0.35 * Math.sin(t * 9)); f = g = 0.1; } if (o.tumble) { a = b = s * (1.6 + Math.sin(t * 22 + i)); f = g = 0; }
       const near = (v, x) => v + Math.PI * 2 * Math.round((x - v) / (Math.PI * 2)); R.a = damp(R.a, near(a, R.a), 14, dt); R.b = damp(R.b, near(b, R.b), 14, dt); R.f = damp(R.f, f, 9, dt); R.g = damp(R.g, g, 9, dt);

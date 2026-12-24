@@ -30,5 +30,27 @@ export function buildCourse(length, R) {
     d = end + 34 - 14 * p;
   }
   put('ramp', length - 135);
+  // power-ups float in the open stretches, far from anything solid
+  const hard = items.filter((i) => i.k !== 'bell').map((i) => i.d), kinds = ['magnet', 'shield', 'turbo']; let next = 330, n = Math.floor(R() * 3);
+  for (let x = 330; x < length - 200; x += 4) if (x >= next && hard.every((h) => Math.abs(h - x) > 10 && !(x > h && x - h < 28))) { items.push({ k: kinds[n++ % 3], gift: true, d: x, u: (R() - 0.5) * 8 }); next = x + 260; }
+  return items.sort((a, b) => a.d - b.d);
+}
+
+// "Đua cờ": gates to thread left and right against the clock, with a jump now and then
+export function buildFlags(from, to, R) {
+  const items = []; let s = R() < 0.5 ? -1 : 1, n = 0;
+  for (let d = from + 70; d < to - 90; n++, s = -s) {
+    if (n % 14 === 13) { items.push({ k: 'ramp', d }); d += 100; continue; }
+    items.push({ k: n % 2 ? 'flagA' : 'flagB', gate: true, d, u: s * (1.4 + R() * 3.2) }); d += 34 + R() * 10;
+  }
+  return items;
+}
+// "Tường dáng": snow walls with a hole in the shape of a pose, closer and closer together
+export function buildWalls(from, to, R, poses) {
+  const items = []; let last = '';
+  for (let d = from + 110; d < to - 60; d += 92 - 30 * ((d - from) / (to - from))) {
+    const left = poses.filter((p) => p !== last); last = left[Math.floor(R() * left.length)]; items.push({ k: 'wall', d, u: 0, pose: last });
+    const u = (R() - 0.5) * 9; for (let i = 0; i < 4; i++) items.push({ k: 'bell', d: d + 12 + i * 3.2, u, h: 0 });
+  }
   return items.sort((a, b) => a.d - b.d);
 }

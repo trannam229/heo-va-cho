@@ -28,7 +28,7 @@ export class Body {
   reset() {
     this.present = false; this.lastSeen = -1e9; this.lm = null; this.f = null; this.base = null;
     this.steer = 0; this.crouch = 0; this.duck = false; this.pose = null; this.handsUp = false;
-    this.jumpQueued = false; this.lastJump = -1e9; this.prevY = null; this.vy = 0; this.x = 0;
+    this.jumpQueued = false; this.lastJump = -1e9; this.prevY = null; this.vy = 0; this.x = 0; this.motion = 0;
     this.arms = { L: { a: -0.4, b: 0 }, R: { a: 0.4, b: 0 } };
   }
 
@@ -40,7 +40,7 @@ export class Body {
     if (fresh) { this.f = {}; this.prevY = null; this.vy = 0; }
     const dt = fresh ? 1 / 30 : clamp(t - this.lastSeen, 1 / 120, 0.2);
     this.lastSeen = t; this.present = true;
-    const p = (this.lm = {});
+    const was = fresh ? null : this.lm, p = (this.lm = {});
     for (const i of USED) {
       const f = (this.f[i] ??= [new OneEuro(), new OneEuro()]);
       p[i] = { x: f[0].next(raw[i].x, dt), y: f[1].next(raw[i].y, dt), v: raw[i].visibility ?? 1 };
@@ -50,6 +50,8 @@ export class Body {
     const w = Math.max(0.03, Math.hypot(R.x - L.x, R.y - L.y));
     const roll = Math.atan2(R.y - L.y, Math.max(0.01, R.x - L.x));
     this.x = sx;
+    // how much the player is moving, in shoulder widths per second (for the freeze game)
+    if (was) this.motion = mix(this.motion, [0, 11, 12, 13, 14, 15, 16].reduce((m, i) => m + Math.hypot(p[i].x - was[i].x, p[i].y - was[i].y), 0) / 7 / dt / w, 0.4);
     const B = (this.base ??= { x: sx, y: sy, w });
 
     // arms, as angles in the body plane: 0 = hanging down, +90deg = pointing to screen right

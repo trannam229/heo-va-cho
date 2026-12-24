@@ -48,13 +48,46 @@ const FX = {
 };
 export const fx = (name, n) => { if (ac && on && ac.state === 'running') FX[name](ac.currentTime + 0.005, n); };
 
+// Three original dance tracks. 8-bar loops of 16 steps; melody numbers are semitones above `key`; drum rows: x = hit.
+const D = (s) => s.replace(/ /g, '');
+const TRACKS = {
+  cho: { bpm: 100, key: 69, voice: 'reed', root: [45, 45, 43, 43, 41, 41, 40, 45], kick: D('x... ..x. x... ....'), clap: D('.... x... .... x..x'), hat: D('..x. ..x. ..x. ..xx'), bass: D('x..x ..x. x..x ..x.'),
+    tune: ['0..3 5..7 5.3. 0...', '0..3 5.7. 10.7. 5...', '7..5 3..5 3.0. -2...', '0.3. 5.3. 0... ....', '12..10 7..10 12.10. 7...', '5..7 10..7 5.3. 5...', '3.5. 7.5. 3.0. -2.0.', '0... 0.3. 0... ....'] },
+  trong: { bpm: 116, key: 62, voice: 'wood', root: [38, 38, 41, 41, 36, 36, 43, 38], kick: D('x..x ..x. x..x ....'), clap: D('.... x... .... x.x.'), hat: D('x.xx x.xx x.xx x.xx'), bass: D('x.x. ..x. x.x. .xx.'), tom: D('.... ..xx .x.. ..xx'),
+    tune: ['12.12 .10 12... 7...', '12.12 .15 12.10. 7...', '10.10 .7 10... 5...', '7.10. 7.5. 3... 0...', '0.3. 5.7. 10.7. 5.3.', '5.7. 10.12. 15.12. 10.7.', '12..12 10..10 7..7 5.3.', '0.0. 3.5. 12... ....'] },
+  den: { bpm: 132, key: 67, voice: 'pluck', root: [43, 39, 46, 41, 43, 39, 41, 38], kick: D('x... x... x... x...'), clap: D('.... x... .... x...'), hat: D('..x. ..x. ..x. ..x.'), bass: D('..x. ..x. ..x. ..xx'),
+    tune: ['0.7. 12.7. 10.7. 3.5.', '3.7. 10.7. 12.10. 7.5.', '3.5. 10.5. 7.5. 3.0.', '5.7. 12.10. 7... 5...', '12.15. 12.10. 12.7. 10...', '15.12. 10.7. 10.12. 15...', '12.10. 7.5. 7.10. 12.10.', '7.5. 3.5. 0... ....'] },
+};
+for (const t of Object.values(TRACKS)) t.tune = t.tune.map((bar) => [...bar.match(/-?\d+|\./g), ...Array(16).fill('.')].slice(0, 16));
+let song = null, from = 0;
+// quiet: bars where the music stops. Returns nothing; read songTime() for the clock everything else follows.
+export function play(id, { quiet = [], bars = Infinity, loud = [] } = {}) { if (!id && !song) return; song = id ? { ...TRACKS[id], quiet: new Set(quiet), loud: new Set(loud), bars } : null; step = 0; if (ac) { from = next = ac.currentTime + 0.12; tone.frequency.setTargetAtTime(16000, next, 0.02); } }
+export const songTime = () => (ac && song && ac.state === 'running' ? ac.currentTime - from - (ac.outputLatency || 0) : null);
+const lead = {
+  reed: (n, t, v) => { osc('square', hz(n), t, 0.3, v * 0.28, music); osc('sawtooth', hz(n) * 1.004, t, 0.34, v * 0.3, music); },
+  wood: (n, t, v) => wood(n, t, v), pluck: (n, t, v) => { osc('sawtooth', hz(n), t, 0.2, v * 0.4, music); osc('triangle', hz(n + 12), t + 0.02, 0.35, v * 0.35, music); },
+};
+function band(t, s16) {
+  const bar = Math.floor(step / 16), i = step % 16, S = song, m = bar % 8, hit = (row) => row?.[i] === 'x'; if (bar >= S.bars || S.quiet.has(bar)) return;
+  const intro = bar < 2, big = S.loud.has(bar), root = S.root[m];
+  if (hit(S.kick)) osc('sine', 140, t, 0.22, 0.75, music, 42); if (hit(S.clap)) { hiss('bandpass', 1500, t, 0.14, 0.42, music); hiss('highpass', 4200, t, 0.07, 0.16, music); }
+  if (hit(S.hat)) hiss('highpass', 7800, t, 0.045, 0.13, music); if (hit(S.tom)) osc('sine', 210 - (i % 4) * 28, t, 0.17, 0.4, music, 85);
+  if (intro) { if (i % 4 === 0) osc('triangle', hz(S.key + 12), t, 0.07, 0.12, music); if (bar === 1 && i > 7) hiss('bandpass', 1800, t, 0.06, 0.05 * (i - 6), music); return; }
+  if (hit(S.bass)) { osc('sawtooth', hz(root), t, s16 * 1.8, 0.2, music); osc('sine', hz(root), t, s16 * 2, 0.34, music); }
+  if (i === 0 || i === 6 || (big && i === 10)) for (const k of [12, 19, 24]) osc('sawtooth', hz(root + k), t, s16 * 3, 0.04, music);
+  const v = S.tune[m][i]; if (v !== '.') { lead[S.voice](S.key + +v, t, 0.24); if (big || bar % 16 > 9) lead[S.voice](S.key + 12 + +v, t, 0.1); }
+  if (big && i === 0) hiss('highpass', 5200, t, 0.7, 0.2, music);
+}
+
 // 8 bars of 16 steps, G pentatonic; numbers are semitones above G4, '.' rests
 const TUNE = ['0..2 4..7 9.7. 4...', '7..4 2..4 0... ....', '9..7 9.12. 9.7. 4...', '7.4. 2.4. 7... ....', '12..9 7..9 12.14. 12...', '9..7 4..7 2... ....', '0.2. 4.7. 9..7 4.2.', '0... 7... 12... ....']
   .map((bar) => bar.match(/\d+|\./g).slice(0, 16));
 const ROOT = [43, 43, 40, 40, 36, 36, 38, 38];
 const wood = (n, t, v) => { osc('sine', hz(n), t, 0.38, v, music); osc('sine', hz(n) * 3.95, t, 0.09, v * 0.45, music); hiss('bandpass', 2500, t, 0.02, v * 0.6, music); };
 function schedule() {
-  if (ac.state !== 'running') return; if (next < ac.currentTime - 0.3) next = ac.currentTime + 0.05;
+  if (ac.state !== 'running') return;
+  if (song) { const s16 = 60 / song.bpm / 4; while (next < ac.currentTime - 0.05) { next += s16; step++; } while (next < ac.currentTime + 0.18) { band(next, s16); next += s16; step++; } return; }
+  if (next < ac.currentTime - 0.3) next = ac.currentTime + 0.05;
   const s16 = 60 / (118 + mood.rush * 22) / 4;
   while (next < ac.currentTime + 0.18) {
     const bar = Math.floor(step / 16) % 8, i = step % 16, t = next, note = TUNE[bar][i];

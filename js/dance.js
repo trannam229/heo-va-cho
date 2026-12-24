@@ -1,0 +1,69 @@
+// Poses, choreography and scoring. Pure data and maths: no DOM, runs in Node for tests.
+import { clamp } from './pose.js';
+const RAD = Math.PI / 180;
+
+// Arm angles in degrees, measured outward from hanging: 0 down, 90 sideways, 180 up. [upper arm, forearm] for the
+// arm on the left and on the right of the screen (the player sees a mirror). c = crouch, key = arrow in keyboard play.
+const P = (key, l, r, c = 0) => ({ key, c, dir: key === 'l' ? -1 : key === 'r' ? 1 : 0, arms: { L: { a: -l[0] * RAD, b: -l[1] * RAD }, R: { a: r[0] * RAD, b: r[1] * RAD } } });
+const HIP = [52, -48];
+export const POSES = {
+  up: P('u', [168, 176], [168, 176]), vee: P('u', [138, 138], [138, 138]), wide: P('d', [90, 90], [90, 90]), cactus: P('d', [90, 176], [90, 176]), roof: P('u', [132, 218], [132, 218]), hips: P('d', HIP, HIP),
+  upL: P('l', [168, 176], HIP), upR: P('r', HIP, [168, 176]), sideL: P('l', [92, 92], [-62, -88]), sideR: P('r', [-62, -88], [92, 92]),
+  fanL: P('l', [90, 176], [90, 4]), fanR: P('r', [90, 4], [90, 176]), slopeL: P('l', [135, 135], [48, 48]), slopeR: P('r', [48, 48], [135, 135]),
+  squat: P('d', [90, 90], [90, 90], 0.8), frog: P('d', [90, 176], [90, 176], 0.8),
+};
+for (const k in POSES) POSES[k].id = k;
+
+// seq: poses taken in turn, one every `every` beats
+export const MOVES = {
+  drum: ['Gõ trống hội', 1, 'upL', 'upR'], bird: ['Cánh chim núi', 1, 'wide', 'vee'], fan: ['Quạt thóc', 1, 'fanL', 'fanR'], lamp: ['Thả đèn', 1, 'cactus', 'up'],
+  reap: ['Gặt lúa', 2, 'sideL', 'sideR'], pass: ['Đèo dốc', 2, 'slopeL', 'slopeR'], roof: ['Dựng nhà sàn', 2, 'hips', 'roof'], sun: ['Mặt trời mọc', 2, 'squat', 'up'], frog: ['Ếch gọi mưa', 2, 'frog', 'cactus'], brolly: ['Xòe ô', 2, 'wide', 'roof'],
+};
+
+// One letter per bar: capital = gold, '!' = freeze, '.' = catch your breath. First two bars are always free.
+const LETTER = { d: 'drum', b: 'bird', f: 'fan', l: 'lamp', r: 'reap', p: 'pass', h: 'roof', s: 'sun', e: 'frog', o: 'brolly' };
+export const SONGS = {
+  cho: { name: 'Chợ phiên', bpm: 100, level: 'Dễ', chart: '..ppbbrrooB!ppllrrooL.ppssrrS' },
+  trong: { name: 'Trống hội', bpm: 116, level: 'Vừa', chart: '..ddppffooD!bbssddhhF.eellffrrD!ddooL' },
+  den: { name: 'Đêm đèn lồng', bpm: 132, level: 'Khó', chart: '..ffddbbssF!lleeddrrL.ffbbhhooD!sseeffddB.llddF' },
+};
+export const barsOf = (chart, ch) => [...chart].flatMap((c, i) => (c === ch ? [i] : []));
+
+export function note(at, id, len, gold = false, extra = {}) {
+  const [name, every, ...seq] = MOVES[id] ?? [POSES[id] && '', len, id];
+  const hits = []; for (let b = 0; b < len; b += every) hits.push({ at: at + b, pose: POSES[seq[(b / every) % seq.length]], best: 0 });
+  return { at, id, len, every, name, gold, hits, ...extra };
+}
+export const buildDance = (song) => [...song.chart].flatMap((c, i) => {
+  if (c === '.') return []; if (c === '!') return [{ at: i * 4, len: 4, freeze: true, name: 'Đứng im!', hits: [], still: 0, seen: 0 }];
+  return [note(i * 4, LETTER[c.toLowerCase()], 4, c !== c.toLowerCase())];
+});
+
+// 0..1: how close a body is to a pose. Full marks within 18 degrees, nothing past 63.
+export function match(body, pose) {
+  let sum = 0;
+  for (const k of ['L', 'R']) for (const j of ['a', 'b']) { let d = Math.abs(body.arms[k][j] - pose.arms[k][j]) % (2 * Math.PI); if (d > Math.PI) d = 2 * Math.PI - d; sum += clamp(1 - (d / RAD - 18) / 45, 0, 1); }
+  return (sum / 4) * (pose.c ? 0.4 + 0.6 * clamp((body.crouch ?? 0) / 0.45, 0, 1) : 1 - 0.5 * clamp(((body.crouch ?? 0) - 0.3) / 0.4, 0, 1));
+}
+export const RATES = [[0.8, 'Đỉnh!', 'gold'], [0.6, 'Đẹp!', ''], [0.4, 'Được!', ''], [0, 'Hụt nhịp', 'bad']];
+export const rate = (s) => RATES.findIndex(([min]) => s >= min);
+export const noteScore = (n) => (n.freeze ? (n.seen ? n.still / n.seen : 0) : n.hits.reduce((a, h) => a + h.best, 0) / n.hits.length);
+export const worth = (n) => (n.gold ? 3 : n.freeze ? 2 : 1); // a perfect dance is always 10.000 points
+export const dancePoints = (notes) => 10000 * notes.reduce((a, n) => a + (n.done ? noteScore(n) * worth(n) : 0), 0) / notes.reduce((a, n) => a + worth(n), 0);
+
+// "Nhớ điệu": watch a growing string of poses, then repeat it from memory
+export const RECALL = ['up', 'wide', 'fanL', 'fanR', 'slopeL', 'slopeR', 'sideL', 'sideR', 'squat'];
+export function recallRound(beat, chain) {
+  const show = chain.map((id, i) => note(beat + i * 2, id, 2, false, { show: true })), from = beat + chain.length * 2 + 2;
+  return { show, ask: chain.map((id, i) => note(from + i * 2, id, 2, false, { hidden: true })), turn: from - 2, end: from + chain.length * 2 + 2 };
+}
+
+// A stick figure drawn from the same angles the scoring uses, so cards can never disagree with it.
+export function figure(pose, arrow = false) {
+  const y = pose.c * 15, q = (n) => n.toFixed(1), arm = ({ a, b }, s) => { const x0 = 50 + s * 9, y0 = 42 + y, x1 = x0 + Math.sin(a) * 17, y1 = y0 + Math.cos(a) * 17; return `M${q(x0)} ${q(y0)}L${q(x1)} ${q(y1)}L${q(x1 + Math.sin(b) * 17)} ${q(y1 + Math.cos(b) * 17)}`; };
+  const legs = pose.c ? `M50 ${q(62 + y)}L32 ${q(66 + y)}L36 94M50 ${q(62 + y)}L68 ${q(66 + y)}L64 94` : 'M50 64L41 94M50 64L59 94';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="stick"><circle cx="50" cy="${q(27 + y)}" r="7.5"/><path d="M41 ${q(42 + y)}H59M50 ${q(42 + y)}V${q(63 + y)}${legs}"/><path class="al" d="${arm(pose.arms.L, -1)}"/><path class="ar" d="${arm(pose.arms.R, 1)}"/></g>${arrow ? `<text x="50" y="99" text-anchor="middle">${ARROW[pose.key]}</text>` : ''}</svg>`;
+}
+export const ARROW = { l: '←', r: '→', u: '↑', d: '↓' };
+// poses cut into the snow walls of the ski game
+export const HOLES = { up: 'Hai tay lên', wide: 'Dang tay', fanL: 'Cối xay trái', fanR: 'Cối xay phải', slopeL: 'Chéo trái', slopeR: 'Chéo phải', upL: 'Tay trái lên', upR: 'Tay phải lên', squat: 'Ngồi dang tay' };
