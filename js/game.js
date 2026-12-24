@@ -368,7 +368,20 @@ function summary() {
 }
 /* ---------- high scores ---------- */
 const HERO = ['Bé Mận', 'Cộc', 'Voi Đôn', 'Gấu Trăng'], store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { if (!debug) try { localStorage.setItem(k, v); } catch { /* storage blocked: the board lasts until the page closes */ } } };
-let scores = null, mine = null;
+let scores = null, mine = null, sent = null; // mine: this run in the local list. sent: the same run as sent to the shared board
+const shared = {}, uuid = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
+let player = store.get('veo-player'); if (!/^[0-9a-f-]{36}$/.test(player ?? '')) store.set('veo-player', (player = uuid())); // random, says nothing about who you are; lets the board keep one line per player
+async function sync(m, body) { // the shared board, or null when it cannot be reached
+  if (body && debug) return null; // test runs never reach the real board
+  try { const r = await fetch(body ? 'api/scores' : `api/scores?m=${m}`, { ...(body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true }), signal: AbortSignal.timeout(7000) }); if (!r.ok) throw new Error(r.status); shared[m] = await r.json(); } catch { shared[m] = null; }
+  return shared[m];
+}
+const placed = (b) => Object.entries(PERIODS).flatMap(([p, name]) => { const k = b[p].findIndex((e) => e.me && e.v === sent.v) + 1; return k ? [`hạng ${k} ${name.toLowerCase()}`] : []; }).join(', ');
+const cap = (t) => t && t[0].toUpperCase() + t.slice(1);
+async function send() { // called when a run ends, and again if the player changes the name
+  if (!sent) return; const now = sent, b = await sync(sent.m, { ...sent, pid: player, n: $('nick').value.trim().slice(0, NAME) }); if (sent !== now) return;
+  text('rRank', b ? cap(placed(b)) || 'Chưa vào top 10. Thử lại nhé!' : ranks() ? `${cap(ranks())} trên máy này` : ''); if ($('board').open) drawBoard();
+}
 function loadScores() { // read again each time, so two open tabs do not wipe each other's scores
   const saved = store.get('veo-board'); if (debug && scores) return; if (saved || !scores) scores = parse(saved); if (mine) mine = scores.find((e) => e.t === mine.t && e.m === mine.m) ?? null; if (saved) return;
   for (const m of Object.values(MODES).flatMap(Object.keys)) { const v = store.get('veo-best' + (m === 'classic' ? '' : '-' + m)); if (v !== null && +v && !scores.some((e) => e.m === m)) scores.push({ m, v: +v, n: 'Kỷ lục cũ', h: -1, t: 0 }); } // records from before there was a board
@@ -377,22 +390,24 @@ const saveScores = () => store.set('veo-board', JSON.stringify((scores = prune(s
 const points = (m, v) => (m === 'flags' ? mmss(-v) : m === 'nho' ? `${v} dáng` : fmt(v));
 const ranks = () => Object.entries(PERIODS).flatMap(([p, name]) => { const k = mine ? rank(scores, mine, p) : 0; return k > 0 && k <= 10 ? [`hạng ${k} ${name.toLowerCase()}`] : []; }).join(', ');
 function drawBoard() {
-  const m = $('boardMode').value, p = document.querySelector('input[name=period]:checked').value, list = top(scores, m, p), when = new Intl.DateTimeFormat('vi-VN', p === 'day' ? { hour: '2-digit', minute: '2-digit' } : p === 'week' ? { weekday: 'short', day: 'numeric', month: 'numeric' } : { day: '2-digit', month: '2-digit', year: '2-digit' });
-  $('boardRows').replaceChildren(...list.map((e, i) => { const tr = document.createElement('tr'), cell = (tag, cls, t) => { const c = document.createElement(tag); c.className = cls; c.textContent = t; tr.append(c); return c; }; if (mine && e.t === mine.t && e.m === mine.m) { tr.className = 'me'; tr.setAttribute('aria-current', 'true'); }
-    cell('th', '', i + 1).scope = 'row'; const n = cell('td', 'n', e.n); if (HERO[e.h] && HERO[e.h] !== e.n) { const h = document.createElement('span'); h.textContent = ` ${HERO[e.h]}`; n.append(h); } cell('td', 'v r', points(m, e.v)); cell('td', 'r', e.t ? when.format(e.t) : 'trước đây'); return tr; }));
-  document.querySelector('#boardWrap thead').hidden = !list.length; text('boardEmpty', list.length ? '' : `${PERIODS[p]} chưa có điểm nào. Chơi một ván để đứng đầu!`);
+  const m = $('boardMode').value, p = document.querySelector('input[name=period]:checked').value, all = shared[m], list = all ? all[p] : all === null ? top(scores, m, p) : [], when = new Intl.DateTimeFormat('vi-VN', { ...(p === 'day' ? { hour: '2-digit', minute: '2-digit' } : p === 'week' ? { weekday: 'short', day: 'numeric', month: 'numeric' } : { day: '2-digit', month: '2-digit', year: '2-digit' }), ...(all && { timeZone: 'Asia/Ho_Chi_Minh' }) });
+  $('boardRows').replaceChildren(...list.map((e, i) => { const tr = document.createElement('tr'), cell = (tag, cls, t) => { const c = document.createElement(tag); c.className = cls; c.textContent = t; tr.append(c); return c; }; if (e.me || (!all && mine && e.t === mine.t && e.m === mine.m)) { tr.className = 'me'; tr.setAttribute('aria-current', 'true'); }
+    cell('th', '', i + 1).scope = 'row'; const n = cell('td', 'n', e.n || HERO[e.h]); if (HERO[e.h] && HERO[e.h] !== e.n && e.n) { const h = document.createElement('span'); h.textContent = ` ${HERO[e.h]}`; n.append(h); } cell('td', 'v r', points(m, e.v)); cell('td', 'r', e.t ? when.format(e.t) : 'trước đây'); return tr; }));
+  document.querySelector('#boardWrap thead').hidden = !list.length; text('boardNote', all ? 'Bảng chung của mọi người chơi, tính theo giờ Việt Nam.' : all === null ? 'Không kết nối được bảng chung. Đây là điểm trên máy này.' : ''); text('boardEmpty', list.length ? '' : all === undefined ? 'Đang tải bảng…' : `${PERIODS[p]} chưa có điểm nào. Chơi một ván để đứng đầu!`);
 }
 for (const [g, name] of [['ski', 'VÈO! Trượt tuyết'], ['dance', 'QUẨY!']]) { const o = document.createElement('optgroup'); o.label = name; for (const [k, m] of Object.entries(MODES[g])) o.append(new Option(m.name, k)); $('boardMode').append(o); }
 Object.entries(PERIODS).forEach(([k, name], i) => { const l = document.createElement('label'); l.append(Object.assign(document.createElement('input'), { type: 'radio', name: 'period', value: k, checked: !i, onchange: drawBoard }), name); $('periods').append(l); });
-$('boardMode').onchange = drawBoard;
-document.querySelectorAll('.boardBtn').forEach((b) => (b.onclick = () => { loadScores(); $('boardMode').value = mode; drawBoard(); $('board').showModal(); }));
-$('nick').oninput = () => { const n = $('nick').value.trim().slice(0, NAME); store.set('veo-name', n); loadScores(); if (mine) { mine.n = n || HERO[mine.h]; saveScores(); } };
+const openMode = () => { const m = $('boardMode').value; if (!shared[m] || sent?.m !== m) { delete shared[m]; sync(m).then(() => $('boardMode').value === m && drawBoard()); } drawBoard(); }; // the answer to the last run already marks the player's own line
+$('boardMode').onchange = openMode;
+document.querySelectorAll('.boardBtn').forEach((b) => (b.onclick = () => { loadScores(); $('boardMode').value = mode; openMode(); $('board').showModal(); }));
+$('nick').oninput = () => { const n = $('nick').value.trim().slice(0, NAME); store.set('veo-nick', n); loadScores(); if (mine) { mine.n = n || HERO[mine.h]; saveScores(); } };
+$('nick').onchange = send;
 $('nick').onkeydown = (e) => { if (e.key === 'Enter') $('nick').blur(); };
 
 function results() {
-  const sum = summary(); mine = null; loadScores(); const old = top(scores, mode, 'all')[0]?.v, rec = old === undefined || sum.value > old, nick = $('nick').value.trim() || store.get('veo-name')?.slice(0, NAME) || ''; $('nick').value = nick; $('nick').placeholder = HERO[choice];
-  mine = sum.value ? { m: mode, v: sum.value, n: nick || HERO[choice], h: choice, t: Date.now() } : null; if (mine) { scores.push(mine); saveScores(); } show('who', !!mine); const r = ranks(); text('rRank', r && r[0].toUpperCase() + r.slice(1));
-  text('rScore', sum.big); $('rows').replaceChildren(...sum.rows.flatMap(([a, b]) => [['dt', a], ['dd', b]].map(([t, v]) => Object.assign(document.createElement(t), { textContent: v })))); text('rBest', !mine ? '' : rec ? 'Kỷ lục mới!' : 'Kỷ lục: ' + points(mode, old));
+  const sum = summary(); mine = null; loadScores(); const old = top(scores, mode, 'all')[0]?.v, rec = old === undefined || sum.value > old, nick = $('nick').value.trim() || store.get('veo-nick')?.slice(0, NAME) || ''; $('nick').value = nick; $('nick').placeholder = HERO[choice];
+  mine = sum.value ? { m: mode, v: sum.value, n: nick || HERO[choice], h: choice, t: Date.now() } : null; if (mine) { scores.push(mine); saveScores(); } show('who', !!mine); sent = mine && { m: mode, v: sum.value, h: choice, id: uuid() }; text('rRank', sent ? 'Đang gửi điểm lên bảng chung…' : ''); send();
+  text('rScore', sum.big); $('rows').replaceChildren(...sum.rows.flatMap(([a, b]) => [['dt', a], ['dd', b]].map(([t, v]) => Object.assign(document.createElement(t), { textContent: v })))); text('rBest', !mine ? '' : rec ? 'Kỷ lục mới của bạn!' : 'Kỷ lục của bạn: ' + points(mode, old));
   $('stars').dataset.n = sum.stars; $('stars').setAttribute('aria-label', `${sum.stars} trên 3 sao`); text('rHint', S.body ? 'Giơ hai tay lên để chơi lại' : ''); setState('results'); show('ring2', S.body); hold = 0; postcard(sum);
 }
 

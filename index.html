@@ -99,7 +99,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}d
 #nick,#boardMode{font:700 16px/1.2 "Be Vietnam Pro",system-ui,sans-serif;color:var(--snow);background-color:#3a4080;border:2px solid #8f99dd;border-radius:12px;min-height:46px;padding:8px 12px;width:100%}
 #board{margin:auto;padding:0;border:0;border-radius:22px;background:var(--indigo);color:var(--snow);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}#board::before{content:"";display:block;height:20px;background:var(--zig),var(--pink)}
 #board::backdrop{background:#0b0d2acc;overflow:hidden;overscroll-behavior:contain}#board>div{padding:16px 22px 22px;display:grid;gap:8px}#board h2{font-size:clamp(26px,6vw,36px);color:var(--sun)}#board .go{width:100%}#periods{margin-top:6px}.three{grid-template-columns:1fr 1fr 1.35fr}
-#boardWrap{overflow:auto;max-height:min(420px,46dvh);min-height:150px;border-radius:12px;background:#ffffff0d}#boardWrap table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+#boardWrap{overflow:auto;max-height:min(420px,46dvh);height:420px;border-radius:12px;background:#ffffff0d}#boardWrap table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
 #boardWrap th,#boardWrap td{padding:8px 10px;text-align:left;white-space:nowrap}#boardWrap thead th{position:sticky;top:0;background:#2b3070;font-size:14px;color:var(--soft)}#boardWrap .r{text-align:right}#boardWrap td.n{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700}#boardWrap td.n span{font-weight:500;color:var(--soft);font-size:14px}#boardWrap td.v{font-weight:800;color:var(--sun)}#boardWrap tr.me td,#boardWrap tr.me th{background:#127d6d}#boardWrap tr.me span{color:#fff}
 #nick::placeholder{color:#b9c4ff;opacity:1;font-weight:500}
 @media(max-height:820px){#menu>div{gap:10px;padding-block:14px 16px}#menu h1{font-size:64px}}
@@ -107,7 +107,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}d
 @media(max-width:640px),(max-aspect-ratio:1/1){
   #menu{top:auto;bottom:var(--pb);left:50%;translate:-50% 0}#menu>div{padding:14px 18px 18px;gap:11px}#menu h1{font-size:54px}
   #route{left:auto;right:var(--pr);top:calc(var(--pt) + 60px);translate:none;width:42vw;text-align:right}#prompt{top:25%}
-  #boardWrap{max-height:36dvh}#boardWrap th,#boardWrap td{padding:7px 6px;font-size:15px}#boardWrap td.n span{display:block;line-height:1.2}#board>div{padding:12px 16px 18px;gap:6px}
+  #boardWrap{max-height:36dvh}#nickHint{line-height:1.35}#boardWrap th,#boardWrap td{padding:7px 6px;font-size:15px}#boardWrap td.n span{display:block;line-height:1.2}#board>div{padding:12px 16px 18px;gap:6px}
   #results{left:50%;translate:-50% -50%}#results>div{grid-template-columns:minmax(0,1fr);gap:14px}#card{width:min(210px,56vw);margin:auto}
   [data-state=lobby] #camBox{width:38vw}
   #poses{bottom:calc(var(--pb) + 150px)}[data-state=dance] #toasts{top:27%}[data-state=dance] #camBox{top:calc(var(--pt) + 130px)}
@@ -146,7 +146,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}d
   <button id="camBtn" class="go">Bật camera để chơi</button>
   <p id="camMsg" role="status"></p>
   <div class="row"><button id="keyBtn">Chơi bằng phím hoặc chạm</button><button class="boardBtn">Bảng xếp hạng</button></div>
-  <p class="small">Hình từ camera được xử lý trên máy bạn, không gửi đi đâu.</p>
+  <p class="small">Hình từ camera ở lại trên máy bạn. Chỉ điểm và tên được gửi lên bảng xếp hạng.</p>
 </div></section>
 
 <section id="lobby" class="panel" hidden><div>
@@ -172,9 +172,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}d
 <section id="results" class="panel" aria-label="Kết quả" hidden><div>
   <canvas id="card" width="1080" height="1350" aria-label="Bưu thiếp ván chơi của bạn"></canvas>
   <div><div id="stars" role="img"><svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg></div>
-    <div id="rScore" class="num"></div><p id="rBest"></p><p id="rRank"></p>
+    <div id="rScore" class="num"></div><p id="rBest"></p><p id="rRank" role="status"></p>
     <dl id="rows"></dl>
-    <div id="who"><label for="nick">Tên trên bảng xếp hạng</label><input id="nick" type="text" maxlength="16" autocomplete="nickname" enterkeyhint="done" spellcheck="false"></div>
+    <div id="who"><label for="nick">Tên trên bảng xếp hạng</label><input id="nick" type="text" maxlength="16" autocomplete="nickname" enterkeyhint="done" spellcheck="false" aria-describedby="nickHint"><p id="nickHint" class="small">Mọi người đều thấy tên này. Hãy dùng biệt danh, đừng ghi họ tên thật.</p></div>
     <div class="stack"><button id="again" class="go">Chơi lại</button><p id="rHint" class="small"></p><div id="ring2" class="ring"></div><div class="row"><button class="boardBtn">Bảng xếp hạng</button><button id="save">Lưu bưu thiếp</button><button id="home">Màn hình chính</button></div></div>
   </div></div></section>
 </main>
@@ -183,7 +183,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}d
   <label for="boardMode">Chế độ</label><select id="boardMode"></select>
   <fieldset class="four three" id="periods"><legend>Thời gian</legend></fieldset>
   <div id="boardWrap" tabindex="0" role="region" aria-labelledby="boardTitle"><table><thead><tr><th scope="col">Hạng</th><th scope="col">Tên</th><th scope="col" class="r">Điểm</th><th scope="col" class="r">Lúc</th></tr></thead><tbody id="boardRows"></tbody></table><p id="boardEmpty" role="status"></p></div>
-  <p class="small">Bảng này lưu trên máy bạn, chưa gộp với máy khác.</p>
+  <p id="boardNote" class="small"></p>
   <form method="dialog"><button class="go">Đóng</button></form>
 </div></dialog>
 <div id="tools"><button id="pauseBtn" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button id="mute" data-on="true" aria-label="Tắt âm thanh"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path class="w" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button></div>
