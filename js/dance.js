@@ -73,3 +73,11 @@ export function figure(pose, arrow = false) {
 export const ARROW = { l: '←', r: '→', u: '↑', d: '↓' };
 // poses cut into the snow walls of the ski game
 export const HOLES = { up: 'Hai tay lên', wide: 'Dang tay', fanL: 'Cối xay trái', fanR: 'Cối xay phải', slopeL: 'Chéo trái', slopeR: 'Chéo phải', upL: 'Tay trái lên', upR: 'Tay phải lên', squat: 'Ngồi dang tay' };
+// what is cut out for a pose: thick lines as [radius, [x, y], ...] in metres, x from the middle of the hole, y above the snow
+export function cutout({ arms, c }) {
+  const low = c * 0.42, top = 1.5 - low, arm = (q, s) => { const x = s * 0.24 + Math.sin(q.a) * 0.34, y = top - Math.cos(q.a) * 0.34; return [0.26, [s * 0.24, top], [x, y], [x + Math.sin(q.b) * 0.5, y - Math.cos(q.b) * 0.5]]; };
+  return [arm(arms.L, -1), arm(arms.R, 1), [0.525, [0, top - 0.1], [0, 0.95 - low]], [0.475, [0, 0.95 - low], [0, 0.1]], [0.52, [0, top + 0.5], [0, top + 0.51]]];
+}
+const DOTS = Object.fromEntries(Object.keys(HOLES).map((id) => [id, cutout(POSES[id]).flatMap(([r, ...q]) => q.slice(1).flatMap(([x, y], i) => [0, 0.25, 0.5, 0.75, 1].map((k) => [q[i][0] + (x - q[i][0]) * k, q[i][1] + (y - q[i][1]) * k, r])))]));
+// how far the middle of b has to be to the right of a, so that 0.3 m of snow stays between the two holes; a raised arm may reach over a lowered one
+export const apart = (a, b) => { let far = 0; for (const [x, y, r] of DOTS[a]) for (const [X, Y, q] of DOTS[b]) { const s = r + q + 0.3, h = y - Y; if (Math.abs(h) < s) far = Math.max(far, x - X + Math.sqrt(s * s - h * h)); } return far; };

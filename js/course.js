@@ -1,4 +1,6 @@
 // Lays out one run. Pure data: [{k, d, u, h?}] sorted by distance.
+import { HOLES, apart } from './dance.js';
+import { clamp } from './pose.js';
 export function buildCourse(length, R) {
   const items = [], bell = (d, u, h = 0) => items.push({ k: 'bell', d, u, h });
   const trail = (d, n, f, h = () => 0, gap = 3.2) => { for (let i = 0; i < n; i++) bell(d + i * gap, f(i / (n - 1)), h(i / (n - 1))); };
@@ -45,13 +47,22 @@ export function buildFlags(from, to, R) {
   }
   return items;
 }
-// "Tường dáng": snow walls with a hole in the shape of a pose, closer and closer together
-export const WALL_FIT = 1.5; // metres the hero may be off the middle of the hole
-export function buildWalls(from, to, R, poses) {
-  const items = [], side = () => (R() < 0.5 ? -1 : 1) * (WALL_FIT + 0.4 + R() * 1.9); let last = '', hole = side(); // the hole is never straight ahead of the middle: standing still does not get you through
-  for (let d = from + 110; d < to - 60; d += 92 - 30 * ((d - from) / (to - from))) {
-    const left = poses.filter((p) => p !== last); last = left[Math.floor(R() * left.length)]; items.push({ k: 'wall', d, u: 0, hole, pose: last });
-    hole = side(); for (let i = 0; i < 4; i++) items.push({ k: 'bell', d: d + 12 + i * 3.2, u: hole, h: 0 }); // the bells point to the next hole
+// "Tường dáng": snow walls with holes in the shape of poses. Any hole will do, but there are fewer and fewer: 8 at first, one at the end, and the walls come closer together
+export const WALL_FIT = 1.5, MOST = 8; // metres the hero may be off the middle of a hole; holes in the first walls
+export function buildWalls(from, to, R) {
+  const items = [], part = (d) => (d - from) / (to - from); let last = [];
+  const row = (d) => { // different poses side by side, the spare room shared out by chance
+    const n = clamp(Math.ceil((MOST + 1) * (1 - part(d))), 1, MOST), few = n < 5, side = Math.min(7, 2.8 + n), all = Object.keys(HOLES).filter((p) => !few || !last.includes(p));
+    for (;;) {
+      const left = all.slice(), ids = Array.from({ length: n }, () => left.splice(Math.floor(R() * left.length), 1)[0]), at = [0]; for (let i = 1; i < n; i++) at.push(at[i - 1] + apart(ids[i - 1], ids[i]));
+      const room = 2 * side - at[n - 1], push = ids.map(() => R() * room).sort((a, b) => a - b), holes = ids.map((pose, i) => ({ pose, u: at[i] + push[i] - side }));
+      if (room >= 0 && !(few && holes.some((h) => Math.abs(h.u) < WALL_FIT + 0.4))) { last = ids; return holes; } // with few holes none is straight ahead of the middle: standing still does not get you through
+    }
+  };
+  let holes = row(from + 110);
+  for (let d = from + 110, next; d < to - 60; d = next) {
+    items.push({ k: 'wall', d, u: 0, holes }); next = d + 92 - 30 * part(d); holes = row(next);
+    const { u } = holes[Math.floor(R() * holes.length)]; for (let i = 0; i < 4; i++) items.push({ k: 'bell', d: d + 12 + i * 3.2, u, h: 0 }); // the bells point to one of the next holes
   }
   return items.sort((a, b) => a.d - b.d);
 }

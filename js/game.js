@@ -8,7 +8,7 @@ import { Hero } from './heroes.js';
 import { PoseTracker, clamp } from './pose.js';
 import { Camera } from './camera.js';
 import { buildCourse, buildFlags, buildWalls, WALL_FIT } from './course.js';
-import { POSES, SONGS, HOLES, RECALL, RATES, buildDance, barsOf, match, rate, noteScore, dancePoints, recallRound, figure, armMatch, inWindow, HIT } from './dance.js';
+import { POSES, SONGS, HOLES, RECALL, RATES, buildDance, barsOf, match, rate, noteScore, dancePoints, recallRound, figure, armMatch, inWindow, HIT, cutout } from './dance.js';
 import { Stage, STAGE, DECK } from './stage.js';
 import { Dust } from './dust.js';
 import { Court, racket, PLACE } from './court.js';
@@ -20,7 +20,7 @@ import { PERIODS, NAME, top, rank, prune, parse } from './board.js';
 const { damp, lerp, smoothstep } = THREE.MathUtils;
 // every way to play; `from` is where a ski run starts
 const MODES = {
-  ski: { classic: { name: 'Đổ đèo', from: 0, tip: 'Cả con dốc: đá, gỗ, trâu, tuyết lở. Nhặt nam châm, khiên và ớt tăng tốc.' }, flags: { name: 'Đua cờ', from: 900, tip: 'Lách qua từng cổng cờ, càng nhanh càng tốt. Lỡ một cổng bị cộng 2 giây.' }, walls: { name: 'Tường dáng', from: 900, tip: 'Tường tuyết chắn đường! Tự lái tới lỗ hổng và tạo đúng dáng để chui lọt.' } },
+  ski: { classic: { name: 'Đổ đèo', from: 0, tip: 'Cả con dốc: đá, gỗ, trâu, tuyết lở. Nhặt nam châm, khiên và ớt tăng tốc.' }, flags: { name: 'Đua cờ', from: 900, tip: 'Lách qua từng cổng cờ, càng nhanh càng tốt. Lỡ một cổng bị cộng 2 giây.' }, walls: { name: 'Tường dáng', from: 900, tip: 'Tường tuyết chắn đường! Chọn một lỗ, lái tới và tạo đúng dáng để chui lọt. Càng xuống dốc càng ít lỗ.' } },
   dance: { ...Object.fromEntries(Object.entries(SONGS).map(([k, v]) => [k, { name: v.name, tip: `${v.level}, ${v.bpm} nhịp mỗi phút. Nhảy theo nhân vật như soi gương; thẻ vàng nhân ba điểm; nghe “Đứng im!” thì đừng nhúc nhích.` }])), nho: { name: 'Nhớ điệu', tip: 'Xem chuỗi dáng, rồi tự nhảy lại. Mỗi vòng dài thêm một dáng, bạn có 3 mạng.' } },
   smash: { giai: { name: 'Giải làng', tip: 'Hạ lần lượt ba tay vợt, ai chạm 5 điểm trước thì thắng. Bước sang ngang để đón cầu, vung tay xuống để đập, hất tay lên để cứu cầu.' }, doi: { name: '2 người', tip: 'Hai người trên một máy, ai chạm 7 điểm trước thì thắng. Đứng cạnh nhau trước camera, hoặc chung bàn phím: A D W S và bốn phím mũi tên.' }, ben: { name: 'Bền cầu', tip: 'Giữ cầu không rơi càng lâu càng tốt, cầu nhanh dần. Rơi ba quả là hết.' }, bia: { name: 'Đập trống', tip: '60 giây đập cầu trúng chiếc trống đang sáng. Vung tay chéo sang bên nào, cầu bay sang bên đó.' } },
   party: { hoi: { name: 'Đại hội', tip: 'Năm trò bốc thăm chơi liền một mạch. Thắng mỗi trò được một bông hoa, trò cuối tính gấp đôi.' }, ...Object.fromEntries(IDS.map((k) => [k, { name: PARTY[k].name, tip: PARTY[k].tip }])) },
@@ -87,15 +87,20 @@ Object.assign(BUILD, {
   magnet: () => mesh(merge([paint(new THREE.TorusGeometry(0.42, 0.15, 10, 24, Math.PI), '#e6335a', { r: [0, 0, Math.PI] }), ...[-1, 1].flatMap((s) => [paint(tube(0.15, 0.3), '#e6335a', { t: [s * 0.42, 0.15, 0] }), paint(tube(0.155, 0.2), '#ffffff', { t: [s * 0.42, 0.4, 0] })])]), GM),
   shield: () => mesh(merge([paint(new THREE.CylinderGeometry(0.58, 0.58, 0.14, 6), '#2f8bff', { r: [Math.PI / 2, 0, 0] }), paint(new THREE.CylinderGeometry(0.36, 0.36, 0.2, 6), '#bfe2ff', { r: [Math.PI / 2, 0, 0] })]), GM),
   turbo: () => mesh(merge([paint(new THREE.SphereGeometry(0.24, 14, 10), '#ff3b1f', { s: [1, 1.1, 1], t: [0, 0.3, 0] }), paint(new THREE.ConeGeometry(0.235, 0.95, 14), '#ff3b1f', { r: [Math.PI, 0, 0.12], t: [0.05, -0.2, 0] }), paint(tube(0.05, 0.32, 6), '#3fae3a', { r: [0, 0, 0.35], t: [-0.05, 0.66, 0] })]), GM),
-  wall: () => { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ alphaTest: 0.5, roughness: 0.9, side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.3 }); for (const z of [0, -0.45]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(18, 5), m); w.position.set(0, 2.4, z); w.castShadow = z === 0; g.add(w); } g.userData.m = m; return g; },
+  wall: () => { const g = new THREE.Group(), map = picture(sheet(...WALL)), m = new THREE.MeshStandardMaterial({ map, emissiveMap: map, alphaTest: 0.5, roughness: 0.9, side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.3 }); for (const z of [0, -0.45]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(18, 5), m); w.position.set(0, 2.4, z); w.castShadow = z === 0; g.add(w); } g.userData.m = m; return g; },
 });
-const holes = {}; function holeMap(id) { // a snow-brick wall with the pose cut out, drawn once per pose, at 56 px per metre
-  if (holes[id]) return holes[id]; const c = document.createElement('canvas'), k = 56, W = (c.width = 18 * k), H = (c.height = 5 * k), x = c.getContext('2d'), p = POSES[id]; const sky = x.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#eef5ff'); sky.addColorStop(1, '#a9c6ee'); x.fillStyle = sky; x.fillRect(0, 0, W, H);
-  x.strokeStyle = '#7fa3d6'; x.lineWidth = 3; for (let j = 0; j < 8; j++) for (let i = -1; i < 14; i++) x.strokeRect((i + (j % 2) / 2) * 84, 24 + j * 33, 84, 33); for (const [y, col] of [[0, '#e6335a'], [12, '#ffc52e']]) { x.fillStyle = col; x.fillRect(0, y, W, 12); } x.fillStyle = '#e6335a'; for (let i = 0; i < W; i += 24) { x.beginPath(); x.moveTo(i, 24); x.lineTo(i + 12, 12); x.lineTo(i + 24, 24); x.fill(); }
-  const cx = W / 2, Y = (m) => H - (m + 0.1) * k, d = p.c * 0.42, sh = 1.5 - d; x.lineCap = x.lineJoin = 'round';
-  const cut = (grow) => { x.lineWidth = (0.52 + grow) * k; for (const [q, s] of [[p.arms.L, -1], [p.arms.R, 1]]) { const x0 = cx + s * 0.24 * k, y0 = Y(sh), x1 = x0 + Math.sin(q.a) * 0.34 * k, y1 = y0 + Math.cos(q.a) * 0.34 * k; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.lineTo(x1 + Math.sin(q.b) * 0.5 * k, y1 + Math.cos(q.b) * 0.5 * k); x.stroke(); } x.lineWidth = (1.05 + grow) * k; x.beginPath(); x.moveTo(cx, Y(sh - 0.1)); x.lineTo(cx, Y(0.95 - d)); x.stroke(); x.lineWidth = (0.95 + grow) * k; x.beginPath(); x.moveTo(cx, Y(0.95 - d)); x.lineTo(cx, Y(0.1)); x.stroke(); x.beginPath(); x.arc(cx, Y(sh + 0.5), (0.52 + grow / 2) * k, 0, 7); x.fill(); };
-  x.strokeStyle = x.fillStyle = '#e6335a'; cut(0.42); x.strokeStyle = x.fillStyle = '#ffc52e'; cut(0.24); x.globalCompositeOperation = 'destination-out'; cut(0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = THREE.RepeatWrapping; return (holes[id] = t);
+// snow-brick walls with holes in the shape of poses, at 56 px per metre
+const PX = 56, WALL = [18 * PX, 5 * PX], sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d'), picture = (x) => Object.assign(new THREE.CanvasTexture(x.canvas), { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 });
+const cut = (x, pose, u, grow, ink) => { x.lineCap = x.lineJoin = 'round'; x.strokeStyle = ink; for (const [r, ...q] of cutout(POSES[pose])) { x.lineWidth = (2 * r + grow) * PX; x.beginPath(); for (const [a, b] of q) x.lineTo((u + a) * PX + x.canvas.width / 2, x.canvas.height - (b + 0.1) * PX); x.stroke(); } };
+let bricks; function carve(t, holes) { // every wall has its own holes, so each one on the track is drawn anew on its own picture
+  if (!bricks) { const [W, H] = WALL, x = (bricks = sheet(W, H)), sky = x.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#eef5ff'); sky.addColorStop(1, '#a9c6ee'); x.fillStyle = sky; x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#7fa3d6'; x.lineWidth = 3; for (let j = 0; j < 8; j++) for (let i = -1; i < 14; i++) x.strokeRect((i + (j % 2) / 2) * 84, 24 + j * 33, 84, 33); for (const [y, col] of [[0, '#e6335a'], [12, '#ffc52e']]) { x.fillStyle = col; x.fillRect(0, y, W, 12); } x.fillStyle = '#e6335a'; for (let i = 0; i < W; i += 24) { x.beginPath(); x.moveTo(i, 24); x.lineTo(i + 12, 12); x.lineTo(i + 24, 24); x.fill(); } }
+  const x = t.image.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.drawImage(bricks.canvas, 0, 0);
+  for (const [grow, ink] of [[0.42, '#e6335a'], [0.24, '#ffc52e'], [0, '#000']]) { if (!grow) x.globalCompositeOperation = 'destination-out'; for (const h of holes) cut(x, h.pose, h.u, grow, ink); } t.needsUpdate = true;
 }
+// lights up the hole straight ahead: gold, and green once the pose is right
+const aim = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })), lit = {}; aim.visible = false; scene.add(aim);
+const light = (id) => { if (lit[id]) return lit[id]; const x = sheet(3.4 * PX, 3.2 * PX); cut(x, id, 0, 0.42, '#fff'); x.globalCompositeOperation = 'destination-out'; cut(x, id, 0, 0, '#000a'); return (lit[id] = picture(x)); };
 const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.35, 24, 16), new THREE.MeshBasicMaterial({ color: '#7cc4ff', transparent: true, opacity: 0.2, depthWrite: false })); bubble.visible = false; scene.add(bubble);
 const pool = {}; const take = (k) => { const m = (pool[k] ??= []).pop() ?? BUILD[k](); scene.add(m); return m; }; const give = (k, m) => { scene.remove(m); pool[k].push(m); };
 const BELLS = 70, bellMesh = new THREE.InstancedMesh(new THREE.LatheGeometry([[0, 0.42], [0.1, 0.42], [0.2, 0.34], [0.25, 0.08], [0.36, -0.12], [0.36, -0.2], [0, -0.2]].map((p) => new THREE.Vector2(...p)), 16), new THREE.MeshStandardMaterial({ color: '#ffd23a', emissive: '#ffa200', emissiveIntensity: 0.45, roughness: 0.25, metalness: 0.35, side: THREE.DoubleSide }), BELLS);
@@ -125,7 +130,7 @@ function reset() {
   S?.items.forEach((o) => o.m && give(o.k, o.m)); S?.balls.forEach((b) => { if (b.m) give('ball', b.m); if (b.lane) give('lane', b.lane); });
   groove.forEach((t) => t.g.attributes.ink.array.fill(0));
   const R = rng((Math.random() * 1e9) | 0), start = game === 'dance' ? STAGE : game === 'smash' ? PLACE : game === 'party' ? party.place : MODES.ski[mode].from;
-  D = G = null; bubble.visible = false; S = { d: start, start, v: 0, items: game !== 'ski' ? [] : mode === 'flags' ? buildFlags(start, LENGTH, R) : mode === 'walls' ? buildWalls(start, LENGTH, R, Object.keys(HOLES)) : buildCourse(LENGTH, R), pow: { magnet: 0, shield: 0, turbo: 0 }, gates: 0, pen: 0, boost: 0, passed: 0, wall: null, show: null, from: 0, bells: 0, score: 0, streak: 0, mult: 1, tricks: 0, hits: 0, time: 0, balls: [], slide: 0, slideNext: 0, prompt: null, spoken: new Set(), photos: [], mode, zone: '', stepD: start, top: 0, p: newPlayer(), body: false }; if (game === 'dance') S.p.a = DECK;
+  D = G = null; bubble.visible = aim.visible = false; S = { d: start, start, v: 0, items: game !== 'ski' ? [] : mode === 'flags' ? buildFlags(start, LENGTH, R) : mode === 'walls' ? buildWalls(start, LENGTH, R) : buildCourse(LENGTH, R), pow: { magnet: 0, shield: 0, turbo: 0 }, gates: 0, pen: 0, boost: 0, passed: 0, wall: null, show: null, from: 0, bells: 0, score: 0, streak: 0, mult: 1, tricks: 0, hits: 0, time: 0, balls: [], slide: 0, slideNext: 0, prompt: null, spoken: new Set(), photos: [], mode, zone: '', stepD: start, top: 0, p: newPlayer(), body: false }; if (game === 'dance') S.p.a = DECK;
 }
 const camera = new Camera((people, aspect, t) => { tracker.update(people, aspect, t); drawCam(people, aspect); });
 camera.onHand = ({ who, s, n, seen, t }) => { const b = who ? tracker.mate : tracker.body; b.blind = seen ? 0 : (b.blind ?? 0) + 1; if (s) b.moves.sign = { s, t: t / 1000 }; if (n !== null) b.moves.tally(n, t / 1000); };
@@ -147,7 +152,7 @@ function drawCam() {
 const say = audio.say;
 
 function setState(s) {
-  const from = state; state = s; document.body.dataset.state = s; document.body.dataset.game = game; document.body.classList.toggle('meeting', game === 'party' && two() && s !== 'menu' && s !== 'lobby');
+  const from = state; state = s; document.body.dataset.state = s; document.body.dataset.game = game; document.body.dataset.mode = mode; document.body.classList.toggle('meeting', game === 'party' && two() && s !== 'menu' && s !== 'lobby');
   show('menu', s === 'menu'); show('lobby', s === 'lobby'); show('hud', ['count', 'run', 'finish', 'dance', 'rally', 'party'].includes(s)); show('lane', s === 'dance'); for (const id of ['cue1', 'cue2', 'cue3']) show(id, false); show('split', twin()); show('meet', s === 'party'); show('intro', false); const tap = ['dance', 'rally', 'party'].includes(s) && !S.body && matchMedia('(pointer: coarse)').matches, pair = tap && two(), many = heads() === 3; show('pads', tap); show('pads2', pair); show('pads3', tap && many); document.body.classList.toggle('twopads', pair); document.body.classList.toggle('trio', many); document.body.classList.toggle('onekey', game === 'party' && ['count', 'party'].includes(s) && !!PARTY[party.id]?.tap); show('stepIn', false); show('results', s === 'results'); show('camBox', camera.on && s !== 'menu'); show('countdown', s === 'count'); show('paused', false); show('prompt', false); show('poses', false);
   if (s !== 'dance') audio.play(null); if (s === 'count') hud0();
   audio.mood.drums = s === 'run' || s === 'finish' || s === 'rally' || s === 'party' ? 1 : 0; if (s !== 'run') audio.mood.rush = 0;
@@ -188,7 +193,7 @@ const KEYS = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', ' 
 const MIDDLE = { j: 'l', l: 'r', i: 'u', k: 'd' }; // three on one keyboard: the one in the middle
 function press(p, k, on, who = 0) { // in a countdown and in a pause a key can already be held, but it is no move yet
   const live = playing() && !paused; if (game === 'party') return party.press(who, k, on, live); if (game === 'smash') return rallyKey(who ? -1 : 1, k, on, live); if (game === 'dance') return live && on && danceKey(k);
-  if (S.wall && on && k === 'u') { if (live) { S.wall.keyed = true; S.show = POSES[S.wall.pose]; } return; } // on keys: left and right steer, up strikes the pose
+  if (S.wall && on && k === 'u') { if (live) S.show = POSES[(S.wall.keyed = infront(S.wall)).pose]; return; } // on keys: left and right steer, up strikes the pose
   if (k === 'u') { if (on && live) p.jump = true; } else p.key[k] = on ? 1 : 0;
   if (on && live && p.air) p.flick = { u: 'up', d: 'tuck', l: 'wide', r: 'one' }[k];
 }
@@ -280,7 +285,7 @@ function items(dt) {
     }
     if (o.k === 'slide') { if (gap < 0 && !o.done) { o.done = true; S.slide = 10; S.slideNext = 1.2; toast('Tuyết lở!', 'Né vệt đỏ trên tuyết', 'bad'); say('Tuyết lở! Né vệt đỏ!'); audio.fx('rumble'); } continue; }
     if (o.gift) { if (!o.m) o.m = take(o.k); place(o.m.position, o.d, o.u, 1.15 + Math.sin(clock * 3 + o.d) * 0.12); o.m.rotation.y = clock * 2.4; if (Math.abs(gap) < 1.5 && Math.abs(S.p.u - o.u) < 1.6 && S.p.a < 2.6) { o.got = true; give(o.k, o.m); o.m = null; power(o.k); } continue; }
-    if (!o.m) { o.m = take(o.k); o.m.visible = true; if (o.k === 'wall') { const m = o.m.userData.m, t = holeMap(o.pose); if (m.map !== t) { m.map = m.emissiveMap = t; m.needsUpdate = true; } for (const w of o.m.children) { const uv = w.geometry.attributes.uv, x = w.geometry.attributes.position; for (let j = 0; j < uv.count; j++) uv.setX(j, 0.5 + (x.getX(j) - o.hole) / 18); uv.needsUpdate = true; } } place(o.m.position, o.d, o.u ?? 0, o.k === 'ramp' ? -0.15 : 0); o.m.rotation.set(o.k === 'ramp' ? Math.atan(slope(o.d + 4)) : 0, o.k === 'rock' ? o.d : 0, 0); }
+    if (!o.m) { o.m = take(o.k); o.m.visible = true; if (o.k === 'wall') carve(o.m.userData.m.map, o.holes); place(o.m.position, o.d, o.u ?? 0, o.k === 'ramp' ? -0.15 : 0); o.m.rotation.set(o.k === 'ramp' ? Math.atan(slope(o.d + 4)) : 0, o.k === 'rock' ? o.d : 0, 0); }
     if (o.k === 'wall') { wall(o, gap); continue; } if (o.gate) { if (gap <= 0 && !o.done) gate(o); continue; }
     if (o.k === 'buffalo') { if (gap < 75) { if (!o.moo) { o.moo = true; audio.fx('moo'); } o.x = (o.x ?? 0) + dt * 2.6 * o.dir; } o.now = clamp(o.u + (o.x ?? 0), -8, 8); place(o.m.position, o.d, o.now, Math.abs(Math.sin(clock * 5)) * 0.08); o.m.rotation.y = o.dir > 0 ? 0 : Math.PI; }
     { const p = S.p;
@@ -294,7 +299,7 @@ function items(dt) {
   bellMesh.count = nb; bellMesh.instanceMatrix.needsUpdate = true;
 
   const c = ahead(['log', 'arch', 'ramp', 'wall'], S.v * 2.1);
-  if (c && !c.done && !S.p.air) { const [t, ic] = CUE[c.k] ?? [HOLES[c.pose]], face = c.k === 'wall', left = clamp((c.d + (c.k === 'ramp' ? 8 : 0) - S.d) / S.v, 0, 2.1), off = face ? c.hole - S.p.u : 0, label = Math.abs(off) > WALL_FIT * 0.8 ? (off < 0 ? `← ${t}` : `${t} →`) : face && !S.body ? `↑ ${t}` : t; show('prompt', true); if (S.label !== label) text('promptText', (S.label = label)); if (S.cue !== c) { S.cue = c; $('promptIcon').innerHTML = face ? figure(POSES[c.pose]) : `<use href="#p-${ic}"/>`; } $('prompt').style.setProperty('--k', 1 - left / 2.1); $('prompt').classList.toggle('now', left < 0.55); if (!S.spoken.has(c)) { S.spoken.add(c); say(t); } }
+  if (c && !c.done && !S.p.air) { const face = c.k === 'wall' ? infront(c) : null, key = face ?? c, [t, ic] = CUE[c.k] ?? [HOLES[face.pose]], left = clamp((c.d + (c.k === 'ramp' ? 8 : 0) - S.d) / S.v, 0, 2.1), off = face ? face.u - S.p.u : 0, label = Math.abs(off) > WALL_FIT * 0.8 ? (off < 0 ? `← ${t}` : `${t} →`) : face && !S.body ? `↑ ${t}` : t; show('prompt', true); if (S.label !== label) text('promptText', (S.label = label)); if (S.cue !== key) { S.cue = key; S.cueAt = clock; $('promptIcon').innerHTML = face ? figure(POSES[face.pose]) : `<use href="#p-${ic}"/>`; } $('prompt').style.setProperty('--k', 1 - left / 2.1); $('prompt').classList.toggle('now', left < 0.55); if (!S.spoken.has(key) && (!face || clock - S.cueAt > 0.3)) { S.spoken.add(key); say(t); } } // on the way past other holes it keeps quiet
   else show('prompt', false);
 }
 const POWER = { magnet: ['Nam châm!', 'hút chuông 8 giây', 8], shield: ['Khiên!', 'đỡ một cú va', 1], turbo: ['Ớt Mường Khương!', 'tăng tốc 5 giây', 5] };
@@ -303,13 +308,15 @@ function gate(o) {
   o.done = true; if (Math.abs(S.p.u - o.u) < 2.05) { S.gates++; S.streak++; S.boost = Math.min(7, S.boost + 0.35); audio.fx('bell', S.streak % 10); burst(S.p, 8); if (S.streak % 10 === 0) toast(`${S.streak} cổng liền!`, 'nhanh hơn nữa', 'gold'); }
   else { S.pen += 2; S.streak = 0; S.boost = Math.max(0, S.boost - 2.5); audio.fx('duck'); toast('Lỡ mất cổng!', 'bị cộng 2 giây', 'bad'); }
 }
+const infront = (o) => { const far = (h) => Math.abs(h.u - S.p.u) - (h === o.face ? 0.3 : 0); return (o.face = o.holes.reduce((a, h) => (far(h) < far(a) ? h : a))); }; // the hole straight ahead; half way between two it does not flicker
 function wall(o, gap) {
-  if (o.done) return; const pose = POSES[o.pose]; if (gap < S.v * 1.7 && S.wall !== o) { S.wall = o; S.show = null; }
-  if (S.body && gap < S.v * 0.6 && tracker.body.present) o.best = Math.max(o.best ?? 0, match(tracker.body, pose));
-  if (gap > 0.7) return; o.done = true; S.wall = null; setTimeout(() => (S.show = null), 350); const k = S.body ? o.best ?? 0 : +!!o.keyed, off = Math.abs(S.p.u - o.hole) > WALL_FIT, n = calm ? 12 : 60;
+  if (o.done) return; if (gap < S.v * 2.1 && S.wall !== o) { S.wall = o; S.show = null; }
+  const fits = (h) => (S.body ? (tracker.body.present ? match(tracker.body, POSES[h.pose]) : 0) : +(h === o.keyed)); if (gap < S.v * 0.6) for (const h of o.holes) h.best = S.body ? Math.max(h.best ?? 0, fits(h)) : fits(h);
+  if (S.wall === o) { const h = infront(o), m = aim.material; aim.visible = true; aim.position.copy(o.m.position); aim.position.x += h.u; aim.position.y += 1.5; aim.position.z += 0.06; if (m.map !== light(h.pose)) { m.map = light(h.pose); m.needsUpdate = true; } m.color.set(fits(h) < 0.55 ? '#ffd23a' : '#3dff9a').multiplyScalar(1.5); m.opacity = 0.8 + 0.2 * Math.sin(clock * 9); }
+  if (gap > 0.7) return; o.done = true; S.wall = null; aim.visible = false; setTimeout(() => (S.show = null), 350); const hole = o.holes.filter((h) => Math.abs(S.p.u - h.u) <= WALL_FIT).sort((a, b) => b.best - a.best)[0], off = !hole, k = hole?.best ?? 0, n = calm ? 12 : 60;
   place(at, o.d, 0); for (let i = 0; i < n; i++) snow.emit(at.x + rand(6), at.y + Math.random() * 4.4, at.z, rand(4), Math.random() * 4, -S.v * (0.4 + Math.random() * 0.7), 1, 1, 1, 0.7 + Math.random() * 0.5, 9, 0.08 + Math.random() * 0.3); o.m.visible = false;
-  if (off || k < 0.55) { S.wrong = (S.wrong || 0) + 1; crash(S.p, off ? 'lái vào đúng lỗ nhé' : 'chưa đúng dáng'); return; }
-  S.passed++; S.streak += 3; const m = Math.min(5, 1 + Math.floor(S.streak / 15)); S.mult = m; const pts = Math.round(k * 20) * 10 * m; S.score += pts; audio.fx('trick', Math.min(4, m - 1)); toast(k > 0.85 ? 'Khít từng ly!' : 'Lọt rồi!', `+${fmt(pts)}`, 'gold'); if (k > 0.85 && S.photos.length < 3) { S.shotName = HOLES[o.pose]; S.wantShot = S.p; }
+  if (off || k < 0.55) { S.wrong = (S.wrong || 0) + 1; crash(S.p, off ? 'lái vào lỗ nhé' : 'chưa đúng dáng'); return; }
+  S.passed++; S.streak += 3; const m = Math.min(5, 1 + Math.floor(S.streak / 15)); S.mult = m; const pts = Math.round(k * 20) * 10 * m; S.score += pts; audio.fx('trick', Math.min(4, m - 1)); toast(k > 0.85 ? 'Khít từng ly!' : 'Lọt rồi!', `+${fmt(pts)}`, 'gold'); if (k > 0.85 && S.photos.length < 3) { S.shotName = HOLES[hole.pose]; S.wantShot = S.p; }
 }
 function snowballs(dt) {
   if (S.slide > 0) { S.slide -= dt; S.slideNext -= dt; shake = Math.max(shake, calm ? 0 : 0.12); audio.mood.rush = 1;
@@ -644,7 +651,7 @@ function drawCamera(dt) {
   else if (game === 'party') { if (party.view) partyEye(e, l, wide); else { e.copy(eye); l.copy(look); } }
   else if (front) { const r = 3.9 + wide * 2.7; e.set(trackX(d) + 0.5 + Math.sin(clock * 0.25) * 0.35, height(d + r, 0) + 0.95, -d - r); l.set(trackX(d), height(d, 0) + 0.98, -d);
     if (state === 'finish') { e.y += 0.6; l.y += 0.9; } }
-  else { const big = p.big && p.air && !calm; swing = damp(swing, big ? 0.75 : 0, 2.6, dt); const r = 4.7 + wide * 2.6 + (big ? 1.6 : 0) + clamp(S.v - 19, 0, 10) * 0.07, up = 1.5 + wide * 1.2 + (high = damp(high, S.wall ? 1.5 : 0, 5, dt)); const fx = trackX(d) + focus * 0.96, fy = height(d, 0) + a * 0.72;
+  else { const big = p.big && p.air && !calm; swing = damp(swing, big ? 0.75 : 0, 2.6, dt); const r = 4.7 + wide * 2.6 + (big ? 1.6 : 0) + clamp(S.v - 19, 0, 10) * 0.07, up = 1.5 + wide * 1.2 + (high = damp(high, S.mode === 'walls' ? 2.6 : 0, 5, dt)); const fx = trackX(d) + focus * 0.96, fy = height(d, 0) + a * 0.72;
     e.set(lerp(trackX(d - r) + focus * (0.9 + 0.12 * wide), fx + r, Math.sin(swing) * 0.62), Math.max(fy + up - swing * 1.2, height(d - r, focus * 0.9) + 1.5), -d + r * Math.cos(swing)); l.set(lerp(fx, trackX(d + 12) + focus * (0.7 + 0.37 * wide), 0.4 * (1 - swing)), fy + a * 0.22 + 0.95 - 0.55 * (1 - swing), -d - 5 * (1 - swing)); }
   if (game === 'party') { const at = party.root.position; if (party.view?.open === false && state === 'party') { eye.add(at).sub(rootWas); look.add(at).sub(rootWas); } rootWas.copy(at); } // an arena that flies takes its camera along
   if (snap) { eye.copy(e); look.copy(l); snap = false; } else { const fast = state === 'run' ? 16 : state === 'rally' ? 5 : game === 'party' ? 6 : 2.6, z = eye.z, zl = look.z; eye.x = damp(eye.x, e.x, state === 'run' ? 7 + wide * 45 : fast, dt); eye.y = damp(eye.y, e.y, state === 'run' ? 9 : fast, dt); eye.z = damp(z, e.z, state === 'run' ? 30 : fast, dt); look.x = damp(look.x, l.x, state === 'run' ? 8 + wide * 45 : fast, dt); look.y = damp(look.y, l.y, state === 'run' ? 9 : fast, dt); look.z = damp(zl, l.z, state === 'run' ? 30 : fast, dt); }
