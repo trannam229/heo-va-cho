@@ -15,18 +15,22 @@ import { Court, racket, PLACE } from './court.js';
 import { Rally, LEVELS, TO, DUO, SIDE } from './rally.js';
 import { Party, PARTY, IDS, TEAM, lineup, prize, helped } from './party.js';
 import * as audio from './audio.js';
+import { Guide } from './guide.js';
+import { SLIDES } from './slides.js';
+import { mark, next } from './random.js';
 import { PERIODS, NAME, top, rank, prune, parse } from './board.js';
 
 const { damp, lerp, smoothstep } = THREE.MathUtils;
 // every way to play; `from` is where a ski run starts
 const MODES = {
-  ski: { classic: { name: 'Đổ đèo', from: 0, tip: 'Cả con dốc: đá, gỗ, trâu, tuyết lở. Nhặt nam châm, khiên và ớt tăng tốc.' }, flags: { name: 'Đua cờ', from: 900, tip: 'Lách qua từng cổng cờ, càng nhanh càng tốt. Lỡ một cổng bị cộng 2 giây.' }, walls: { name: 'Tường dáng', from: 900, tip: 'Tường tuyết chắn đường! Chọn một lỗ, lái tới và tạo đúng dáng để chui lọt. Càng xuống dốc càng ít lỗ.' } },
-  dance: { ...Object.fromEntries(Object.entries(SONGS).map(([k, v]) => [k, { name: v.name, tip: `${v.level}, ${v.bpm} nhịp mỗi phút. Nhảy theo nhân vật như soi gương; thẻ vàng nhân ba điểm; nghe “Đứng im!” thì đừng nhúc nhích.` }])), nho: { name: 'Nhớ điệu', tip: 'Xem chuỗi dáng, rồi tự nhảy lại. Mỗi vòng dài thêm một dáng, bạn có 3 mạng.' } },
-  smash: { giai: { name: 'Giải làng', tip: 'Hạ lần lượt ba tay vợt, ai chạm 5 điểm trước thì thắng. Bước sang ngang để đón cầu, vung tay xuống để đập, hất tay lên để cứu cầu.' }, doi: { name: '2 người', tip: 'Hai người trên một máy, ai chạm 7 điểm trước thì thắng. Đứng cạnh nhau trước camera, hoặc chung bàn phím: A D W S và bốn phím mũi tên.' }, ben: { name: 'Bền cầu', tip: 'Giữ cầu không rơi càng lâu càng tốt, cầu nhanh dần. Rơi ba quả là hết.' }, bia: { name: 'Đập trống', tip: '60 giây đập cầu trúng chiếc trống đang sáng. Vung tay chéo sang bên nào, cầu bay sang bên đó.' } },
-  party: { hoi: { name: 'Đại hội', tip: 'Năm trò bốc thăm chơi liền một mạch. Thắng mỗi trò được một bông hoa, trò cuối tính gấp đôi.' }, ...Object.fromEntries(IDS.map((k) => [k, { name: PARTY[k].name, tip: PARTY[k].tip }])) },
+  ski: { classic: { name: 'Đổ đèo', from: 0 }, flags: { name: 'Đua cờ', from: 900 }, walls: { name: 'Tường dáng', from: 900 } },
+  dance: { ...Object.fromEntries(Object.entries(SONGS).map(([k, v]) => [k, { name: v.name }])), nho: { name: 'Nhớ điệu' } },
+  smash: { giai: { name: 'Giải làng' }, doi: { name: '2 người' }, ben: { name: 'Bền cầu' }, bia: { name: 'Đập trống' } },
+  party: { hoi: { name: 'Đại hội' }, ...Object.fromEntries(IDS.map((k) => [k, { name: PARTY[k].name }])) },
 };
 const TITLE = { ski: 'VÈO!', dance: 'QUẨY!', smash: 'BỐP!', party: 'HỘI!' };
 let game = 'ski', mode = 'classic', players = 1, partner = 1, third = 2; // partner: the hero of the second player, or of the computer that plays along; third: of the third player
+let want = 1; // how many people there are. `players` is how many of them the chosen game takes
 const heads = () => (mode === 'doi' ? 2 : game === 'party' ? players : 1), two = () => heads() > 1; // how many people stand in front of the camera
 const $ = (id) => document.getElementById(id);
 const debug = new URLSearchParams(location.search).has('debug');
@@ -152,10 +156,11 @@ function drawCam() {
 const say = audio.say;
 
 function setState(s) {
-  const from = state; state = s; document.body.dataset.state = s; document.body.dataset.game = game; document.body.dataset.mode = mode; document.body.classList.toggle('meeting', game === 'party' && two() && s !== 'menu' && s !== 'lobby');
-  show('menu', s === 'menu'); show('lobby', s === 'lobby'); show('hud', ['count', 'run', 'finish', 'dance', 'rally', 'party'].includes(s)); show('lane', s === 'dance'); for (const id of ['cue1', 'cue2', 'cue3']) show(id, false); show('split', twin()); show('meet', s === 'party'); show('intro', false); const tap = ['dance', 'rally', 'party'].includes(s) && !S.body && matchMedia('(pointer: coarse)').matches, pair = tap && two(), many = heads() === 3; show('pads', tap); show('pads2', pair); show('pads3', tap && many); document.body.classList.toggle('twopads', pair); document.body.classList.toggle('trio', many); document.body.classList.toggle('onekey', game === 'party' && ['count', 'party'].includes(s) && !!PARTY[party.id]?.tap); show('stepIn', false); show('results', s === 'results'); show('camBox', camera.on && s !== 'menu'); show('countdown', s === 'count'); show('paused', false); show('prompt', false); show('poses', false);
+  const from = state; state = s; document.body.dataset.state = s; document.body.dataset.game = game; document.body.dataset.mode = mode; document.body.classList.toggle('meeting', game === 'party' && two() && !['menu', 'pick', 'lobby'].includes(s));
+  show('menu', s === 'menu'); show('pick', s === 'pick'); show('lobby', s === 'lobby'); show('hud', ['count', 'run', 'finish', 'dance', 'rally', 'party'].includes(s)); show('lane', s === 'dance'); for (const id of ['cue1', 'cue2', 'cue3']) show(id, false); show('split', twin()); show('meet', s === 'party'); const tap = ['dance', 'rally', 'party'].includes(s) && !S.body && matchMedia('(pointer: coarse)').matches, pair = tap && two(), many = heads() === 3; show('pads', tap); show('pads2', pair); show('pads3', tap && many); document.body.classList.toggle('twopads', pair); document.body.classList.toggle('trio', many); document.body.classList.toggle('onekey', game === 'party' && ['count', 'party'].includes(s) && !!PARTY[party.id]?.tap); show('stepIn', false); show('results', s === 'results'); show('camBox', camera.on && s !== 'menu' && s !== 'pick'); show('countdown', s === 'count'); show('paused', false); show('prompt', false); show('poses', false);
   if (s !== 'dance') audio.play(null); if (s === 'count') hud0();
   audio.mood.drums = s === 'run' || s === 'finish' || s === 'rally' || s === 'party' ? 1 : 0; if (s !== 'run') audio.mood.rush = 0;
+  if (s === 'pick' && s !== from) (tile ?? $('pick')).focus(); // back to the game that was chosen last
   if (s !== from && ['menu', 'lobby', 'results'].includes(s)) $(s).focus({ preventScroll: true }); // the button that led here is gone. The panel itself, not its first button: the player may still be pressing keys
 }
 let paused = false, back = 0; // back: seconds left of the 3-2-1 after a pause
@@ -169,23 +174,27 @@ const fresh = () => { tracker.calibrating = false; for (const b of tracker.bodie
 
 // wish: what was asked for last. The camera or a game may answer late; the answer only counts if nobody has asked for something else since.
 let wish = null, notice = '';
-const tell = (t) => { notice = t; text('camMsg', t); if (t && state === 'results') text('rHint', t); }; // on the menu, in the results, and in the lobby, which shows `notice` itself
+const tell = (t) => { notice = t; text('camMsg', t); text('pickMsg', t); if (t && state === 'results') text('rHint', t); }; // on the main screen, among the games, in the results, and in the lobby, which shows `notice` itself
 const lens = () => (fingers() ? [1280, 960] : heads() === 3 ? [1280, 720] : [640, 480]); // reading fingers from across a room takes a big picture, three people side by side a wide one
-async function openCamera() {
-  const w = (wish = { camera: true }); audio.start(); wake(); $('camBtn').disabled = true; tell('Đang xin quyền camera…');
+async function openCamera() { // from the main screen: the browser asks once, then the games are shown
+  $('camBtn').disabled = true; tell('Đang xin quyền camera…'); const ok = await eyes(); $('camBtn').disabled = false; if (ok) setState('pick'); return ok;
+}
+let seen = ''; // the picture size the camera is open with
+async function eyes() { // the camera as the chosen game needs it. True if it is on and nobody has asked for something else meanwhile
+  const w = (wish = { camera: true }), size = String(lens()); audio.start(); wake(); if (fingers()) camera.loadHands();
   try {
-    for (let l = null; wish === w && String(l) !== String(lens()); ) { camera.close(); l = lens(); if (fingers()) camera.loadHands(); await camera.open(...l); } // once more if a game that needs another picture was picked while the question was open
-    if (wish !== w) camera.close(); // they play with keys by now
-    else { wish = null; tell(''); const [eye] = camera.stream.getTracks(); if (eye) eye.onended = () => { if (state === 'results') camera.close(); else $('home').onclick(); tell('Camera vừa bị ngắt. Kiểm tra dây rồi bật lại.'); }; tracker.calibrating = true; hold = 0; setState('lobby'); } // a camera that is unplugged leaves its last picture behind, and a player who never moves again
+    if (!camera.on || seen !== size) { camera.close(); await camera.open(...lens()); seen = size; const [eye] = camera.stream.getTracks(); if (eye) eye.onended = () => { if (state === 'results') camera.close(); else $('home').onclick(); tell('Camera vừa bị ngắt. Kiểm tra dây rồi bật lại.'); }; } // a camera that is unplugged leaves its last picture behind, and a player who never moves again
+    if (wish !== w) { camera.close(); return false; } // they play with keys by now
+    wish = null; tell(''); return true;
   } catch (e) {
-    camera.close(); if (wish === w) { wish = null; tell({ NotAllowedError: 'Trình duyệt đang chặn camera. Cho phép camera ở thanh địa chỉ rồi bấm lại, hoặc chơi bằng phím.', NotFoundError: 'Không tìm thấy camera. Bạn có thể chơi bằng phím hoặc chạm.', NotReadableError: 'Camera đang được ứng dụng khác dùng. Đóng ứng dụng đó rồi thử lại.', Insecure: 'Camera chỉ chạy trên localhost hoặc HTTPS. Mở lại trang bằng địa chỉ https://' }[e.name] || 'Không mở được camera. Bạn có thể chơi bằng phím hoặc chạm.'); }
+    camera.close(); if (wish === w) { $('home').onclick(); tell({ NotAllowedError: 'Trình duyệt đang chặn camera. Cho phép camera ở thanh địa chỉ rồi bấm lại, hoặc chơi bằng phím.', NotFoundError: 'Không tìm thấy camera. Bạn có thể chơi bằng phím hoặc chạm.', NotReadableError: 'Camera đang được ứng dụng khác dùng. Đóng ứng dụng đó rồi thử lại.', Insecure: 'Camera chỉ chạy trên localhost hoặc HTTPS. Mở lại trang bằng địa chỉ https://' }[e.name] || 'Không mở được camera. Bạn có thể chơi bằng phím hoặc chạm.'); }
+    return false;
   }
-  $('camBtn').disabled = false;
 }
 let lock; async function wake() { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ } }
 
 function begin() {
-  wish = null; tell(''); if (game === 'party') return beginParty(); reset(); if (game === 'smash') { G = new Rally(mode); for (let i = 0; i < (mode === 'giai' ? LEVELS.length : 1); i++) ready(rival(i)); sides = [stance(), stance()]; views.forEach((v) => (v.snap = true)); } S.body = camera.on; tracker.calibrating = true; count = 4; setState('count'); world.update(S.d, cam, clock, true);
+  wish = null; tell(''); guide.close(); if (game === 'party') return beginParty(); reset(); mark(mode); if (game === 'smash') { G = new Rally(mode); for (let i = 0; i < (mode === 'giai' ? LEVELS.length : 1); i++) ready(rival(i)); sides = [stance(), stance()]; views.forEach((v) => (v.snap = true)); } S.body = camera.on; tracker.calibrating = true; count = 4; setState('count'); world.update(S.d, cam, clock, true);
 }
 
 /* ---------- keyboard and touch ---------- */
@@ -198,7 +207,7 @@ function press(p, k, on, who = 0) { // in a countdown and in a pause a key can a
   if (on && live && p.air) p.flick = { u: 'up', d: 'tuck', l: 'wide', r: 'one' }[k];
 }
 for (const [ev, on] of [['keydown', true], ['keyup', false]]) addEventListener(ev, (e) => {
-  if (e.key === 'Escape' && on && playing()) return e.repeat ? undefined : paused && !back ? resume() : pause('Đang tạm dừng');
+  if (guide.open) return; if (e.key === 'Escape' && on && playing()) return e.repeat ? undefined : paused && !back ? resume() : pause('Đang tạm dừng');
   if (!S || S.body || !['run', 'count', 'dance', 'rally', 'party'].includes(state) || e.repeat || (on && (e.metaKey || e.ctrlKey || e.altKey))) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; // a Mac never tells when a key pressed together with Cmd is let go
   const mid = heads() === 3 && MIDDLE[k], move = mid || KEYS[k]; if (move) { if (!paused || e.target.tagName !== 'BUTTON' || k !== ' ') e.preventDefault(); press(S.p, move, on, mid ? 1 : k.startsWith('Arrow') ? heads() - 1 : 0); } // in play Space is a move, even while the sound button still has the focus
 });
@@ -593,9 +602,9 @@ const FAILED = 'Không tải được trò chơi. Kiểm tra mạng rồi thử 
 // Rounds each has won more than the one who won least, for as long as the same heroes play.
 let wins = [], crew = ''; const aid = (id) => { const now = cast().slice(0, players).join(' '); if (crew !== (crew = now)) wins = cast().slice(0, players).map(() => 0); return players > 1 && PARTY[id].aid ? helped(wins) : [0, 0, 0]; };
 function nextParty() {
-  const c = S.cup, id = c.list[c.i], P = PARTY[id], help = aid(id), weak = help.flatMap((a, i) => (a > 0 ? party.kit.name(i) : [])).join(', '); c.weak = weak; party.start(id, players, level(id), undefined, help); text('introAid', weak && `${weak} được chấp: ${P.aid}`); S.d = party.place; S.gone = false; S.end = 0; snap = true; ground(); if (c.list[c.i + 1]) party.load(c.list[c.i + 1]).catch(() => {});
-  tracker.calibrating = true; count = 7; setState('count'); show('intro', true); text('countdown', ''); say(P.name);
-  text('introTop', c.list.length > 1 ? `Trò ${c.i + 1} trong ${c.list.length}${c.i ? (players === 2 ? ` · ${party.kit.name(0)} ${c.won[0]} : ${c.won[1]} ${party.kit.name(1)}` : ` · ${fmt(c.score)} điểm`) : ''}` : P.kind === 'coop' ? 'Cùng một đội' : 'Đấu với nhau'); text('introName', P.name); text('introSay', S.body ? P.say : P.keys); text('introKeys', two() && !S.body && !matchMedia('(pointer: coarse)').matches ? `Bên trái dùng A D W S thay cho ← → ↑ ↓, ${players === 3 ? 'ở giữa dùng J L I K, ' : ''}bên phải dùng phím mũi tên` : ''); $('introFig').innerHTML = P.how.map((p) => figure(p)).join('');
+  const c = S.cup, id = c.list[c.i], P = PARTY[id], help = aid(id), weak = help.flatMap((a, i) => (a > 0 ? party.kit.name(i) : [])).join(', '); c.weak = weak; party.start(id, players, level(id), undefined, help); mark(id); S.d = party.place; S.gone = false; S.end = 0; snap = true; ground(); if (c.list[c.i + 1]) party.load(c.list[c.i + 1]).catch(() => {});
+  tracker.calibrating = true; count = 4; setState('count'); text('countdown', ''); say(P.name); if (mode !== 'hoi') return;
+  rested = false; explain(id, { back: false, top: `Trò ${c.i + 1} trong ${c.list.length}${c.i ? (players === 2 ? ` · ${party.kit.name(0)} ${c.won[0]} : ${c.won[1]} ${party.kit.name(1)}` : ` · ${fmt(c.score)} điểm`) : ''}` }); // the countdown waits until it is closed
 }
 function playParty(dt, now) {
   if (S.body) { const gone = !party.G.over && tracker.bodies.some((b, i) => !b.present && !party.G.p?.[i]?.done); lost = gone ? lost + dt : 0; $('camBox').classList.toggle('lost', gone); show('stepIn', lost > 1.6); if (lost > 1.6) return; } // who is through the finish may go: the others still race
@@ -619,7 +628,7 @@ function partySummary() {
   const [a, b] = c.won, win = a === b ? 'Cả hai cùng vô địch!' : `${n(a > b ? 0 : 1)} vô địch hội làng!`; return { title: 'HỘI!', head: win, sub: `Đại hội làng, ${c.rows.length} trò liền`, value: duo ? 0 : Math.round(c.score), big: duo ? `${a} : ${b}` : fmt(c.score), stars: duo ? 3 : 1 + (c.score >= 20000) + (c.score >= 35000), rows: c.rows, stats: duo ? [[`${a}:${b}`, 'bông hoa'], [c.list.length, 'trò chơi']] : [[fmt(c.score), 'điểm'], [a, 'bông hoa']] };
 }
 function drawParty(dt) {
-  if (['menu', 'lobby'].includes(state)) party.show(mode === 'hoi' ? order[0] : mode); if (S.d !== party.place && state === 'menu') { S.d = party.place; ground(); snap = true; } S.d = party.place;
+  if (['menu', 'lobby'].includes(state)) party.show(mode === 'hoi' ? order[0] : mode); if (S.d !== party.place && ['menu', 'lobby'].includes(state)) { S.d = party.place; ground(); snap = true; } S.d = party.place;
   heroes.forEach((h, i) => { if (!cast().slice(0, Math.max(2, players)).includes(i)) h.root.visible = h.shadow.visible = false; }); const see = (b) => (camera.on && b.present && (S.body || state === 'lobby') ? b : null);
   party.draw(dt, clock, party.G && ['count', 'party'].includes(state) ? 'play' : 'pose', tracker.bodies.map(see), players, state === 'results' ? champion() : null);
 }
@@ -632,14 +641,15 @@ function partyEye(e, l, wide) { // a round has its own camera; otherwise the her
 /* ---------- drawing each frame ---------- */
 const eye = new THREE.Vector3(0, 3, -6), look = new THREE.Vector3(0, 1, 0), rootWas = new THREE.Vector3(); let high = 0, swing = 0, snap = true, roll = 0; const shift = { x: 0, y: 0 };
 function drawHero(dt) {
-  if (game !== 'party') party.hide(); if (game === 'smash') return drawRally(dt); court.show(null); dress(null); if (game === 'party') return drawParty(dt);
+  court.g.visible = game === 'smash'; if (game !== 'party') party.hide(); if (game === 'smash') return drawRally(dt); court.show(null); dress(null); if (game === 'party') return drawParty(dt);
   const deck = game === 'dance', front = deck || ['menu', 'lobby'].includes(state) || (state === 'finish' && S.end > 1.2) || state === 'results'; facing = damp(facing, front ? 1 : 0, 4, dt);
-  heroes.forEach((h, i) => { h.root.visible = h.shadow.visible = i === choice; });
+  const both = state === 'menu', off = both ? 0.85 : 0; if (both) ready(partner); heroes.forEach((h, i) => { h.root.visible = h.shadow.visible = i === choice || (both && i === partner); }); // the main screen shows two of them
   const h = heroes[choice], p = S.p, b = tracker.body, idle = ['menu', 'lobby', 'results'].includes(state), live = camera.on && b.present && (S.body || state === 'lobby');
-  place(h.root.position, S.d, p.u, p.a); h.shadow.position.set(h.root.position.x, height(S.d, p.u) + lift(S.d) + 0.06 + (deck ? DECK : 0), h.root.position.z); if (S.pow.shield) bubble.position.copy(h.root.position).y += 1; bubble.visible = !!S.pow.shield;
+  place(h.root.position, S.d, p.u + off, p.a); h.shadow.position.set(h.root.position.x, height(S.d, p.u + off) + lift(S.d) + 0.06 + (deck ? DECK : 0), h.root.position.z); if (S.pow.shield) bubble.position.copy(h.root.position).y += 1; bubble.visible = !!S.pow.shield;
   if (deck !== h.deck) { h.deck = deck; h.skis = !deck; } const beat = D ? (D.still ? (D.stop ??= D.beat) : ((D.stop = undefined), D.beat)) : clock * 1.6, ph = beat - Math.floor(beat), act = state === 'dance' ? D.pose : state === 'run' && !S.body ? S.show : null;
   const yaw = -Math.atan(p.vu / Math.max(9, S.v)) * 0.95 - Math.atan((trackX(S.d + 2) - trackX(S.d - 2)) / 4);
-  h.animate(dt, clock, { joy: state === 'dance' ? Math.min(1, D.pop * 1.6) : 0, dance: deck ? { bob: Math.abs(Math.sin(beat * Math.PI)) - 0.5, sway: Math.cos(beat * Math.PI) * (D?.still ? 0.3 : 1), foot: Math.floor(beat) & 1, lift: D?.still ? 0 : Math.sin(ph * Math.PI) ** 2 } : null, exact: !!act || (live && deck), arms: act ? act.arms : live && state !== 'dance' && !p.tumble ? b.arms : null, facing: facing > 0.5, crouch: act ? act.c : idle && live ? b.crouch : p.crouch, lean: act && deck ? -act.dir * 0.35 : idle ? (live ? -b.steer * 0.6 : 0) : p.vu / 8, yaw: yaw * (1 - facing) + facing * 0.02, pitch: deck ? 0 : Math.atan(slope(S.d)) * (p.air ? 0.4 : 1), speed: S.v, air: p.air, trick: p.trick, tumble: p.tumble, height: deck ? 0 : p.a - lift(S.d), wedge: state === 'finish' && S.v > 1 ? 0.22 : 0, cheer: (state === 'finish' && S.end > 1.4 && !live) || (state === 'results' && !live), look: idle ? -0.05 : 0 });
+  const pose = { joy: state === 'dance' ? Math.min(1, D.pop * 1.6) : 0, dance: deck ? { bob: Math.abs(Math.sin(beat * Math.PI)) - 0.5, sway: Math.cos(beat * Math.PI) * (D?.still ? 0.3 : 1), foot: Math.floor(beat) & 1, lift: D?.still ? 0 : Math.sin(ph * Math.PI) ** 2 } : null, exact: !!act || (live && deck), arms: act ? act.arms : live && state !== 'dance' && !p.tumble ? b.arms : null, facing: facing > 0.5, crouch: act ? act.c : idle && live ? b.crouch : p.crouch, lean: act && deck ? -act.dir * 0.35 : idle ? (live ? -b.steer * 0.6 : 0) : p.vu / 8, yaw: yaw * (1 - facing) + facing * 0.02, pitch: deck ? 0 : Math.atan(slope(S.d)) * (p.air ? 0.4 : 1), speed: S.v, air: p.air, trick: p.trick, tumble: p.tumble, height: deck ? 0 : p.a - lift(S.d), wedge: state === 'finish' && S.v > 1 ? 0.22 : 0, cheer: (state === 'finish' && S.end > 1.4 && !live) || (state === 'results' && !live), look: idle ? -0.05 : 0 }; h.animate(dt, clock, pose);
+  if (both) { const m = heroes[partner]; m.deck = deck; m.skis = !deck; place(m.root.position, S.d, -off, 0); m.shadow.position.set(m.root.position.x, height(S.d, -off) + 0.06, m.root.position.z); m.root.scale.setScalar(1); m.animate(dt, clock + 1.7, pose); }
   const sq = state === 'dance' && !calm ? 0.17 * Math.sin(D.pop * Math.PI * 2) * D.pop : 0; h.root.scale.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6); // a landed move stretches the hero, then settles
   if (p.hurt > 0 && p.tumble === 0 && Math.sin(clock * 28) > 0.3) h.root.visible = false;
 }
@@ -670,15 +680,15 @@ function lobby(dt) {
   const b = tracker.body, all = tracker.bodies, n = all.length, here = all.filter((q) => q.present).length, near = game === 'party' && ['keo', 'canh'].some((id) => (mode === 'hoi' ? order.includes(id) : id === mode)) && all.some((q) => q.present && q.low); // near: the elbows are under the picture
   rested ||= state === 'lobby' || !all.some((q) => q.present && q.handsUp); const late = all.flatMap((q, i) => { if (rested && q.present && q.handsUp) q.raised = clock; return q.present && clock - (q.raised ?? -9) < (n > 1 ? 1 : 0.01) ? [] : HERO[cast()[i]]; }), up = !late.length && hands !== null && !(near && mode !== 'hoi'); // two or three people never lift their hands in the same instant: each one counts for a second
   if (state === 'lobby') text('lobbyMsg', notice || (camera.error ? 'Không tải được bộ nhận diện. Kiểm tra mạng rồi tải lại trang.' : !camera.ready ? `Đang tải bộ nhận diện… ${Math.round(camera.progress * 10) * 10}%` : hands === null ? 'Đang tải bộ nhận diện bàn tay…' : n > 1 && here < n ? (!here ? `${n === 3 ? 'Ba' : 'Hai'} người đứng cạnh nhau, lùi lại để camera thấy đầu, vai và tay` : n === 2 ? 'Thấy một người rồi. Người thứ hai đứng vào bên cạnh nhé' : `Mới thấy ${here} người. Cả ba lùi ra xa, đứng cạnh nhau, đừng che nhau`) : near ? `Ngồi lùi lại một chút để camera thấy cả khuỷu tay${mode === 'hoi' ? ', rồi giơ hai tay để bắt đầu' : ''}` : HANDS.includes(mode) && !hands && b.present ? `Chưa xem được ngón tay nên ${mode === 'gop' ? 'tay càng cao là càng nhiều ngón' : 'máy ra kéo búa bao giúp'}. Giơ hai tay để chơi luôn, hoặc tải lại trang` : n > 1 && late.length && late.length < n ? `Chờ ${late.join(' và ')} giơ hai tay` : n === 3 ? `Từ trái sang: ${cast().map((i) => HERO[i]).join(', ')}. Cả ba giơ hai tay để bắt đầu` : n === 2 ? `Bên trái: ${HERO[choice]}. Bên phải: ${HERO[partner]}. Cả hai giơ hai tay để bắt đầu` : !b.present ? 'Lùi lại để camera thấy đầu, vai và hai tay' : b.tight && (game === 'dance' || mode === 'walls') ? 'Lùi thêm một bước để đủ chỗ dang hai tay' : `Bạn là ${heroes[choice].name}. Giơ hai tay để bắt đầu`));
-  hold = $('board').open || document.activeElement === $('nick') ? 0 : clamp(hold + (up && !wish ? dt / 1.1 : -dt * 2), 0, 1); for (const id of ['ring', 'ring2']) $(id).style.setProperty('--k', hold); if (hold >= 1) { hold = 0; audio.fx('go'); begin(); }
+  const go = state === 'count'; hold = $('board').open || document.activeElement === $('nick') ? 0 : clamp(hold + (up && !wish ? dt / 1.1 : -dt * 2), 0, 1); for (const e of [$('ring'), $('ring2'), guide.ring]) e.style.setProperty('--k', hold); if (hold >= 1) { hold = 0; audio.fx('go'); if (go) guide.close(); else begin(); } // between the games of a tournament the round is set up already
 }
 
 let ema = 16, slowFor = 0, last = performance.now(), acc = 0;
 function frame(now, forced) {
-  const raw = (now - last) / 1000; if (!forced && raw < 1 / 82) return; last = now; const dt = Math.min(raw, 0.05); if (paused) return back ? walkBack(now, dt) : undefined; // about 80 a second at most. With 63, a 75 Hz screen would only get every second picture, look too slow and lose its quality
+  const raw = (now - last) / 1000; if (!forced && raw < 1 / 82) return; last = now; const dt = Math.min(raw, 0.05); if (paused) return back ? walkBack(now, dt) : undefined; if (state === 'pick') return; // about 80 a second at most. With 63, a 75 Hz screen would only get every second picture, look too slow and lose its quality
   clock += dt; camera.tick(now); if (camera.on && HANDS.includes(party.id) && ['count', 'party'].includes(state)) camera.hands(now, tracker.bodies); party.guess = blind('gop'); if (camera.on) tracker.expire(now / 1000, 1.2);
-  if (state === 'lobby' || (state === 'results' && S.body)) lobby(dt);
-  if (state === 'count') { const n = Math.floor(count); count -= dt; const m = Math.floor(count); if (m !== n) { if (m > 0 && m < 4) tick(m); } text('countdown', m > 3 ? '' : m > 0 ? String(m) : TITLE[game]); if (game === 'party' && m === 3) show('intro', false); if (count < 0.99 && !S.gone) { S.gone = true; audio.fx('go'); say({ ski: 'Vèo!', dance: 'Quẩy!' }[game]); } if (count <= 0.5) { fresh(); if (game === 'dance') startDance(); else if (game === 'smash') startRally(); else if (game === 'party') setState('party'); else { setState('run'); S.v = 9; } } }
+  if (guide.step(dt) && state === 'count') guide.close(); if (state === 'lobby' || (state === 'results' && S.body) || (state === 'count' && guide.open && S.body)) lobby(dt);
+  if (state === 'count' && !guide.open) { const n = Math.floor(count); count -= dt; const m = Math.floor(count); if (m !== n) { if (m > 0 && m < 4) tick(m); } text('countdown', m > 3 ? '' : m > 0 ? String(m) : TITLE[game]); if (game === 'party' && m === 3 && n > m && S.cup.weak) toast(`${S.cup.weak} được chấp`, PARTY[party.id].aid); if (count < 0.99 && !S.gone) { S.gone = true; audio.fx('go'); say({ ski: 'Vèo!', dance: 'Quẩy!' }[game]); } if (count <= 0.5) { fresh(); if (game === 'dance') startDance(); else if (game === 'smash') startRally(); else if (game === 'party') setState('party'); else { setState('run'); S.v = 9; } } }
   if (state === 'run') run(dt); if (state === 'dance') dance(dt, forced); if (state === 'rally') rally(dt, now / 1000); if (state === 'party') playParty(dt, now / 1000); else if (state === 'count' && party.G) party.sense(S.body ? tracker.bodies : null, now / 1000, dt); if (game === 'dance') stage.update(D ? D.beat : clock * 1.6, D ? D.heat : 0.3);
   if (state === 'finish') { S.end += dt; S.v = damp(S.v, 0, 1.5, dt); if (S.v < 0.4) S.v = 0; S.d += S.v * dt; { const p = S.p; p.vu = damp(p.vu, -p.u * 2, 6, dt); p.u += p.vu * dt; p.crouch = 0; p.tumble = 0; if (p.air) { p.va -= 18 * dt; p.a += p.va * dt; if (p.a <= 0) land(p, 0); } plume(p, dt); } S.boom -= dt; audio.ride(S.v, 0, false); if (S.boom < 0) { S.boom = 0.65; firework(); } if (S.end > 3.5 && !S.photos.length && !S.wantShot) { S.p.done = []; S.wantShot = S.p; } if (S.end > 6) results(); }
   if (state === 'results') { S.boom -= dt; if (S.boom < 0) { S.boom = 1.6; firework(); } }
@@ -692,28 +702,43 @@ function frame(now, forced) {
 /* ---------- wiring ---------- */
 let tapped = 0, was = ''; addEventListener('click', (e) => { if (e.isTrusted && was !== state && e.timeStamp - tapped < 400) { e.stopPropagation(); e.preventDefault(); return; } tapped = e.timeStamp; was = state; }, true); // the second half of a double tap must not press what the new screen has put under the finger
 $('camBtn').onclick = openCamera;
-$('keyBtn').onclick = () => { audio.start(); wake(); begin(); };
+$('keyBtn').onclick = () => { audio.start(); wake(); wish = null; tell(''); camera.close(); setState('pick'); };
 $('again').onclick = () => (S.body && camera.on ? (wish = null, tell(''), tracker.calibrating = true, hold = 0, reset(), snap = true, world.update(S.d, cam, clock, true), setState('lobby')) : begin());
-$('home').onclick = $('quit').onclick = () => { wish = null; tell(''); freeze(false); party.end(); camera.close(); for (const b of [tracker.body, tracker.mate, tracker.third]) b.reset(); reset(); snap = true; world.update(S.d, cam, clock, true); audio.ride(0, 0, false); setState('menu'); };
-$('back').onclick = $('home').onclick; $('resume').onclick = resume; $('pauseBtn').onclick = () => playing() && pause('Đang tạm dừng');
+function leave() { wish = null; tell(''); guide.close(); freeze(false); party.end(); for (const b of [tracker.body, tracker.mate, tracker.third]) b.reset(); audio.ride(0, 0, false); }
+$('home').onclick = () => { leave(); camera.close(); pickGame('ski'); setState('menu'); };
+$('back').onclick = $('quit').onclick = $('other').onclick = () => { leave(); reset(); setState('pick'); };
+$('random').onclick = $('any').onclick = () => play(next(Object.keys(GAMES).filter((k) => k !== 'hoi' && fits(k, Math.min(want, 2))))); // three people: only one game takes all of them, so the games for two come up as well and one person rests
+$('resume').onclick = resume; $('pauseBtn').onclick = () => playing() && pause('Đang tạm dừng');
 $('mute').onclick = () => { const on = audio.toggle(); $('mute').setAttribute('aria-label', on ? 'Tắt âm thanh' : 'Bật âm thanh'); $('mute').dataset.on = on; };
-function pickMode(k) {
-  if (k !== mode && !wish?.camera) wish = null; if (!wish) tell(''); mode = k; party.end(); const most = PARTY[k]?.max ?? 2; players = Math.min(players, most); document.querySelectorAll('input[name=players]').forEach((r) => (r.checked = +r.value === players)); if (tracker.count !== heads()) { tracker.count = heads(); tracker.mate.reset(); tracker.third.reset(); camera.people(heads()); } show('players', game === 'party'); show('mates', two()); show('thirds', heads() === 3); text('matesTitle', `Người thứ hai, đứng ${heads() === 3 ? 'giữa' : 'bên phải'}`); showMate();
-  if (game === 'party') { const id = k === 'hoi' ? order[0] : k; if (!party.show(id)) party.load(id).then(() => { if (game === 'party' && mode === k && state === 'menu') pickMode(k); }, () => mode === k && state === 'menu' && tell(FAILED)); } reset(); ground(); snap = true; text('modeTip', MODES[game][k].tip); }
-function pickGame(g) {
-  game = g; document.body.dataset.game = g; text('title', TITLE[g]); text('modesTitle', g === 'dance' ? 'Chọn điệu' : g === 'party' ? 'Chọn trò' : 'Chọn chế độ'); $('modes').querySelectorAll('label').forEach((e) => e.remove());
-  Object.entries(MODES[g]).forEach(([k, m], i) => { const l = document.createElement('label'), n = Object.assign(document.createElement('input'), { type: 'radio', name: 'mode', value: k, checked: !i, onchange: () => pickMode(k) }); l.append(n, m.name); $('modes').append(l); }); pickMode(Object.keys(MODES[g])[0]); setState('menu');
+/* ---------- the games to choose from ---------- */
+const GAMES = { ...Object.fromEntries(Object.entries(MODES).flatMap(([g, l]) => Object.keys(l).map((k) => [k, g]))), cung: 'cung' }, guide = new Guide(); let tile = null; // GAMES: which family each game belongs to. tile: the picture that was pressed last
+const SHELVES = [['Thể thao', ['classic', 'flags', 'walls', 'cung', 'giai', 'doi', 'ben', 'bia']], ['Nhảy theo nhạc', [...Object.keys(SONGS), 'nho']], ['Trò hội làng', ['hoi', ...IDS]]], LONG = { giai: 'Cầu lông giải làng', doi: 'Cầu lông 2 người', cung: 'Bắn cung' };
+const seats = (k) => (k === 'doi' ? [2, 2] : [1, GAMES[k] === 'party' ? PARTY[k]?.max ?? 2 : 1]), fits = (k, n) => n >= seats(k)[0] && n <= seats(k)[1], nameOf = (k) => LONG[k] ?? MODES[GAMES[k]][k].name;
+const LETTERS = { '←': 'A', '→': 'D', '↑': 'W', '↓': 'S' }, INNER = { '←': 'J', '→': 'L', '↑': 'I', '↓': 'K' };
+const explain = (k, more) => guide.show(k, { name: nameOf(k), cam: camera.on, auto: camera.on, hint: camera.on ? `${['Giơ', 'Cả hai giơ', 'Cả ba giơ'][heads() - 1]} hai tay để chơi luôn` : '', keys: heads() === 1 ? [{}] : cast().slice(0, heads()).map((h, i) => ({ name: HERO[h], color: TEAM[i], map: i === heads() - 1 ? null : i ? INNER : LETTERS })), ...more });
+async function play(k) { // a game was chosen: set it up, show how it goes, start it
+  tile = document.querySelector(`.tile[data-k=${k}]`); if (k === 'cung') return void (location.href = 'cung.html' + (camera.on ? '#cam' : '#phim')); audio.start(); wake(); leave(); pickGame(GAMES[k], k);
+  setState('pick'); if (camera.on) { $('pick').inert = true; const ok = await eyes(); $('pick').inert = false; if (!ok) return; tracker.calibrating = true; hold = 0; setState('lobby'); }
+  const P = PARTY[k]; explain(k, { top: P ? (P.kind === 'coop' ? 'Cùng một đội' : 'Đấu với nhau') : { ski: 'Trượt tuyết', dance: 'Nhảy theo nhạc', smash: 'Cầu lông', party: 'Hội làng' }[game], done: (go) => { if (!go) $('back').onclick(); else if (!camera.on) { audio.start(); begin(); } } }); // in front of a camera the raised hands start it
 }
-document.querySelectorAll('input[name=game]').forEach((r) => (r.onchange = () => { pickGame(r.value); audio.fx('bell', 2); }));
+for (const [name, list] of SHELVES) {
+  const ul = document.createElement('ul'), h = Object.assign(document.createElement('h3'), { textContent: name }), s = document.createElement('section'); ul.className = 'tiles'; s.append(h, ul); $('shelves').append(s);
+  for (const k of list) { const b = document.createElement('button'), [lo, hi] = seats(k), part = (tag, t) => Object.assign(document.createElement(tag), { textContent: t }); b.className = 'tile'; b.dataset.k = k; b.onclick = () => play(k); b.append(Object.assign(new Image(640, 400), { loading: 'lazy', alt: '', src: `guide/${SLIDES[k].still ?? SLIDES[k].slides[0].clip}.webp` }), part('b', nameOf(k)), part('span', SLIDES[k].note), part('i', lo === hi ? `${lo} người` : `${lo}–${hi} người`)); const li = document.createElement('li'); li.append(b); ul.append(li); }
+}
+function pickMode(k) {
+  if (k !== mode && !wish?.camera) wish = null; if (!wish) tell(''); mode = k; party.end(); players = Math.min(want, PARTY[k]?.max ?? 2); if (tracker.count !== heads()) { tracker.count = heads(); tracker.mate.reset(); tracker.third.reset(); camera.people(heads()); } showMate();
+  if (game === 'party') { const id = k === 'hoi' ? order[0] : k; if (!party.show(id)) party.load(id).then(() => { if (game === 'party' && mode === k && state === 'menu') pickMode(k); }, () => mode === k && !party.G && tell(FAILED)); } reset(); ground(); snap = true; }
+function pickGame(g, k = Object.keys(MODES[g])[0]) { game = g; pickMode(k); }
 for (const id of ['pads3', 'pads2']) $('pads').after(Object.assign($('pads').cloneNode(true), { id })); // on one touch screen: left half for the first player, right half for the second
 document.querySelectorAll('[id^=pads] button').forEach((e) => { const go = (on) => press(S.p, e.dataset.k, on, ['pads', 'pads2', 'pads3'].indexOf(e.parentNode.id)); e.onpointerdown = (ev) => { e.setPointerCapture(ev.pointerId); go(true); }; e.onpointerup = e.onpointercancel = () => go(false); });
 document.querySelectorAll('input[name=hero]').forEach((r) => (r.onchange = () => { choose(+r.value); showMate(); audio.fx('bell', choice * 3); }));
-function showMate() { document.querySelectorAll('input[name=mate]').forEach((r) => { r.checked = +r.value === partner; r.disabled = +r.value === choice; }); document.querySelectorAll('input[name=third]').forEach((r) => { r.checked = +r.value === third; r.disabled = +r.value === choice || +r.value === partner; }); if (two()) ready(partner); if (heads() === 3) ready(third); }
+function showMate() { document.querySelectorAll('input[name=players]').forEach((r) => (r.checked = +r.value === want)); show('mates', want > 1); show('thirds', want > 2); text('heroTitle', want > 1 ? 'Bên trái' : 'Nhân vật'); text('matesTitle', want > 2 ? 'Ở giữa' : 'Bên phải'); document.querySelectorAll('.tile').forEach((b) => b.classList.toggle('off', !fits(b.dataset.k, want))); document.querySelectorAll('input[name=mate]').forEach((r) => { r.checked = +r.value === partner; r.disabled = +r.value === choice; }); document.querySelectorAll('input[name=third]').forEach((r) => { r.checked = +r.value === third; r.disabled = +r.value === choice || +r.value === partner; }); if (two() || want > 1) ready(partner); if (want > 2) ready(third); }
 document.querySelectorAll('input[name=mate]').forEach((r) => (r.onchange = () => { if (+r.value === third) third = partner; partner = +r.value; showMate(); audio.fx('bell', partner * 3); }));
 document.querySelectorAll('input[name=third]').forEach((r) => (r.onchange = () => { third = +r.value; showMate(); audio.fx('bell', third * 3); }));
-document.querySelectorAll('input[name=players]').forEach((r) => (r.onchange = () => { players = +r.value; const k = players > (PARTY[mode]?.max ?? 2) ? IDS.find((id) => PARTY[id].max >= players) : mode; document.querySelector(`input[name=mode][value=${k}]`).checked = true; pickMode(k); audio.fx('bell', players); }));
+document.querySelectorAll('input[name=players]').forEach((r) => (r.onchange = () => { want = +r.value; showMate(); audio.fx('bell', want); }));
 if (!debug) document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing()) pause('Bạn vừa rời trang'); else audio.sleep(true); } else { if (!paused) audio.sleep(false); if (state !== 'menu') wake(); } // the browser lets the screen sleep again once the page has been hidden
   last = performance.now(); });
-pickGame('ski'); camera.load();
-if (debug) window.veo = { get S() { return S; }, get D() { return D; }, get G() { return G; }, get sides() { return sides; }, court, party, set order(l) { order = l; }, get order() { return order; }, set players(n) { players = n; pickMode(mode); }, POSES, pick(g, m) { pickGame(g); if (m) pickMode(m); }, press(k) { press(S.p, k, true); }, stage, get state() { return state; }, get quality() { return quality; }, get ema() { return ema; }, set quality(q) { quality = q; resize(); }, tracker, camera, world, cam, scene, renderer, heroes, choose, begin, results, finish, setState, snap() { snap = true; }, jump(d) { S.d = d; S.p.wasRamp = false; world.update(d, cam, clock, true); snap = true; }, go(sec, dt = 1 / 60) { let t = last; for (let i = 0; i < sec / dt; i++) { t += dt * 1000; frame(t, true); } last = performance.now(); } };
+pickGame('ski'); setState('menu'); camera.load();
+{ const [, what, eye] = /^#(tro|ngau)(-cam)?$/.exec(location.hash) ?? [], on = () => what === 'ngau' && $('random').onclick(); if (what) { history.replaceState(null, '', location.pathname + location.search); if (eye) openCamera().then((ok) => ok && on()); else { setState('pick'); on(); } } } // the archery page sends its players back to the games, or on to a random one
+if (debug) window.veo = { get S() { return S; }, get D() { return D; }, get G() { return G; }, get sides() { return sides; }, court, party, set order(l) { order = l; }, get order() { return order; }, set players(n) { want = n; pickMode(mode); }, guide, play, POSES, pick(g, m) { pickGame(g, m); setState('menu'); }, press(k) { press(S.p, k, true); }, stage, get state() { return state; }, get quality() { return quality; }, get ema() { return ema; }, set quality(q) { quality = q; resize(); }, tracker, camera, world, cam, scene, renderer, heroes, choose, begin, results, finish, setState, snap() { snap = true; }, jump(d) { S.d = d; S.p.wasRamp = false; world.update(d, cam, clock, true); snap = true; }, go(sec, dt = 1 / 60) { let t = last; for (let i = 0; i < sec / dt; i++) { t += dt * 1000; frame(t, true); } last = performance.now(); } };
 if (!debug) renderer.setAnimationLoop((t) => frame(performance.now())); // the browser stops this loop when the tab is hidden

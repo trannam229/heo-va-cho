@@ -2,12 +2,14 @@
 // node serve.mjs --phone  -> https on your Wi-Fi, because phones only allow the camera over https
 import http from 'node:http'; import https from 'node:https'; import { readFile, mkdir, access } from 'node:fs/promises'; import { networkInterfaces, homedir } from 'node:os'; import { execFileSync } from 'node:child_process'; import path from 'node:path';
 const root = import.meta.dirname, phone = process.argv.includes('--phone'), port = +process.env.PORT || (phone ? 5443 : 5173);
-const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.mp4': 'video/mp4' };
 const handler = async (req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname), file = path.join(root, p === '/' ? 'index.html' : p), rel = path.relative(root, file);
-    if (!['index.html', 'cung.html'].includes(rel) && !/^((js|test|js[\\/]party)[\\/][\w-]+\.js|audio[\\/][\w-]+\.mp3)$/.test(rel)) throw 0; // only the game is served, nothing else in this folder
-    const body = await readFile(file); res.writeHead(200, { 'content-type': TYPE[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }); res.end(body);
+    if (!['index.html', 'cung.html'].includes(rel) && !/^((js|test|js[\\/]party)[\\/][\w-]+\.js|audio[\\/][\w-]+\.mp3|guide[\\/][\w-]+\.(css|webp|mp4))$/.test(rel)) throw 0; // only the game is served, nothing else in this folder
+    const body = await readFile(file), head = { 'content-type': TYPE[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache', 'accept-ranges': 'bytes' }, part = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
+    if (part && +part[1] < body.length) { const from = +part[1], to = Math.min(part[2] ? +part[2] : Infinity, body.length - 1); res.writeHead(206, { ...head, 'content-range': `bytes ${from}-${to}/${body.length}` }); return void res.end(body.subarray(from, to + 1)); } // Safari plays a film only from a server that sends it in parts
+    res.writeHead(200, head); res.end(body);
   } catch { res.writeHead(404); res.end('Not found'); }
 };
 if (!phone) http.createServer(handler).listen(port, '127.0.0.1', () => console.log(`Mở http://localhost:${port}`));

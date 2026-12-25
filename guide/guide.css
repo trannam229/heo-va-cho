@@ -1,0 +1,23 @@
+/* The pop-up before a game, on both pages. --g…: colours of the page it opens on */
+#guide{--b:var(--gBox,#1c1f4a);margin:auto;padding:0;border:0;border-radius:22px;background:var(--b);color:#fff;width:min(620px,100vw - 24px);max-width:none;max-height:calc(100dvh - 24px);overflow:auto;font:500 16px/1.4 "Be Vietnam Pro",system-ui,sans-serif}
+#guide:modal{overscroll-behavior:contain}#guide::backdrop{background:#0b0d2ac9;overflow:hidden;overscroll-behavior:contain}
+#guide form{display:grid;gap:12px;padding:16px 20px 20px}#guide header{display:flex;gap:12px;align-items:center}#guide h2{font:400 clamp(24px,5vmin,36px)/1.1 Bungee,"Be Vietnam Pro",sans-serif;color:var(--gSun,#ffc52e)}
+.gTop{font-weight:700;color:#c9d2ff;line-height:1.2;margin-bottom:5px}.gTop:empty,.gHint:empty{display:none}#guide .gBack{min-height:44px;width:44px;padding:0;font-size:22px;flex:none}
+.gTrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;border-radius:16px;touch-action:pan-x pan-y}.gTrack::-webkit-scrollbar{display:none}
+.gTrack figure{flex:0 0 100%;min-width:0;scroll-snap-align:center;scroll-snap-stop:always;display:grid;gap:12px;align-content:start}
+.gFilm{position:relative;aspect-ratio:8/5;border-radius:16px;overflow:hidden;background:#ffffff14}.gFilm video{display:block;width:100%;height:100%;object-fit:cover}
+.gTrack figcaption{font-weight:800;font-size:clamp(20px,4.6vmin,27px);line-height:1.25;text-align:center;text-wrap:balance}
+.gSay{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center;align-content:center;min-height:104px}.gSign{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.gMan{display:grid;width:104px;aspect-ratio:1;flex:none;border-radius:18px;background:var(--b);overflow:hidden;box-shadow:0 0 0 3px #ffffff40}.gMan svg{grid-area:1/1;width:100%;height:100%}.gMan svg+svg{opacity:0}
+#guide.flip .gMan{scale:-1 1}.gMan .stick{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}.gMan .al{stroke:#ff8fa8}.gMan .ar{stroke:#ffc52e}
+@media(prefers-reduced-motion:no-preference){.gMan svg:not(:only-child){animation:gTurn 1.1s steps(1) infinite}.gMan svg+svg:last-child{animation-delay:-.55s}}@keyframes gTurn{0%{opacity:1}50%,to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.gMan:has(svg+svg){grid-template-columns:1fr 1fr;aspect-ratio:2;width:208px}.gMan svg+svg{opacity:1;grid-area:1/2}}
+.gHands{font-size:44px;line-height:1;padding:12px 14px;border-radius:18px;background:var(--b);box-shadow:0 0 0 3px #ffffff40;letter-spacing:.12em}
+.gKeys{display:flex;gap:6px;align-items:center;padding:8px 10px;border-radius:14px;background:var(--b);box-shadow:0 0 0 3px var(--who,#ffffff40);font-weight:800}.gKeys kbd{font:800 22px/1 "Be Vietnam Pro",system-ui,sans-serif;display:grid;place-items:center;min-width:44px;height:44px;padding:0 10px;border-radius:10px;background:#fff;color:#1c1f4a;box-shadow:0 4px 0 #aeb6dd}
+.gNav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}#guide .gPrev{min-height:40px;width:44px;padding:0;font-size:26px}#guide .gPrev:disabled{visibility:hidden}
+.gDots{display:flex;justify-content:center;gap:4px}#guide .gDots button{min-height:40px;width:36px;padding:0;background:none;display:grid;place-items:center}.gDots button::before{content:"";width:12px;height:12px;border-radius:9px;background:#ffffff59}.gDots button[aria-current]::before{width:28px;background:var(--gSun,#ffc52e)}
+.gHint{text-align:center;font-weight:700;color:var(--gSun,#ffc52e)}.gRing{height:10px;border-radius:9px;background:#ffffff22;overflow:hidden}.gRing::after{content:"";display:block;height:100%;background:var(--gSun,#ffc52e);transform-origin:0 0;scale:var(--k,0) 1}
+.gAct{display:grid;grid-template-columns:1fr 1.6fr;gap:12px}#guide .gAct button{padding:14px 10px;font-size:19px}
+.gLive{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:480px){#guide form{padding:12px 12px 16px;gap:10px}.gKeys kbd{min-width:36px;height:38px;font-size:18px;padding:0 7px}.gHands{font-size:34px}}
+@media(max-height:560px) and (orientation:landscape){#guide{width:min(780px,100vw - 24px)}#guide form{grid-template-columns:1fr 1fr;gap:8px 14px;padding:10px 14px 12px}.gTrack,#guide header,.gHint,.gRing{grid-column:1/-1}#guide h2{font-size:22px}.gTrack figure{grid-template-columns:1.25fr 1fr;align-items:center}.gFilm{height:48dvh;width:auto;justify-self:center}.gTrack figcaption{font-size:22px}.gAct{grid-row:4;grid-column:2}.gNav{grid-row:4;grid-column:1}#guide .gAct button{padding:8px;min-height:44px}}

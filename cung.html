@@ -22,8 +22,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=Bungee&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="guide/guide.css">
 <style>
-:root{--ink:#14233f;--red:#d8352f;--gold:#ffc93a;--straw:#f6e9c6;--soft:#c5d3ea;color-scheme:dark;
+:root{--gBox:#14233f;--gSun:#ffc93a;--ink:#14233f;--red:#d8352f;--gold:#ffc93a;--straw:#f6e9c6;--soft:#c5d3ea;color-scheme:dark;
   --pt:max(16px,env(safe-area-inset-top,0px));--pr:max(16px,env(safe-area-inset-right,0px));--pb:max(16px,env(safe-area-inset-bottom,0px));--pl:max(16px,env(safe-area-inset-left,0px))}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -32,10 +33,10 @@ body{background:#d99a68;color:#fff;font:500 16px/1.5 "Be Vietnam Pro",system-ui,
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 body[data-state=run] #scene{cursor:none}
 h1,h2,.num,#count,.pop b{font-family:Bungee,"Be Vietnam Pro",sans-serif;font-weight:400;line-height:1.05}h1,h2{text-wrap:balance}p{text-wrap:pretty}
-button,a.btn{font:700 16px/1.2 "Be Vietnam Pro",system-ui,sans-serif;color:inherit;border:0;cursor:pointer;min-height:48px;padding:12px 20px;border-radius:12px;background:#ffffff24;touch-action:manipulation;text-decoration:none;display:inline-grid;place-items:center;text-align:center}
-button:hover,a.btn:hover{background:#ffffff3a}button:disabled{opacity:.6;cursor:progress}
+button{font:700 16px/1.2 "Be Vietnam Pro",system-ui,sans-serif;color:inherit;border:0;cursor:pointer;min-height:48px;padding:12px 20px;border-radius:12px;background:#ffffff24;touch-action:manipulation;text-align:center}
+button:hover{background:#ffffff3a}button:disabled{opacity:.6;cursor:progress}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
-.go{background:var(--red);font-size:19px;padding:17px 26px;box-shadow:0 5px 0 #8f1d1a}.go:hover{background:#ea4a43}
+.go{background:var(--red);font-size:19px;padding:17px 26px;box-shadow:0 5px 0 #8f1d1a}.go:hover{background:#ea4a43}.go.alt{background:var(--gold);color:var(--ink);box-shadow:0 5px 0 #a87a10}.go.alt:hover{background:#ffd666}[data-how=cam] #mouseBtn,[data-how=phim] #camBtn{display:none}[data-how=phim] #mouseBtn{background:var(--red);font-size:19px;flex-basis:100%}
 .panel{position:fixed;background:var(--ink);border-radius:20px;border-top:8px solid var(--gold);overflow:auto;max-height:calc(100dvh - 24px)}.panel>div{padding:22px 26px 24px;display:grid;gap:14px}
 #menu{left:max(4vw,var(--pl));top:50%;translate:0 -50%;width:min(410px,calc(100vw - 32px))}
 h1{font-size:clamp(56px,8vw,88px);color:var(--gold)}
@@ -75,11 +76,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dd{font-weight:800;m
 <main>
 <section id="menu" class="panel" aria-labelledby="title"><div>
   <h1 id="title">PHẬP!</h1>
-  <p>Một tay cầm cung, tay kia kéo dây. Mở tay ra là tên bay.</p>
   <fieldset><legend>Tay cầm cung</legend><label><input type="radio" name="side" value="left" checked>Tay trái</label><label><input type="radio" name="side" value="right">Tay phải</label></fieldset>
   <button id="camBtn" class="go">Bật camera để chơi</button>
   <p id="camMsg" role="status"></p>
-  <div class="row"><button id="mouseBtn">Chơi bằng chuột, phím hoặc chạm</button><a class="btn" href="./">Trò chơi khác</a></div>
+  <div class="row"><button id="mouseBtn">Chơi bằng chuột, phím hoặc chạm</button><button id="others">Chọn trò khác</button></div>
   <p class="small">Hình từ camera ở lại trên máy bạn. Chỉ điểm và tên được gửi lên bảng xếp hạng.</p>
 </div></section>
 <section id="lobby" class="panel" aria-label="Tập bắn" hidden><div><p id="lobbyMsg" role="status"></p><div id="ring" class="bar"></div><div class="row"><button id="back">Quay lại</button><button id="skip">Vào chơi luôn</button></div></div></section>
@@ -87,9 +87,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dd{font-weight:800;m
 <div id="camBox" hidden><canvas id="cam" width="320" height="240" aria-label="Hình hai tay bạn từ camera"></canvas></div>
 <div id="pops"></div><div id="live" role="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div>
 <div id="count" hidden></div><p id="tip" role="status" hidden></p>
-<section id="paused" class="panel center" aria-labelledby="pauseWhy" hidden><div><h2 id="pauseWhy"></h2><p id="pauseSub"></p><button id="resume" class="go">Chơi tiếp</button><button id="quit">Về màn hình chính</button></div></section>
+<section id="paused" class="panel center" aria-labelledby="pauseWhy" hidden><div><h2 id="pauseWhy"></h2><p id="pauseSub"></p><button id="resume" class="go">Chơi tiếp</button><button id="quit">Chọn trò khác</button></div></section>
 <section id="results" class="panel" aria-label="Kết quả" hidden><div>
-  <div class="stack"><div id="stars" role="img"><svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg></div><div id="rScore" class="num"></div><p id="rBest"></p><dl id="rows"></dl><button id="again" class="go">Chơi lại</button><p id="rHint" class="small"></p><button id="home">Màn hình chính</button></div>
+  <div class="stack"><div id="stars" role="img"><svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg></div><div id="rScore" class="num"></div><p id="rBest"></p><dl id="rows"></dl><button id="again" class="go">Chơi lại</button><p id="rHint" class="small"></p><button id="random" class="go alt">Trò ngẫu nhiên</button><button id="other">Chọn trò khác</button></div>
   <div class="stack"><div><label for="nick"><strong>Tên trên bảng xếp hạng</strong></label><input id="nick" type="text" maxlength="16" autocomplete="nickname" enterkeyhint="done" spellcheck="false" aria-describedby="nickHint"><p id="nickHint" class="small">Mọi người đều thấy tên này. Hãy dùng biệt danh.</p></div><strong id="topTitle">Cao nhất mọi thời đại</strong><ol id="top" aria-labelledby="topTitle"></ol><p id="rRank" class="small" role="status"></p></div>
 </div></section>
 </main>

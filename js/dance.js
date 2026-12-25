@@ -23,9 +23,9 @@ export const MOVES = {
 // One letter per bar: capital = gold, '!' = freeze, '.' = catch your breath. First two bars are always free.
 const LETTER = { d: 'drum', b: 'bird', f: 'fan', l: 'lamp', r: 'reap', p: 'pass', h: 'roof', s: 'sun', e: 'frog', o: 'brolly' };
 export const SONGS = {
-  cho: { name: 'Chợ phiên', bpm: 100, level: 'Dễ', chart: '..ppbbrrooB!ppllrrooL.ppssrrS' },
-  trong: { name: 'Trống hội', bpm: 116, level: 'Vừa', chart: '..ddppffooD!bbssddhhF.eellffrrD!ddooL' },
-  den: { name: 'Đêm đèn lồng', bpm: 132, level: 'Khó', chart: '..ffddbbssF!lleeddrrL.ffbbhhooD!sseeffddB.llddF' },
+  cho: { name: 'Chợ phiên', bpm: 100, chart: '..ppbbrrooB!ppllrrooL.ppssrrS' },
+  trong: { name: 'Trống hội', bpm: 116, chart: '..ddppffooD!bbssddhhF.eellffrrD!ddooL' },
+  den: { name: 'Đêm đèn lồng', bpm: 132, chart: '..ffddbbssF!lleeddrrL.ffbbhhooD!sseeffddB.llddF' },
 };
 export const barsOf = (chart, ch) => [...chart].flatMap((c, i) => (c === ch ? [i] : []));
 
@@ -67,7 +67,7 @@ export function recallRound(beat, chain) {
 // A stick figure drawn from the same angles the scoring uses, so cards can never disagree with it.
 export function figure(pose, arrow = false) {
   const y = pose.c * 15, q = (n) => n.toFixed(1), arm = ({ a, b }, s) => { const x0 = 50 + s * 9, y0 = 42 + y, x1 = x0 + Math.sin(a) * 17, y1 = y0 + Math.cos(a) * 17; return `M${q(x0)} ${q(y0)}L${q(x1)} ${q(y1)}L${q(x1 + Math.sin(b) * 17)} ${q(y1 + Math.cos(b) * 17)}`; };
-  const legs = pose.c ? `M50 ${q(62 + y)}L32 ${q(66 + y)}L36 94M50 ${q(62 + y)}L68 ${q(66 + y)}L64 94` : 'M50 64L41 94M50 64L59 94';
+  const legs = pose.c ? `M50 ${q(62 + y)}L32 ${q(66 + y)}L36 94M50 ${q(62 + y)}L68 ${q(66 + y)}L64 94` : pose.run ? 'M50 64L35 72L39 88M50 64L59 94' : 'M50 64L41 94M50 64L59 94';
   return `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="stick"><circle cx="50" cy="${q(27 + y)}" r="7.5"/><path d="M41 ${q(42 + y)}H59M50 ${q(42 + y)}V${q(63 + y)}${legs}"/><path class="al" d="${arm(pose.arms.L, -1)}"/><path class="ar" d="${arm(pose.arms.R, 1)}"/></g>${arrow ? `<text x="50" y="99" text-anchor="middle">${ARROW[pose.key]}</text>` : ''}</svg>`;
 }
 export const ARROW = { l: '←', r: '→', u: '↑', d: '↓' };
