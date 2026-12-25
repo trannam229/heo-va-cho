@@ -6,7 +6,7 @@ const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const handler = async (req, res) => {
   try {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname), file = path.join(root, p === '/' ? 'index.html' : p), rel = path.relative(root, file);
-    if (!['index.html', 'cung.html'].includes(rel) && !/^((js|test)[\\/][\w-]+\.js|audio[\\/][\w-]+\.mp3)$/.test(rel)) throw 0; // only the game is served, nothing else in this folder
+    if (!['index.html', 'cung.html'].includes(rel) && !/^((js|test|js[\\/]party)[\\/][\w-]+\.js|audio[\\/][\w-]+\.mp3)$/.test(rel)) throw 0; // only the game is served, nothing else in this folder
     const body = await readFile(file); res.writeHead(200, { 'content-type': TYPE[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }); res.end(body);
   } catch { res.writeHead(404); res.end('Not found'); }
 };

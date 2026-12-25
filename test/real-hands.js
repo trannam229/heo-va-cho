@@ -1,0 +1,9 @@
+// Load at /?debug, then `await realHands()`: shows photos of real hands to the hand model, shrunk to the size they have two to three metres from a laptop.
+window.realHands = async (names = ['fist.jpg', 'victory.jpg', 'pointing_up.jpg', 'thumb_up.jpg', 'right_hands.jpg', 'left_hands.jpg', 'woman_hands.jpg']) => {
+  const c = veo.camera, out = {}, cost = []; c.loadHands(); while (!c.handsReady && !c.handsError) await new Promise((r) => setTimeout(r, 200)); if (c.handsError) return c.handsError; const keep = c.onHand; await new Promise((r) => setTimeout(r, 300));
+  const ask = async (img, px, rot = 0) => { // px: how many camera pixels the whole photo covers, before it is cut out and enlarged as the game does
+    const a = new OffscreenCanvas(px, px), g = a.getContext('2d'), s = px / Math.max(img.width, img.height); g.fillStyle = '#8a8f98'; g.fillRect(0, 0, px, px); g.translate(px / 2, px / 2); g.rotate(rot); g.drawImage(img, (-img.width * s) / 2, (-img.height * s) / 2, img.width * s, img.height * s);
+    const frame = await createImageBitmap(a, { resizeWidth: 224, resizeHeight: 224, resizeQuality: 'medium' }), t = performance.now(), r = await new Promise((ok) => { c.onHand = ok; c.worker.postMessage({ hand: { frame, who: 0, t } }, [frame]); }); cost.push(performance.now() - t); return (r.s ?? (r.seen ? '?' : '-')) + (r.n ?? ''); };
+  for (const n of names) { try { const img = await createImageBitmap(await (await fetch('https://storage.googleapis.com/mediapipe-assets/' + n)).blob()); out[n] = {}; for (const px of [224, 120, 80, 60]) { const q = []; for (const rot of [0, 0.3, -0.3]) q.push(await ask(img, px, rot)); out[n][px] = q.join(' '); } } catch (e) { out[n] = String(e); } }
+  c.onHand = keep; cost.sort((x, y) => x - y); return JSON.stringify({ ...out, ms: [cost[cost.length >> 1], cost.at(-1)].map(Math.round) }, null, 1);
+};

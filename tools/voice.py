@@ -13,6 +13,20 @@ TENS = ["Mười", "Hai mươi", "Ba mươi", "Bốn mươi", "Năm mươi", "S�
 # what the game asks for -> what is read out
 LINES = {t: t for t in ["Vèo!", "Quẩy!", "Nhảy!", "Cúi xuống!", "Sẵn sàng bay!", "Tuyết lở! Né vệt đỏ!", "Thoát rồi!", "Về đích rồi! Giỏi quá!", "Đứng im!", "Đến lượt bạn!",
     "Hai tay lên", "Dang tay", "Cối xay trái", "Cối xay phải", "Chéo trái", "Chéo phải", "Tay trái lên", "Tay phải lên", "Ngồi dang tay"]}
+# the village games: their names, the caller of "Chim bay" (the texts ending in "…"), and the news on screen that is worth hearing from across the room
+LINES |= {t: t.replace("…", "!") for t in ["Giã bánh dày", "Im re!", "Chim bay", "Leo cột mỡ", "Vỗ cánh đôi", "Khiêng trứng", "Kéo co", "Oẳn tù tì",
+    "Cò bay…", "Chuồn chuồn bay…", "Diều bay…", "Đèn trời bay…", "Bướm bay…", "Ong bay…", "Trâu bay…", "Lợn bay…", "Ớt bay…", "Khèn bay…", "Nón bay…", "Cá bay…", "Gà bay…",
+    "Bé Mận thắng!", "Cộc thắng!", "Voi Đôn thắng!", "Gấu Trăng thắng!", "Hòa rồi!", "Còn 10 giây!", "Dừng tay!", "Chày đụng nhau!", "Một chiếc bánh!", "Nóng tay rồi!",
+    "Bắt quả tang!", "Trâu ngủ say rồi!", "Ba lượt cuối!", "Con cuối cùng!", "Trâu bay thật kìa!", "Cột bôi mỡ đấy!", "Tuyết sắp rơi!", "Dô ta nào!", "Ba giây cuối!", "Hiệp cuối!",
+    "Có vịt con rồi!", "Vòng vàng!", "Nhào lộn!", "Vút bay!", "Về tới bản!", "Trứng nứt rồi!", "Hú hồn!", "Ơ, rồng con!", "Úi, rơi trứng!",
+    "Búa đập kéo!", "Kéo cắt bao!", "Bao bọc búa!", "Bẹp dí!", "Boong! Che kịp!", "Hai ván cuối!", "Chưa thấy bàn tay",
+    "Múa lân", "Nhuộm ruộng", "Câu cá khủng", "Góp ngón", "Hết giờ!", "Khít rịt!", "Rách cổng rồi!", "Bắp cải kìa!",
+    "Đớp!", "Lân ăn bắp cải!", "Rách áo lân!", "Khâu xong rồi!", "Lân lên hương!", "Lân thần rồi!", "Cắn câu rồi!", "Đổi vai!",
+    "Nó đổi bên!", "Nó mệt rồi!", "Nó quẫy rồi!", "Đứt dây!", "Con khủng nhất!", "Nó nhả câu rồi!", "Ruộng vàng trổ bông!", "Ruộng nước nở sen!",
+    "Giành được ruộng!", "Mây tuyết kéo qua!", "Sạch tuyết rồi!", "Đập tay!", "Cọ khổng lồ!", "Hết giờ, hòa nhau!", "Khách cuối cùng!", "Giơ bằng nhau nhé!",
+    "Đèn xanh, đèn đỏ", "Đèn xanh!", "Đèn đỏ!", "Bị thổi bay!", "Bé Mận về đích!", "Cộc về đích!", "Voi Đôn về đích!", "Gấu Trăng về đích!",
+    "Găng tay góp giùm!", "Coi chừng sóc trộm!", "Sóc trộm mất một!", "Cả mười ngón tay!", "Đủ mười ngón rồi!", "Ối, nhiều quá!", "Khách đói quá, về mất!", "Dọn hàng thôi!"]} | {"Oẳn": "Oẳn!", "Tù": "Tù!", "Tì": "Tì!", "Ra!": "Ra!"}
+LINES["Còn 10 giây!"] = "Còn mười giây!"
 LINES |= {"Một": "Một!", "Hai": "Hai!", "Ba": "Ba!"} | {f"{(i + 1) * 10} động tác liền!": f"{w} động tác liền!" for i, w in enumerate(TENS)}
 
 def trim(a):  # cut the silence around the words, soften both ends, bring the speech to one level

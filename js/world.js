@@ -59,6 +59,7 @@ export function paint(geo, color, opt = {}) {
   return g;
 }
 export const merge = (list) => mergeGeometries(list);
+export const SHAPES = { pine: () => pine(), rock: () => rock(), bamboo: () => bamboo(), blossom: () => blossom(), house: () => house(), houseGlow: () => houseGlow() }; // for scenes that place their own
 const G = THREE;
 const cyl = (a, b, h, n = 7) => new G.CylinderGeometry(a, b, h, n);
 const ball = (r, d = 1) => new G.IcosahedronGeometry(r, d);
@@ -307,11 +308,14 @@ export class World {
     this.decorate(slot, i);
   }
 
+  // keeps trees, posts and lanterns away from a stage that stands on the track at d; null puts them back
+  clear(d, to = d) { if (d === this.free && to === this.freeTo) return; this.free = d; this.freeTo = to; this.chunks.forEach((m) => (m.index = null)); }
+
   decorate(slot, i) {
     const R = rng(i * 7919 + 13), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
     const z = zones((i + 0.5) * CHUNK), used = {};
     const put = (k, d, u, scale = 1, rot = R() * 6.28, up = 0) => {
-      const p = this.props[k], n = used[k] ?? 0; if (n >= p.per) return; used[k] = n + 1;
+      const p = this.props[k], n = used[k] ?? 0; if (n >= p.per || (this.free != null && d > this.free - 24 && d < this.freeTo + 24 && Math.abs(u) < 15)) return; used[k] = n + 1;
       place(v, d, u, up); q.setFromEuler(e.set(0, rot, 0)); M.compose(v, q, s.setScalar(scale));
       p.meshes.forEach((m) => m.setMatrixAt(slot * p.per + n, M));
     };

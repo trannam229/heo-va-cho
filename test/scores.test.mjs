@@ -22,4 +22,17 @@ const log = console.error; console.error = () => {}; down = true; assert.equal((
 assert.equal(clean(run({ n: '  A\u0000\u202E\n b  '.padEnd(60, 'ê') })).n, 'A b ' + 'ê'.repeat(12)); assert.equal(clean(run({ n: '\u200b' })).n, '');
 const k = (s) => keys('v', 'cho', +new Date(s)); assert.deepEqual(k('2026-12-24T16:59:00Z').day, 'v:cho:d:2026-12-24'); assert.equal(k('2026-12-24T17:00:00Z').day, 'v:cho:d:2026-12-25', 'midnight in Vietnam'); assert.equal(k('2026-12-27T16:59:00Z').week, 'v:cho:w:2026-12-21'); assert.equal(k('2026-12-27T17:00:00Z').week, 'v:cho:w:2026-12-28'); assert.equal(k('2027-01-01T05:00:00Z').week, 'v:cho:w:2026-12-28');
 assert.deepEqual(table([{ v: 5, t: 2, n: 'b', pid: 1 }, { v: 5, t: 1, n: 'a', pid: 2 }]).map((e) => e.n), ['a', 'b'], 'first to a score keeps the place');
+
+// The computer gets sharper with every win. The same player must not end up lower on the board for having beaten it more often, nor higher for losing on purpose first.
+const { play, bot } = await import('./party.mjs'), { PARTY, prize, helped } = await import('../js/party/list.js'), V = process.argv.includes('-v');
+const card = prize('keo', { value: 5000, rows: [['Điểm', '5.000'], ['Hiệp', 2]], stats: [['5.000', 'điểm']] }, 0.9); assert.deepEqual([card.value, card.rows, card.stats], [7000, [['Điểm', '7.000'], ['Hiệp', 2]], [['7.000', 'điểm']]], 'the card shows what the board gets'); assert.equal(prize('keo', { value: 19000, rows: [], stats: [] }, 0.95).value, 20000); assert.equal(prize('keo', { value: 5000, rows: [], stats: [] }, null).value, 5000, 'two people');
+assert.deepEqual([[0, 0], [1, 0], [2, 0], [3, 0], [1, 3], [0, 3], [2, 2, 0], [3, 1, 0]].map(helped), [[0, 0], [0, 0], [0, 0.5], [0, 1], [0.5, 0], [1, 0], [0, 0, 0.5], [0, 0.5, 1]], 'only whoever is two rounds behind gets help'); for (const k in PARTY) assert.equal(!!PARTY[k].aid, PARTY[k].kind === 'vs', k);
+for (const id of Object.keys(PARTY).filter((k) => PARTY[k].kind === 'vs')) {
+  const mod = await import(`../js/party/${id}.js`), at = (level) => { let v = 0; for (let k = 1; k <= 16; k++) v += prize(id, play(mod, { solo: true, seed: k, who: [bot(mod, 0.8, k * 3 + 1), bot(mod, level, k * 3 + 2)] }).r, level).value / 16; return Math.round(v); }, [easy, first, sharp, best] = [0.2, 0.4, 0.7, 0.95].map(at);
+  if (V) console.log(id, 'the same play earns', easy, first, sharp, best, 'against a computer of 0.2 0.4 0.7 0.95'); assert.ok(easy < first * 1.05 && sharp > first * 0.95 && best > first * 0.92, `${id}: ${easy} ${first} ${sharp} ${best}`);
+}
+{ // a tournament: nothing from the one before, a versus game at the end, never three tiring ones in a row
+  const { lineup } = await import('../js/party/list.js'), tiring = new Set(['gia', 'im', 'mo', 'canh', 'keo', 'nhuom', 'ca', 'xanh']); let was = [], odd = 0;
+  for (let k = 0; k < 2000; k++) { const l = lineup(undefined, undefined, was); assert.equal(new Set(l).size, 5); odd += l.some((id) => was.includes(id)) || PARTY[l[4]].kind !== 'vs' || l.some((_, i) => i > 1 && [0, 1, 2].every((j) => tiring.has(l[i - j]))); was = l; } assert.ok(odd < 10, `${odd} odd tournaments of 2000`);
+}
 console.log('scores tests passed');

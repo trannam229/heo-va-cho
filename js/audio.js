@@ -10,12 +10,14 @@ export function start() {
   master = ac.createGain(); master.gain.value = on ? 0.8 : 0;
   const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination);
   tone = ac.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 16000; tone.connect(master);
-  music = ac.createGain(); music.gain.value = 0.5; music.connect(tone);
+  music = ac.createGain(); music.gain.value = level; music.connect(tone);
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const b = noiseBuf.getChannelData(0); for (let i = 0; i < b.length; i++) b[i] = Math.random() * 2 - 1;
   const loop = (type, f, q) => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(master); s.start(); return [fl, g]; };
   [wind, windG] = loop('bandpass', 400, 0.6); [carve, carveG] = loop('bandpass', 2600, 0.8);
   next = ac.currentTime + 0.1; timer = setInterval(schedule, 60); loadVoice();
 }
+let level = 0.5; // how loud the music is when nobody talks
+export function hush(on) { const v = on ? 0.05 : 0.5; if (v === level) return; level = v; if (music) { music.gain.cancelScheduledValues(ac.currentTime); music.gain.setTargetAtTime(v, ac.currentTime, on ? 0.04 : 0.25); } }
 export const sleep = (s) => ac && (s ? ac.suspend() : ac.resume());
 export function toggle() { on = !on; if (master) master.gain.setTargetAtTime(on ? 0.8 : 0, ac.currentTime, 0.05); return on; }
 export function ride(speed, turn, air) {
@@ -46,8 +48,15 @@ const FX = {
   tick(t) { osc('triangle', hz(76), t, 0.16, 0.25); }, go(t) { [76, 83, 88].forEach((n) => osc('triangle', hz(n), t, 0.6, 0.16)); },
   boom(t) { osc('sine', 90, t, 0.5, 0.35, master, 35); hiss('lowpass', 1800, t + 0.02, 0.9, 0.22, master, 200); hiss('highpass', 5000, t + 0.25, 0.6, 0.05); },
   rumble(t) { hiss('lowpass', 130, t, 1.8, 1.1); }, moo(t) { osc('sawtooth', 150, t, 0.9, 0.07, tone, 95); },
+  pock(t, q = 0.6) { hiss('bandpass', 2600, t, 0.05, 0.5); osc('triangle', 520 + 260 * q, t, 0.09, 0.32, master, 240); osc('sine', 190, t, 0.07, 0.25, master, 90); }, // strings on cork
+  smash(t) { hiss('highpass', 2200, t, 0.07, 0.75); osc('square', 420, t, 0.07, 0.16, master, 120); osc('sine', 170, t, 0.2, 0.6, master, 45); hiss('bandpass', 3400, t + 0.03, 0.32, 0.3, master, 700); },
+  swish(t) { hiss('bandpass', 900, t, 0.17, 0.22, master, 2600); }, drop(t) { osc('sine', 150, t, 0.1, 0.3, master, 60); hiss('lowpass', 1200, t, 0.08, 0.25); },
+  cheer(t, k = 1) { for (const [f, d] of [[900, 0], [1500, 0.08], [2300, 0.16]]) { hiss('bandpass', f, t + d, 1.1, 0.16 * k, master, f * 1.35); } for (let i = 0; i < 9 * k; i++) hiss('bandpass', 1500 + (i % 3) * 300, t + 0.1 + i * 0.07 + Math.random() * 0.04, 0.05, 0.16); },
+  gong(t, n = 0) { const f = 150 * 1.12 ** Math.min(5, n); for (const [m, v, l] of [[1, 0.4, 1.4], [1.52, 0.16, 1], [2.31, 0.1, 0.7]]) osc('sine', f * m, t, l, v); hiss('lowpass', 900, t, 0.12, 0.5); },
   win(t) { [67, 71, 74, 79, 83, 86, 91].forEach((n, i) => osc('triangle', hz(n), t + i * 0.09, 0.8, 0.15)); },
 };
+// A sound a scene brings itself: synth((tone, noise, hz) => { ... }). tone(wave, hertz, start, length, volume, endHertz) and noise(filter, hertz, start, length, volume, endHertz), in seconds from now; hz(note) turns a MIDI note into hertz.
+export const synth = (f) => { if (!ac || !on || ac.state !== 'running') return; const t = ac.currentTime + 0.005; f((w, a, at, len, vol, b) => osc(w, a, t + at, len, vol, master, b), (w, a, at, len, vol, b) => hiss(w, a, t + at, len, vol, master, b), hz); };
 export const fx = (name, n) => { if (ac && on && ac.state === 'running') FX[name](ac.currentTime + 0.005, n); };
 
 // Three original dance tracks. 8-bar loops of 16 steps; melody numbers are semitones above `key`; drum rows: x = hit.
@@ -123,5 +132,5 @@ async function loadVoice() { try { const b = await file; if (b) lines = await ac
 export function say(text) {
   const c = CLIPS[text]; if (!c || !on || !ac) return; if (!lines) { waiting = { text, t: ac.currentTime }; return; } if (ac.state !== 'running') return; const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain();
   speaking?.stop(); speaking = s; s.buffer = lines; g.gain.value = 1.5; s.connect(g).connect(master); s.start(t, c[0], c[1] + 0.05);
-  music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(0.24, t, 0.03); music.gain.setTargetAtTime(0.5, t + c[1], 0.15); // the band steps back while someone talks
+  music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(level * 0.48, t, 0.03); music.gain.setTargetAtTime(level, t + c[1], 0.15); // the band steps back while someone talks
 }
