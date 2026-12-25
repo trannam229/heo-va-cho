@@ -15,6 +15,7 @@ import { NAME } from './board.js';
 import * as audio from './audio.js';
 import { Guide } from './guide.js';
 import { mark } from './random.js';
+import * as track from './track.js';
 
 const { damp, lerp } = THREE.MathUtils, $ = (id) => document.getElementById(id), debug = new URLSearchParams(location.search).has('debug'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const fmt = (n) => Math.round(n).toLocaleString('vi-VN'), V = (a) => new THREE.Vector3(...a);
@@ -47,6 +48,7 @@ const view = { yaw: 0, pitch: 0.06, fov: 58, vx: 0, vy: 0 }, aim = { yaw: 0, pit
 const models = new Map(), flying = new Map(), stuck = [], dying = [];
 const archer = new Archer(), camera = new Camera((people, aspect, t, world) => { archer.feed(people, world ?? [], aspect, t); drawCam(people); }, 'hand');
 function setState(s) {
+  if (s === 'run') track.start('cung', hands, 1, player); else if (s === 'results') track.end(true); else if (s !== 'count') track.end(false);
   state = s; document.body.dataset.state = s; show('menu', s === 'menu'); show('lobby', s === 'lobby'); show('hud', s === 'count' || s === 'run'); show('count', s === 'count'); show('results', s === 'results'); show('camBox', hands && s !== 'menu'); show('paused', false); show('tip', false); paused = false;
   audio.play(s === 'run' ? 'trong' : null); audio.mood.night = s === 'results' ? 1 : 0;
 }
@@ -58,8 +60,8 @@ function home() { audio.sleep(false); camera.close(); hands = false; fresh(true)
 
 async function openCamera() {
   audio.start(); audio.loadBank('audio/cung.mp3', SOUNDS); wake(); $('camBtn').disabled = true; text('camMsg', 'Đang xin quyền camera…');
-  try { await camera.open(); text('camMsg', ''); hands = true; step = hold = tried = 0; archer.reset(); archer.home = null; fresh(true); setState('lobby'); explain(true, (go) => go || home()); }
-  catch (e) { delete document.body.dataset.how; text('camMsg', { NotAllowedError: 'Trình duyệt đang chặn camera. Cho phép camera ở thanh địa chỉ rồi bấm lại, hoặc chơi bằng chuột.', NotFoundError: 'Không tìm thấy camera. Bạn có thể chơi bằng chuột hoặc chạm.', NotReadableError: 'Camera đang được ứng dụng khác dùng. Đóng ứng dụng đó rồi thử lại.', Insecure: 'Camera chỉ chạy trên localhost hoặc HTTPS. Mở lại trang bằng địa chỉ https://' }[e.name] || 'Không mở được camera. Bạn có thể chơi bằng chuột hoặc chạm.'); }
+  try { await camera.open(); track.once('camOk'); text('camMsg', ''); hands = true; step = hold = tried = 0; archer.reset(); archer.home = null; fresh(true); setState('lobby'); explain(true, (go) => go || home()); }
+  catch (e) { track.once('camBad'); delete document.body.dataset.how; text('camMsg', { NotAllowedError: 'Trình duyệt đang chặn camera. Cho phép camera ở thanh địa chỉ rồi bấm lại, hoặc chơi bằng chuột.', NotFoundError: 'Không tìm thấy camera. Bạn có thể chơi bằng chuột hoặc chạm.', NotReadableError: 'Camera đang được ứng dụng khác dùng. Đóng ứng dụng đó rồi thử lại.', Insecure: 'Camera chỉ chạy trên localhost hoặc HTTPS. Mở lại trang bằng địa chỉ https://' }[e.name] || 'Không mở được camera. Bạn có thể chơi bằng chuột hoặc chạm.'); }
   $('camBtn').disabled = false;
 }
 let lock; async function wake() { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ } }
@@ -139,6 +141,7 @@ function flow(dt) { // what happens next, outside the shooting itself
   if (state === 'results' && hands) { endAt += dt; }
 }
 function frame(now, forced) {
+  if (state === 'run' && !paused) track.time(Math.min(1, (now - last) / 1000)); // real time, also where the picture is slow
   const raw = forced ?? Math.min(0.1, (now - last) / 1000); last = now; if (!forced) camera.tick(now);
   if (paused) { if (hands && $('pauseWhy').textContent.startsWith('Tay bạn') && archer.ready(now / 1000)) { archer.take(); pause(false); } renderer.info.reset(); return; }
   clock += raw; slow = Math.max(0, slow - raw); const dt = raw * (slow > 0 ? 0.35 : 1); flow(raw); if (paused) return;

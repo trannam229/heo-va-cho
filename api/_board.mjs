@@ -3,7 +3,7 @@ export const SIZE = 10, KEEP = 200, NAME = 16;
 const LIMIT = { classic: [1, 100000], walls: [1, 60000], flags: [-900, -55], cho: [1, 10000], trong: [1, 10000], den: [1, 10000], nho: [1, 12], cung: [1, 100000], giai: [1, 30000], ben: [1, 2000], bia: [1, 45000],
   gia: [1, 20000], im: [1, 20000], chim: [1, 20000], mo: [1, 20000], canh: [1, 20000], trung: [1, 20000], keo: [1, 20000], oan: [1, 20000], lan: [1, 20000], nhuom: [1, 20000], ca: [1, 20000], gop: [1, 20000], xanh: [1, 20000], hoi: [1, 100000] }; // scores come from the player's browser: this only stops the impossible ones
 export const isMode = (m) => typeof m === 'string' && Object.hasOwn(LIMIT, m);
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 // id: one run, sent again when the player corrects the name. pid: one browser. Neither is ever sent back out.
 export function clean(b) {

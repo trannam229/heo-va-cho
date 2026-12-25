@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Thống kê trò chơi</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<style>
+:root{color-scheme:light dark;--page:light-dark(#f9f9f9,#0b0b0b);--card:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--soft:light-dark(#666,#9c9c9c);--grid:light-dark(#e7e7e7,#303030);--base:light-dark(#c2c2c2,#474747);--ring:light-dark(#0b0b0b1a,#ffffff1a);
+  --s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--up:light-dark(#006c10,#53c556);--down:light-dark(#b32425,#ff8a8b);accent-color:var(--s1);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink)}
+main{max-width:1240px;margin:auto;padding:20px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left));display:grid;gap:16px}
+h1{font-size:1.35rem;margin:0;margin-right:auto}h2{font-size:1rem;margin:0 0 2px}p{margin:0}.soft{color:var(--soft);font-size:.87rem}
+header,#filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+button,input[type=password],input[type=text]{font:inherit;color:inherit;background:var(--card);border:1px solid var(--base);border-radius:8px;padding:0 14px;min-height:40px}
+button{cursor:pointer}button:hover:not(:disabled){border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+fieldset{border:0;margin:0;padding:0;display:flex;gap:2px;background:var(--card);border-radius:9px;box-shadow:0 0 0 1px var(--base)}
+fieldset label{position:relative;padding:9px 16px;border-radius:8px;cursor:pointer}fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}fieldset label:has(:checked){background:var(--ink);color:var(--card);font-weight:600}fieldset label:has(:focus-visible){outline:2px solid var(--s1);outline-offset:2px}
+#step{display:flex;align-items:center;gap:8px}#step button{width:40px;padding:0;font-size:1.2rem}#when{min-width:9.5em;text-align:center;font-weight:600}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring);padding:16px 18px;min-width:0}
+#data{display:grid;gap:16px;transition:opacity .15s}#data[aria-busy=true]{opacity:.5}
+#tiles{display:grid;gap:12px;grid-template-columns:repeat(2,1fr)}@media(width>=600px){#tiles{grid-template-columns:repeat(3,1fr)}}@media(width>=1000px){#tiles{grid-template-columns:repeat(6,1fr)}}.tile b{display:block;font-size:1.75rem;font-weight:650;line-height:1.25}.tile .soft{display:block}.up{color:var(--up)}.down{color:var(--down)}
+.row{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.plot{position:relative;height:190px;margin:14px 0 0 38px;display:flex;border-bottom:1px solid var(--base);border-radius:2px}.plot i{position:absolute;left:0;right:0;border-top:1px solid var(--grid)}.plot i::before{content:attr(data-t);position:absolute;right:calc(100% + 6px);top:-.75em;font:normal 12px/1.5 system-ui;font-variant-numeric:tabular-nums;color:var(--soft)}
+.plot div{position:relative;flex:1;min-width:0;display:flex;align-items:end;justify-content:center;padding:0 1px}.plot div span{width:100%;max-width:24px;background:var(--s1);border-radius:4px 4px 0 0}.plot div.on span{filter:brightness(1.2)}.plot div.on{background:var(--ring)}
+.plot em{position:absolute;top:calc(100% + 5px);font:normal 12px/1.4 system-ui;color:var(--soft);white-space:nowrap}figure{margin:0}figure details{margin-top:30px}
+details summary{cursor:pointer;color:var(--soft);font-size:.87rem}details table{margin-top:6px}
+.seg{display:flex;gap:2px;height:28px;margin:12px 0 10px}.seg span{border-radius:4px;min-width:3px;color:#fff;font-size:.85rem;line-height:28px;padding-left:8px;overflow:clip}.legend{display:grid;gap:4px;margin:0;padding:0;list-style:none}.legend li{display:flex;gap:8px;align-items:center}.legend li::before{content:"";width:11px;height:11px;border-radius:3px;background:var(--c,none);flex:none}.legend span{margin-left:auto;font-variant-numeric:tabular-nums}
+.seg+.legend+h2{margin-top:18px}dl{display:grid;grid-template-columns:1fr auto;gap:7px 16px;margin:12px 0 0}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}dt{color:var(--soft)}
+.wide{overflow-x:auto;margin:10px -18px -16px;border-top:1px solid var(--grid)}table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}#games{min-width:900px}caption{text-align:left}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap;font-weight:400}thead th{color:var(--soft);font-size:.85rem}th:first-child,td:first-child{text-align:left}#games tr>:first-child{position:sticky;left:0;background:var(--card);z-index:1;padding-left:18px}#games tbody th{font-weight:600}#games tbody th small{display:block;font-weight:400;color:var(--soft)}
+#games thead tr>th:nth-child(n){padding:0}#games thead button{width:100%;border:0;background:none;padding:9px 12px;min-height:40px;text-align:inherit;font-size:.85rem;color:var(--soft)}#games thead th:first-child button{padding-left:18px}th[aria-sort] button{color:var(--ink)!important;font-weight:600}th[aria-sort=descending] button::before{content:"↓ ";content:"↓ "/""}th[aria-sort=ascending] button::before{content:"↑ ";content:"↑ "/""}
+.zero td,.zero th{color:var(--soft)}.part{display:inline-grid;grid-template-columns:64px 3.6em;gap:8px;align-items:center}.part::before{content:"";height:8px;border-radius:0 4px 4px 0;background:linear-gradient(var(--s1) 0 0) 0/var(--w) 100% no-repeat}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--card);border-radius:8px;padding:7px 11px;font-size:.87rem;white-space:pre-line;max-width:240px}
+#login{max-width:360px;margin:14vh auto 0;display:grid;gap:12px}#login div{display:flex;gap:8px}#login input{flex:1;min-width:0}#login .go{background:var(--ink);color:var(--card);font-weight:600}.msg{color:var(--down)}.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main>
+<form id="login" class="card" method="post" hidden>
+  <h1>Thống kê trò chơi</h1>
+  <input class="sr" name="username" autocomplete="username" value="admin" readonly tabindex="-1" aria-hidden="true">
+  <label for="key">Mật khẩu quản trị</label>
+  <div><input id="key" name="password" type="password" autocomplete="current-password" required enterkeyhint="done"><button type="button" id="peek" aria-pressed="false">Hiện</button></div>
+  <button class="go">Đăng nhập</button>
+  <p id="loginMsg" class="msg" role="alert"></p>
+</form>
+<div id="app" hidden style="display:grid;gap:16px">
+  <header><h1>Thống kê trò chơi</h1><span id="fresh" class="soft"></span><button id="out">Đăng xuất</button></header>
+  <div id="filters">
+    <fieldset id="periods"><legend class="sr">Khoảng thời gian</legend></fieldset>
+    <div id="step"><button id="prev" aria-label="Kỳ trước">‹</button><span id="when" aria-live="polite"></span><button id="next" aria-label="Kỳ sau">›</button></div>
+    <span id="versus" class="soft"></span>
+  </div>
+  <p id="err" class="msg" role="alert"></p>
+  <div id="data">
+    <section id="tiles" aria-label="Tổng quan"></section>
+    <section id="charts" class="row" aria-label="Theo thời gian"></section>
+    <section class="row">
+      <div class="card"><h2>Chơi bằng gì</h2><p class="soft">Tỉ lệ lượt chơi</p><div class="seg" id="inputs"></div><ul class="legend" id="inputsL"></ul></div>
+      <div class="card"><h2>Mấy người chơi cùng lúc</h2><p class="soft">Tỉ lệ lượt chơi</p><div class="seg" id="heads"></div><ul class="legend" id="headsL"></ul></div>
+      <div class="card"><h2>Từ lúc mở trang đến lúc chơi</h2><p class="soft">Mỗi tab trình duyệt tính một lần</p><dl id="funnel"></dl></div>
+    </section>
+    <section class="card">
+      <h2 id="gamesT">Từng trò</h2><p class="soft">Bấm tên cột để xếp. Đại hội tính là một ván riêng, các trò bên trong không cộng thêm.</p>
+      <div class="wide" role="region" aria-labelledby="gamesT" tabindex="0"><table id="games" aria-labelledby="gamesT"><thead><tr></tr></thead><tbody></tbody></table></div>
+    </section>
+    <p class="soft" id="note"></p>
+  </div>
+</div>
+</main>
+<div id="tip" hidden></div><p id="sorted" class="sr" role="status"></p>
+<script type="module">
+import { MODES } from './js/modes.js';
+const $ = (id) => document.getElementById(id), make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const FAMILY = { ski: 'Trượt tuyết', dance: 'Nhảy theo nhạc', smash: 'Cầu lông', party: 'Hội làng' }, GAMES = { ...Object.fromEntries(Object.entries(MODES).flatMap(([f, l]) => Object.entries(l).map(([k, m]) => [k, { name: m.name, family: FAMILY[f] }]))), cung: { name: 'Bắn cung', family: 'Bắn cung' } };
+const PERIODS = { day: 'Ngày', week: 'Tuần', month: 'Tháng', all: 'Tất cả' }, INPUTS = { cam: 'Camera', key: 'Bàn phím, chuột', tap: 'Chạm màn hình' }, HEADS = { 1: '1 người', 2: '2 người', 3: '3 người' };
+
+/* ---------- words and numbers ---------- */
+const num = (n, digits = 0) => n.toLocaleString('vi-VN', { maximumFractionDigits: digits }), pct = (a, b) => (b ? `${num((100 * a) / b, a / b < 0.1 ? 1 : 0)}%` : '–');
+const long = (s) => (s >= 3600 ? `${num(s / 3600, 1)} giờ` : s >= 60 ? `${num(s / 60)} phút` : `${num(s)} giây`), short = (s) => (s >= 60 ? `${Math.floor(Math.round(s) / 60)}p ${String(Math.round(s) % 60).padStart(2, '0')}s` : `${Math.round(s)}s`);
+const date = (d, o = { day: 'numeric', month: 'numeric' }) => new Intl.DateTimeFormat('vi-VN', { ...o, timeZone: 'UTC' }).format(new Date(d)), span = (r) => (r.from === r.to ? date(r.from) : `${date(r.from)} – ${date(r.to)}`);
+const shift = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+
+/* ---------- pieces ---------- */
+const tip = $('tip'); function hint(text, x, y) { tip.hidden = !text; if (!text) return; tip.textContent = text; const b = tip.getBoundingClientRect(); tip.style.left = `${Math.max(8, Math.min(innerWidth - b.width - 8, x - b.width / 2))}px`; tip.style.top = `${Math.max(8, y - b.height - 12)}px`; }
+function change(now, was, points) { // against the period before
+  if (was === undefined || was === null || Number.isNaN(was) || Number.isNaN(now) || (!points && !was)) return null; const d = points ? (now - was) * 100 : (100 * (now - was)) / was, r = Math.round(d);
+  return make('span', { className: r > 0 ? 'up' : r < 0 ? 'down' : 'soft', textContent: r ? `${r > 0 ? '▲' : '▼'} ${num(Math.abs(r))}${points ? ' điểm %' : '%'}` : '= không đổi' });
+}
+function tile(label, value, sub, delta) { const s = make('span', { className: 'soft' }); s.append(...[delta, sub].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x]))); return make('div', { className: 'card tile' }, make('span', { className: 'soft', textContent: label }), make('b', { textContent: value }), s); }
+function columns(title, sub, bars, show) { // bars: { label, name, v }
+  const top = Math.max(...bars.map((b) => b.v), 0), step = [1, 2, 5].flatMap((k) => [0, 1, 2, 3, 4, 5, 6].map((p) => k * 10 ** p)).sort((a, b) => a - b).find((k) => k * 4 >= top) ?? top / 4, small = top > 0 && top < 1 ? top / 2 : step, max = small * Math.max(1, Math.ceil(top / small));
+  const plot = make('div', { className: 'plot', tabIndex: 0 }), every = Math.ceil(bars.length / 8); let on = -1; plot.setAttribute('role', 'img'); plot.setAttribute('aria-label', `${title}. Cao nhất ${show(top)}. Bảng số ở dưới.`);
+  for (let v = small; v <= max + 1e-9; v += small) { const g = make('i'); g.dataset.t = num(v, 1); g.style.bottom = `${(100 * v) / max}%`; plot.append(g); }
+  const cells = bars.map((b, i) => { const s = make('span'); s.style.height = `${(100 * b.v) / max}%`; const c = make('div', {}, s); if (i % every === 0) c.append(make('em', { textContent: b.label })); return c; }); plot.append(...cells);
+  const pick = (i) => { cells[on]?.classList.remove('on'); on = i; if (i < 0) return hint(''); cells[i].classList.add('on'); const r = cells[i].getBoundingClientRect(), h = cells[i].firstChild.getBoundingClientRect(); hint(`${show(bars[i].v)}\n${bars[i].name}`, r.x + r.width / 2, h.y); };
+  plot.onpointermove = plot.onpointerdown = (e) => { const i = cells.findIndex((c) => c.contains(e.target)); if (i !== on && i >= 0) pick(i); }; plot.onpointerleave = plot.onblur = () => pick(-1);
+  plot.onkeydown = (e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); pick(on < 0 ? (d > 0 ? 0 : bars.length - 1) : Math.max(0, Math.min(bars.length - 1, on + d))); } else if (e.key === 'Escape') pick(-1); };
+  const t = make('table', {}, make('tbody', {}, ...bars.map((b) => make('tr', {}, make('th', { scope: 'row', textContent: b.name }), make('td', { textContent: show(b.v) }))))), d = make('details', { open: opened.has(title) }, make('summary', { textContent: 'Xem dạng bảng' }), t); d.ontoggle = () => opened[d.open ? 'add' : 'delete'](title);
+  return make('figure', { className: 'card' }, make('h2', { textContent: title }), make('p', { className: 'soft', textContent: sub }), plot, d);
+}
+const opened = new Set();
+function parts(id, names, by, total) {
+  const list = Object.entries(names).map(([k, name], i) => ({ name, v: by[k].n, s: by[k].s, c: `var(--s${i + 1})` }));
+  $(id).replaceChildren(...list.filter((x) => x.v).map((x) => { const e = make('span', { textContent: x.v / total > 0.12 ? pct(x.v, total) : '' }); e.style.cssText = `flex:${x.v};background:${x.c}`; e.onpointermove = (ev) => hint(`${num(x.v)} lượt (${pct(x.v, total)})\n${x.name}`, ev.clientX, $(id).getBoundingClientRect().y); e.onpointerleave = () => hint(''); return e; })); $(id).hidden = !total;
+  $(id + 'L').replaceChildren(...list.map((x) => { const li = make('li', {}, x.name, make('span', { textContent: x.v ? `${num(x.v)} lượt · ${pct(x.v, total)} · TB ${short(x.s / x.v)}` : '0 lượt' })); li.style.setProperty('--c', x.c); return li; }));
+}
+
+/* ---------- the table of games: rows stay, only their cells change ---------- */
+const cell = (v, text, extra) => ({ v, text, extra }), rate = (a, b) => (b ? a / b : -1);
+const COLS = [
+  ['Trò', (g, all, was, k) => cell(GAMES[k]?.name ?? k, GAMES[k]?.name ?? k, GAMES[k]?.family)],
+  ['Lượt chơi', (g) => cell(g.n, num(g.n))], ['Tỉ lệ lượt', (g, all) => cell(rate(g.n, all.n), pct(g.n, all.n), 'part')],
+  ['Tổng giờ', (g) => cell(g.s, g.s ? long(g.s) : '0')], ['Tỉ lệ giờ', (g, all) => cell(rate(g.s, all.s), pct(g.s, all.s), 'part')],
+  ['TB mỗi ván', (g) => cell(rate(g.s, g.n), g.n ? short(g.s / g.n) : '–')], ['Chơi hết ván', (g) => cell(rate(g.d, g.n), pct(Math.min(g.d, g.n), g.n))], ['Dùng camera', (g) => cell(rate(g.cam, g.n), pct(g.cam, g.n))],
+  ['So kỳ trước', (g, all, was) => cell(was?.n ? g.n / was.n : g.n ? 1e9 : -1, change(g.n, was?.n) ?? (was && g.n ? 'mới có' : '–'))],
+], rows = new Map(), collator = new Intl.Collator('vi'); let sort = [1, -1];
+$('games').tHead.rows[0].append(...COLS.map(([name], i) => { const b = make('button', { type: 'button', textContent: name, onclick: () => { sort = [i, sort[0] === i ? -sort[1] : i ? -1 : 1]; order(); $('sorted').textContent = `Đã xếp theo ${name}, ${sort[1] > 0 ? 'tăng dần' : 'giảm dần'}`; } }); return make('th', { scope: 'col' }, b); }));
+function order() {
+  const [i, way] = sort, body = $('games').tBodies[0]; [...$('games').tHead.rows[0].cells].forEach((th, k) => (k === i ? th.setAttribute('aria-sort', way > 0 ? 'ascending' : 'descending') : th.removeAttribute('aria-sort')));
+  body.append(...[...rows.values()].sort((a, b) => way * (i ? a.vals[i] - b.vals[i] : collator.compare(a.vals[0], b.vals[0])) || b.vals[1] - a.vals[1]).map((r) => r.tr));
+}
+function table(now, was) {
+  const list = Object.values(now.games), most = { 2: Math.max(0, ...list.map((g) => rate(g.n, now.n))), 4: Math.max(0, ...list.map((g) => rate(g.s, now.s))) }; // the longest bar is the game on top
+  for (const k of new Set([...Object.keys(GAMES), ...Object.keys(now.games)])) {
+    const g = now.games[k] ?? { n: 0, s: 0, d: 0, cam: 0 }, got = COLS.map(([, f]) => f(g, now, was && (was.games[k] ?? { n: 0 }), k)), r = rows.get(k) ?? { tr: make('tr', {}, ...COLS.map((_, i) => (i ? make('td') : make('th', { scope: 'row' })))) }; rows.set(k, r); r.vals = got.map((c) => c.v); r.tr.className = g.n ? '' : 'zero';
+    got.forEach((c, i) => { const e = r.tr.cells[i]; if (c.extra === 'part') { const p = make('span', { className: 'part', textContent: c.text }); p.style.setProperty('--w', `${(Math.max(0, c.v) / (most[i] || 1)) * 100}%`); e.replaceChildren(p); } else e.replaceChildren(c.text, ...(c.extra ? [make('small', { textContent: c.extra })] : [])); });
+  } order();
+}
+
+/* ---------- everything on the page ---------- */
+let p = 'day', d = '', last = null, asked = 0; { const q = new URLSearchParams(location.search); if (PERIODS[q.get('p')]) p = q.get('p'); if (/^\d{4}-\d\d-\d\d$/.test(q.get('d') ?? '')) d = q.get('d'); }
+function draw(r) {
+  const { now, was } = r, full = { weekday: 'long', day: 'numeric', month: 'numeric' }; hint('');
+  $('when').textContent = r.p === 'all' ? `Từ ${date(r.start, { day: 'numeric', month: 'numeric', year: 'numeric' })}` : r.p === 'month' ? date(r.from, { month: 'long', year: 'numeric' }) : r.p === 'day' ? (r.from === r.today ? 'Hôm nay, ' : '') + date(r.from) : `${r.to === r.today ? 'Tuần này, ' : ''}${span(r)}`;
+  $('prev').hidden = $('next').hidden = r.p === 'all'; $('prev').disabled = r.from <= r.start; $('next').disabled = r.to >= r.today; $('versus').textContent = was ? `▲▼ so với ${span(was)}${r.p === 'day' ? ' (cả ngày)' : ''}` : '';
+  const q = (f) => (was?.n ? f(was) : null);
+  $('tiles').replaceChildren(
+    tile('Lượt chơi', num(now.n), null, change(now.n, was?.n)), tile('Tổng giờ chơi', long(now.s), null, change(now.s, was?.s)), tile('Trung bình mỗi ván', now.n ? short(now.s / now.n) : '–', null, now.n ? change(now.s / now.n, q((w) => w.s / w.n)) : null),
+    tile('Người chơi', num(now.people), now.people ? `${num(now.n / now.people, 1)} ván, ${long(now.s / now.people)} mỗi người` : null, change(now.people, was?.people)),
+    tile('Chơi hết ván', pct(Math.min(now.d, now.n), now.n), null, now.n ? change(now.d / now.n, q((w) => w.d / w.n), true) : null), tile('Chơi bằng camera', pct(now.inputs.cam.n, now.n), null, now.n ? change(now.inputs.cam.n / now.n, q((w) => w.inputs.cam.n / w.n), true) : null));
+  let list = Object.entries(now.days).map(([k, v]) => ({ ...v, label: date(k), name: date(k, full) })), by = 'ngày'; if (list.length > 62) { const m = {}; for (const [k, v] of Object.entries(now.days)) { const x = (m[k.slice(0, 7)] ??= { n: 0, s: 0, label: date(k, { month: 'numeric', year: '2-digit' }), name: date(k, { month: 'long', year: 'numeric' }) }); x.n += v.n; x.s += v.s; } list = Object.values(m); by = 'tháng'; }
+  const plays = (v) => `${num(v)} lượt`; $('charts').replaceChildren(...(r.p === 'day' ? [] : [columns(`Lượt chơi theo ${by}`, 'Số ván đã bắt đầu', list.map((x) => ({ ...x, v: x.n })), plays), columns(`Giờ chơi theo ${by}`, 'Đơn vị: giờ, không tính lúc tạm dừng', list.map((x) => ({ ...x, v: x.s / 3600 })), (v) => long(v * 3600))]), columns('Khung giờ trong ngày', 'Lượt chơi theo giờ bắt đầu, giờ Việt Nam', now.hours.map((v, h) => ({ v, label: `${h}h`, name: `${h}:00 – ${h}:59` })), plays));
+  parts('inputs', INPUTS, now.inputs, now.n); parts('heads', HEADS, now.heads, now.n);
+  const m = now.marks; $('funnel').replaceChildren(...[['Lượt mở trang', num(m.visit)], ['Có chơi ít nhất một ván', `${num(m.play)} · ${pct(m.play, m.visit)}`], ['Mở trang rồi đi luôn', num(Math.max(0, m.visit - m.play))], ['Bật được camera', num(m.camOk)], ['Camera bị chặn hoặc lỗi', `${num(m.camBad)} · ${pct(m.camBad, m.camOk + m.camBad)}`]].flatMap(([a, b]) => [make('dt', { textContent: a }), make('dd', { textContent: b })]));
+  table(now, was); $('note').textContent = `Bắt đầu đếm từ ${date(r.start, { day: 'numeric', month: 'numeric', year: 'numeric' })}, giờ Việt Nam. "Người chơi" là số trình duyệt khác nhau (ước lượng, sai số khoảng 1%): cả nhà chung một máy tính là một.`;
+}
+function gate(on, msg = '') { $('login').hidden = !on; $('app').hidden = on; $('app').style.display = on ? 'none' : 'grid'; $('loginMsg').textContent = msg; if (on) $('key').focus(); }
+const WHY = { nokey: 'Máy chủ chưa có ADMIN_KEY (ít nhất 12 ký tự). Thêm biến này trên Vercel rồi deploy lại.', key: 'Sai mật khẩu.', 'slow down': 'Thử quá nhiều lần. Đợi một phút.' };
+async function api(method, url = 'api/admin', body) { try { const r = await fetch(url, { method, ...(body && { body: JSON.stringify(body) }), signal: AbortSignal.timeout(9000) }); return { status: r.status, ...(await r.json()) }; } catch { return { status: 0 }; } }
+async function load() {
+  const me = ++asked; $('data').setAttribute('aria-busy', 'true'); const r = await api('GET', `api/admin?${new URLSearchParams({ p, d })}`); if (me !== asked) return; $('data').setAttribute('aria-busy', 'false');
+  if (r.status === 401 || r.error === 'nokey') return gate(true, WHY[r.error]); if (r.error === 'period') { p = 'day'; d = ''; return load(); } if ($('app').hidden) gate(false);
+  document.querySelector(`#periods [value=${p}]`).checked = true; $('data').hidden = !(last ||= r.status === 200 ? r : null); $('err').textContent = r.status === 200 ? '' : 'Không đọc được số liệu. Kiểm tra mạng rồi tải lại trang.'; if (r.status !== 200) return;
+  last = r; draw(r); $('fresh').textContent = `Cập nhật lúc ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+}
+const go = (np, nd) => { p = np; d = nd; history.replaceState(null, '', `?${new URLSearchParams({ p, ...(d && { d }) })}`); load(); };
+$('periods').append(...Object.entries(PERIODS).map(([k, name]) => make('label', {}, make('input', { type: 'radio', name: 'p', value: k, checked: k === p, onchange: () => go(k, d) }), name)));
+$('prev').onclick = () => last && go(p, [shift(last.from, -1), last.start].sort().at(-1)); $('next').onclick = () => { if (!last) return; const n = shift(last.to, 1); go(p, n >= last.today ? '' : n); };
+$('login').onsubmit = async (e) => { e.preventDefault(); const r = await api('POST', undefined, { key: $('key').value }); if (r.status === 200) { $('key').value = ''; load(); } else { $('loginMsg').textContent = WHY[r.error] ?? 'Không kết nối được máy chủ. Thử lại sau.'; $('key').select(); } };
+$('peek').onclick = () => { const on = $('key').type === 'password'; $('key').type = on ? 'text' : 'password'; $('peek').textContent = on ? 'Ẩn' : 'Hiện'; $('peek').setAttribute('aria-pressed', on); };
+$('out').onclick = async () => { const r = await api('DELETE'); if (r.status === 200) { last = null; gate(true); } else $('err').textContent = 'Chưa đăng xuất được. Thử lại.'; };
+setInterval(() => { if (!document.hidden && last && !$('app').hidden) load(); }, 60000); load();
+</script>
+</html>

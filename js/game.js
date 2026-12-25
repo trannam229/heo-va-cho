@@ -18,16 +18,11 @@ import * as audio from './audio.js';
 import { Guide } from './guide.js';
 import { SLIDES } from './slides.js';
 import { mark, next } from './random.js';
+import { MODES } from './modes.js';
+import * as track from './track.js';
 import { PERIODS, NAME, top, rank, prune, parse } from './board.js';
 
 const { damp, lerp, smoothstep } = THREE.MathUtils;
-// every way to play; `from` is where a ski run starts
-const MODES = {
-  ski: { classic: { name: 'Đổ đèo', from: 0 }, flags: { name: 'Đua cờ', from: 900 }, walls: { name: 'Tường dáng', from: 900 } },
-  dance: { ...Object.fromEntries(Object.entries(SONGS).map(([k, v]) => [k, { name: v.name }])), nho: { name: 'Nhớ điệu' } },
-  smash: { giai: { name: 'Giải làng' }, doi: { name: '2 người' }, ben: { name: 'Bền cầu' }, bia: { name: 'Đập trống' } },
-  party: { hoi: { name: 'Đại hội' }, ...Object.fromEntries(IDS.map((k) => [k, { name: PARTY[k].name }])) },
-};
 const TITLE = { ski: 'VÈO!', dance: 'QUẨY!', smash: 'BỐP!', party: 'HỘI!' };
 let game = 'ski', mode = 'classic', players = 1, partner = 1, third = 2; // partner: the hero of the second player, or of the computer that plays along; third: of the third player
 let want = 1; // how many people there are. `players` is how many of them the chosen game takes
@@ -158,6 +153,7 @@ const say = audio.say;
 function setState(s) {
   const from = state; state = s; document.body.dataset.state = s; document.body.dataset.game = game; document.body.dataset.mode = mode; document.body.classList.toggle('meeting', game === 'party' && two() && !['menu', 'pick', 'lobby'].includes(s));
   show('menu', s === 'menu'); show('pick', s === 'pick'); show('lobby', s === 'lobby'); show('hud', ['count', 'run', 'finish', 'dance', 'rally', 'party'].includes(s)); show('lane', s === 'dance'); for (const id of ['cue1', 'cue2', 'cue3']) show(id, false); show('split', twin()); show('meet', s === 'party'); const tap = ['dance', 'rally', 'party'].includes(s) && !S.body && matchMedia('(pointer: coarse)').matches, pair = tap && two(), many = heads() === 3; show('pads', tap); show('pads2', pair); show('pads3', tap && many); document.body.classList.toggle('twopads', pair); document.body.classList.toggle('trio', many); document.body.classList.toggle('onekey', game === 'party' && ['count', 'party'].includes(s) && !!PARTY[party.id]?.tap); show('stepIn', false); show('results', s === 'results'); show('camBox', camera.on && s !== 'menu' && s !== 'pick'); show('countdown', s === 'count'); show('paused', false); show('prompt', false); show('poses', false);
+  if (playing()) track.start(mode, S.body, heads(), player); else if (s === 'finish' || s === 'results') track.end(true); else if (s !== 'count') track.end(false); // between the rounds of a tournament there is a countdown: still the same play
   if (s !== 'dance') audio.play(null); if (s === 'count') hud0();
   audio.mood.drums = s === 'run' || s === 'finish' || s === 'rally' || s === 'party' ? 1 : 0; if (s !== 'run') audio.mood.rush = 0;
   if (s === 'pick' && s !== from) (tile ?? $('pick')).focus(); // back to the game that was chosen last
@@ -177,7 +173,7 @@ let wish = null, notice = '';
 const tell = (t) => { notice = t; text('camMsg', t); text('pickMsg', t); if (t && state === 'results') text('rHint', t); }; // on the main screen, among the games, in the results, and in the lobby, which shows `notice` itself
 const lens = () => (fingers() ? [1280, 960] : heads() === 3 ? [1280, 720] : [640, 480]); // reading fingers from across a room takes a big picture, three people side by side a wide one
 async function openCamera() { // from the main screen: the browser asks once, then the games are shown
-  $('camBtn').disabled = true; tell('Đang xin quyền camera…'); const ok = await eyes(); $('camBtn').disabled = false; if (ok) setState('pick'); return ok;
+  $('camBtn').disabled = true; tell('Đang xin quyền camera…'); const ok = await eyes(); $('camBtn').disabled = false; track.once(ok ? 'camOk' : 'camBad'); if (ok) setState('pick'); return ok;
 }
 let seen = ''; // the picture size the camera is open with
 async function eyes() { // the camera as the chosen game needs it. True if it is on and nobody has asked for something else meanwhile
@@ -686,6 +682,7 @@ function lobby(dt) {
 let ema = 16, slowFor = 0, last = performance.now(), acc = 0;
 function frame(now, forced) {
   const raw = (now - last) / 1000; if (!forced && raw < 1 / 82) return; last = now; const dt = Math.min(raw, 0.05); if (paused) return back ? walkBack(now, dt) : undefined; if (state === 'pick') return; // about 80 a second at most. With 63, a 75 Hz screen would only get every second picture, look too slow and lose its quality
+  if (playing() && !(S.body && lost > 1.6)) track.time(Math.min(raw, 1)); // nobody in the picture: not playing
   clock += dt; camera.tick(now); if (camera.on && HANDS.includes(party.id) && ['count', 'party'].includes(state)) camera.hands(now, tracker.bodies); party.guess = blind('gop'); if (camera.on) tracker.expire(now / 1000, 1.2);
   if (guide.step(dt)) guide.close(); if (state === 'lobby' || (state === 'results' && S.body) || (state === 'count' && guide.open && S.body)) lobby(dt);
   if (state === 'count' && !guide.open) { const n = Math.floor(count); count -= dt; const m = Math.floor(count); if (m !== n) { if (m > 0 && m < 4) tick(m); } text('countdown', m > 3 ? '' : m > 0 ? String(m) : TITLE[game]); if (game === 'party' && m === 3 && n > m && S.cup.weak) toast(`${S.cup.weak} được chấp`, PARTY[party.id].aid); if (count < 0.99 && !S.gone) { S.gone = true; audio.fx('go'); say({ ski: 'Vèo!', dance: 'Quẩy!' }[game]); } if (count <= 0.5) { fresh(); if (game === 'dance') startDance(); else if (game === 'smash') startRally(); else if (game === 'party') setState('party'); else { setState('run'); S.v = 9; } } }
