@@ -106,6 +106,16 @@ function schedule() {
   }
 }
 
+// Recorded effects: one file, cut by a map of name -> [[start, length], ...] in seconds. Repeats rotate through the takes.
+let bank, cuts; const turn = {};
+export async function loadBank(url, map) { if (bank) return; try { const r = await fetch(url); if (r.ok) { cuts = map; bank = await ac.decodeAudioData(await r.arrayBuffer()); } } catch { /* the game plays on without them */ } }
+export function sample(name, { vol = 1, rate = 1, pan = 0 } = {}) {
+  if (!bank || !on || ac.state !== 'running') return null;
+  const takes = cuts[name], [from, len] = takes[(turn[name] = ((turn[name] ?? -1) + 1) % takes.length)], s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner();
+  s.buffer = bank; s.playbackRate.value = rate; g.gain.value = vol; p.pan.value = Math.max(-1, Math.min(1, pan)); s.connect(g).connect(p).connect(master); s.start(0, from, len);
+  return () => { g.gain.setTargetAtTime(0, ac.currentTime, 0.03); s.stop(ac.currentTime + 0.15); };
+}
+
 // Spoken cues, recorded with VieNeu-TTS: they help when the player stands far from the screen. One file, one line at a time.
 let lines, speaking, waiting;
 const file = fetch('audio/voice.mp3', { priority: 'low' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); // no voice: every cue is also on screen

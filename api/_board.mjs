@@ -1,6 +1,6 @@
 // What the shared leaderboard accepts and how it ranks. Pure: no network, runs in Node for tests.
 export const SIZE = 10, KEEP = 200, NAME = 16;
-const LIMIT = { classic: [1, 100000], walls: [1, 60000], flags: [-900, -55], cho: [1, 10000], trong: [1, 10000], den: [1, 10000], nho: [1, 12] }; // scores come from the player's browser: this only stops the impossible ones
+const LIMIT = { classic: [1, 100000], walls: [1, 60000], flags: [-900, -55], cho: [1, 10000], trong: [1, 10000], den: [1, 10000], nho: [1, 12], cung: [1, 100000] }; // scores come from the player's browser: this only stops the impossible ones
 export const isMode = (m) => typeof m === 'string' && Object.hasOwn(LIMIT, m);
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 

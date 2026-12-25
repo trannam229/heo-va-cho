@@ -5,7 +5,7 @@ export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, k) => a + (b - a) * k;
 const USED = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 
-class OneEuro {
+export class OneEuro {
   constructor(min = 1.6, beta = 10) { this.min = min; this.beta = beta; this.x = null; this.dx = 0; }
   next(v, dt) {
     if (this.x === null) { this.x = v; return v; }

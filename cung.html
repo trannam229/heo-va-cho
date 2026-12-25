@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>PHẬP! Bắn cung bằng tay</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Bắn cung 3D bằng chính đôi tay bạn qua camera, chạy ngay trên trình duyệt.">
+<meta name="theme-color" content="#14233f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2314233f'/><circle cx='16' cy='16' r='11' fill='%23f1e2b8'/><circle cx='16' cy='16' r='7' fill='%23d8352f'/><circle cx='16' cy='16' r='3' fill='%23ffc93a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=Bungee&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+<style>
+:root{--ink:#14233f;--red:#d8352f;--gold:#ffc93a;--straw:#f6e9c6;--soft:#c5d3ea;color-scheme:dark;
+  --pt:max(16px,env(safe-area-inset-top,0px));--pr:max(16px,env(safe-area-inset-right,0px));--pb:max(16px,env(safe-area-inset-bottom,0px));--pl:max(16px,env(safe-area-inset-left,0px))}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#d99a68;color:#fff;font:500 16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-wrap:break-word}
+[hidden]{display:none!important}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+body[data-state=run] #scene{cursor:none}
+h1,h2,.num,#count,.pop b{font-family:Bungee,"Be Vietnam Pro",sans-serif;font-weight:400;line-height:1.05}h1,h2{text-wrap:balance}p{text-wrap:pretty}
+button,a.btn{font:700 16px/1.2 "Be Vietnam Pro",system-ui,sans-serif;color:inherit;border:0;cursor:pointer;min-height:48px;padding:12px 20px;border-radius:12px;background:#ffffff24;touch-action:manipulation;text-decoration:none;display:inline-grid;place-items:center;text-align:center}
+button:hover,a.btn:hover{background:#ffffff3a}button:disabled{opacity:.6;cursor:progress}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.go{background:var(--red);font-size:19px;padding:17px 26px;box-shadow:0 5px 0 #8f1d1a}.go:hover{background:#ea4a43}
+.panel{position:fixed;background:var(--ink);border-radius:20px;border-top:8px solid var(--gold);overflow:auto;max-height:calc(100dvh - 24px)}.panel>div{padding:22px 26px 24px;display:grid;gap:14px}
+#menu{left:max(4vw,var(--pl));top:50%;translate:0 -50%;width:min(410px,calc(100vw - 32px))}
+h1{font-size:clamp(56px,8vw,88px);color:var(--gold)}
+fieldset{border:0;padding:0;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}legend{font-weight:700;margin-bottom:8px}
+fieldset label{min-height:48px;display:grid;place-items:center;border-radius:12px;background:#ffffff14;cursor:pointer;font-weight:700}fieldset label:has(:checked){background:var(--straw);color:var(--ink)}fieldset label:has(:focus-visible){outline:3px solid #fff;outline-offset:2px}fieldset input{position:absolute;opacity:0;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row>*{flex:1 1 140px}
+.small{font-size:14px;color:var(--soft)}#camMsg{color:var(--gold);font-weight:700}#camMsg:empty,#rRank:empty,#rHint:empty{display:none}
+#lobby{left:50%;bottom:var(--pb);translate:-50% 0;width:min(600px,calc(100vw - 32px));text-align:center}#lobby>div{padding:16px 22px 18px;gap:10px}
+#lobbyMsg{font-weight:800;font-size:clamp(18px,2.4vw,24px);line-height:1.3;text-wrap:balance;min-height:2.6em;display:grid;place-items:center}
+.bar{height:10px;border-radius:9px;background:#ffffff26;overflow:hidden}.bar::after{content:"";display:block;height:100%;background:var(--gold);border-radius:9px;transform-origin:0 0;scale:var(--k,0) 1}
+#camBox{position:fixed;right:var(--pr);bottom:var(--pb);width:clamp(110px,17vw,230px);border-radius:14px;overflow:hidden;border:4px solid var(--straw);background:var(--ink)}#camBox canvas{display:block;width:100%;height:auto}#camBox.lost{border-color:var(--red)}
+[data-state=lobby] #camBox{bottom:auto;top:var(--pt);width:clamp(170px,27vw,340px)}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 0 #14233f99,0 0 14px #14233f80}
+#score{position:absolute;left:var(--pl);top:var(--pt);font-size:clamp(34px,5vw,58px);transform-origin:0 50%}
+#combo{position:absolute;left:var(--pl);top:calc(var(--pt) + clamp(40px,6vw,66px));display:flex;gap:6px;align-items:center;font-weight:800;font-size:22px;color:var(--gold)}#combo i{width:11px;height:11px;border-radius:50%;background:#14233f80;box-shadow:0 0 0 2px #fff8}#combo[data-n="1"] i:nth-of-type(-n+1),#combo[data-n="2"] i:nth-of-type(-n+2),#combo[data-n="3"] i{background:var(--gold)}
+#clock{position:absolute;left:50%;top:var(--pt);translate:-50% 0;width:min(32vw,360px);text-align:center;font-size:clamp(24px,3vw,34px)}#clock.hurry{color:#ffb0a0}
+#pops{position:fixed;inset:0;pointer-events:none;overflow:hidden;text-shadow:0 3px 0 #14233fb0}
+.pop{position:absolute;translate:-50% -50%;text-align:center;display:grid;white-space:nowrap}.pop b{font-size:clamp(24px,3.6vw,40px)}.pop span{font-weight:800}.pop.gold b{color:var(--gold);font-size:clamp(32px,5vw,58px)}.pop.bad b{font-size:22px;color:#ffc2b5}
+@media(prefers-reduced-motion:no-preference){.pop{animation:pop .3s,gone .35s .85s forwards}#score.hit{animation:bump .22s}}
+@keyframes pop{from{opacity:0;scale:.5}60%{scale:1.12}}@keyframes gone{to{opacity:0;translate:-50% -110%}}@keyframes bump{40%{scale:1.14}}
+#count{position:fixed;inset:0;display:grid;place-items:center;font-size:clamp(110px,30vmin,260px);color:var(--gold);text-shadow:0 8px 0 var(--ink);pointer-events:none}
+#tip{position:fixed;left:var(--pl);bottom:var(--pb);max-width:min(330px,calc(100vw - 190px));background:#14233fe6;border-radius:12px;padding:10px 14px;font-weight:700}
+.center{left:50%;top:50%;translate:-50% -50%;width:min(400px,calc(100vw - 32px));text-align:center;z-index:4}
+#tools{position:fixed;right:var(--pr);top:var(--pt);display:flex;gap:8px;z-index:3}#tools button{padding:0;width:48px;background:#14233fcc}#tools svg{width:24px;height:24px}#mute[data-on=false] .w{display:none}[data-state=lobby] #tools{right:auto;left:var(--pl)}body:not([data-state=run]) #pauseBtn{display:none}
+#results{left:50%;top:50%;translate:-50% -50%;width:min(760px,calc(100vw - 24px))}#results>div{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:26px}.stack{display:grid;gap:12px;align-content:start;min-width:0}
+#rScore{font-size:clamp(46px,7vw,70px);color:var(--gold)}#stars{display:flex;gap:6px}#stars svg{width:38px;height:38px;fill:#ffffff2b}#stars[data-n="1"]>:nth-child(-n+1),#stars[data-n="2"]>:nth-child(-n+2),#stars[data-n="3"]>*{fill:var(--gold)}
+dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dd{font-weight:800;margin:0;text-align:right}
+#nick{font:700 16px/1.2 "Be Vietnam Pro",system-ui,sans-serif;color:#fff;background:#24395f;border:2px solid #7f97c4;border-radius:12px;min-height:46px;padding:8px 12px;width:100%}#nick::placeholder{color:var(--soft);opacity:1}
+#top{list-style:none;padding:0;border-radius:12px;background:#ffffff0f;font-variant-numeric:tabular-nums}#top li{display:grid;grid-template-columns:2.2em 1fr auto;gap:6px;padding:6px 12px}#top li.me{background:#1f6d68;border-radius:12px}#top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#top em{font-style:normal;font-weight:800;color:var(--gold)}
+@media(max-width:640px){#clock{width:auto;font-size:26px}#menu{top:auto;bottom:var(--pb);left:50%;translate:-50% 0}[data-state=lobby] #camBox{width:44vw}.panel>div{padding:16px 18px 18px;gap:11px}h1{font-size:50px}}
+@media(max-height:560px){#menu h1{font-size:42px}.panel>div{padding-block:12px;gap:9px}[data-state=lobby] #camBox{width:24vw}#lobbyMsg{min-height:0}}
+</style>
+</head>
+<body data-state="menu">
+<canvas id="scene" aria-label="Trường bắn cung 3D trên mặt nước giữa núi đá vôi"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="star" viewBox="0 0 24 24"><path d="m12 1.8 3.1 6.6 7.1.9-5.200 5 1.300 7.100L12 17.900 5.700 21.400 7 14.300l-5.200-5 7.100-.9z"/></symbol></svg>
+<main>
+<section id="menu" class="panel" aria-labelledby="title"><div>
+  <h1 id="title">PHẬP!</h1>
+  <p>Một tay cầm cung, tay kia kéo dây. Mở tay ra là tên bay.</p>
+  <fieldset><legend>Tay cầm cung</legend><label><input type="radio" name="side" value="left" checked>Tay trái</label><label><input type="radio" name="side" value="right">Tay phải</label></fieldset>
+  <button id="camBtn" class="go">Bật camera để chơi</button>
+  <p id="camMsg" role="status"></p>
+  <div class="row"><button id="mouseBtn">Chơi bằng chuột, phím hoặc chạm</button><a class="btn" href="./">Trò chơi khác</a></div>
+  <p class="small">Hình từ camera ở lại trên máy bạn. Chỉ điểm và tên được gửi lên bảng xếp hạng.</p>
+</div></section>
+<section id="lobby" class="panel" aria-label="Tập bắn" hidden><div><p id="lobbyMsg" role="status"></p><div id="ring" class="bar"></div><div class="row"><button id="back">Quay lại</button><button id="skip">Vào chơi luôn</button></div></div></section>
+<div id="hud" hidden><div id="score" class="num">0</div><div id="combo"><span id="mult">×1</span><i></i><i></i><i></i></div><div id="clock" class="num"></div></div>
+<div id="camBox" hidden><canvas id="cam" width="320" height="240" aria-label="Hình hai tay bạn từ camera"></canvas></div>
+<div id="pops"></div><div id="live" role="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div>
+<div id="count" hidden></div><p id="tip" role="status" hidden></p>
+<section id="paused" class="panel center" aria-labelledby="pauseWhy" hidden><div><h2 id="pauseWhy"></h2><p id="pauseSub"></p><button id="resume" class="go">Chơi tiếp</button><button id="quit">Về màn hình chính</button></div></section>
+<section id="results" class="panel" aria-label="Kết quả" hidden><div>
+  <div class="stack"><div id="stars" role="img"><svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg></div><div id="rScore" class="num"></div><p id="rBest"></p><dl id="rows"></dl><button id="again" class="go">Chơi lại</button><p id="rHint" class="small"></p><button id="home">Màn hình chính</button></div>
+  <div class="stack"><div><label for="nick"><strong>Tên trên bảng xếp hạng</strong></label><input id="nick" type="text" maxlength="16" autocomplete="nickname" enterkeyhint="done" spellcheck="false" aria-describedby="nickHint"><p id="nickHint" class="small">Mọi người đều thấy tên này. Hãy dùng biệt danh.</p></div><strong id="topTitle">Cao nhất mọi thời đại</strong><ol id="top" aria-labelledby="topTitle"></ol><p id="rRank" class="small" role="status"></p></div>
+</div></section>
+</main>
+<div id="tools"><button id="pauseBtn" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button id="mute" data-on="true" aria-label="Tắt âm thanh"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path class="w" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button></div>
+<script type="module" src="js/archery.js"></script>
+</body>
+</html>

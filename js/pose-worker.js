@@ -1,13 +1,15 @@
-// Pose detection off the main thread, so the 3D scene never waits for it.
-import { FilesetResolver, PoseLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/vision_bundle.mjs';
+// Pose detection (or hands, when loaded with ?hand) off the main thread, so the 3D scene never waits for it.
+import { FilesetResolver, HandLandmarker, PoseLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/vision_bundle.mjs';
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm';
-const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const HAND = new URLSearchParams(self.location.search).has('hand');
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/' + (HAND ? 'hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task' : 'pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task');
 let files, model, lm, delegate = 'GPU';
 
-const create = () => PoseLandmarker.createFromOptions(files, {
+const create = () => (HAND ? HandLandmarker : PoseLandmarker).createFromOptions(files, {
   baseOptions: { modelAssetBuffer: model.slice(), delegate },
-  runningMode: 'VIDEO', numPoses: 1,
-  minPoseDetectionConfidence: 0.55, minPosePresenceConfidence: 0.55, minTrackingConfidence: 0.5,
+  runningMode: 'VIDEO',
+  ...(HAND ? { numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 }
+    : { numPoses: 1, minPoseDetectionConfidence: 0.55, minPosePresenceConfidence: 0.55, minTrackingConfidence: 0.5 }),
 });
 
 async function init() {
@@ -30,14 +32,14 @@ init().catch((e) => postMessage({ error: String(e?.message || e) }));
 let last = 1;
 onmessage = async ({ data: { frame, t } }) => {
   if (!lm) { frame.close(); return postMessage({ people: [], t }); }
-  let people = [];
+  let people = [], world;
   try {
     last = Math.max(last + 1, t);
-    people = lm.detectForVideo(frame, last).landmarks;
+    ({ landmarks: people, worldLandmarks: world } = lm.detectForVideo(frame, last));
   } catch (e) {
     if (delegate === 'GPU') { delegate = 'CPU'; lm = null; try { lm = await create(); } catch (x) { postMessage({ error: String(x) }); } }
     else postMessage({ error: String(e?.message || e) });
   }
   frame.close();
-  postMessage({ people, t });
+  postMessage({ people, world, t });
 };

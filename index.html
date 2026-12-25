@@ -38,6 +38,7 @@ fieldset label span{font-weight:500;font-size:14px;color:var(--soft)}
 fieldset label:has(:checked){background:var(--sun);color:var(--indigo)}fieldset label:has(:checked) span{color:#4a3a10}
 fieldset label:has(:focus-visible){outline:3px solid var(--snow);outline-offset:2px}
 fieldset input{position:absolute;opacity:0;pointer-events:none}
+#cung{grid-column:1/-1;display:grid;padding:10px 14px;border-radius:14px;background:#ffffff14;color:inherit;text-decoration:none;line-height:1.35;font-weight:700}#cung:hover{background:#ffffff2e}#cung span{font-weight:500;font-size:14px;color:var(--soft)}
 .row{display:flex;flex-wrap:wrap;gap:10px}.row button{flex:1 1 140px}
 .four{grid-template-columns:repeat(4,1fr);gap:8px}.four label{padding-inline:6px;text-align:center}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{flex:1 1 auto;min-height:44px;padding:8px 12px;place-content:center;text-align:center;font-size:15px}#modeTip{min-height:3em}
 .small{font-size:14px;color:var(--soft)}#camMsg{color:var(--sun);font-weight:700}#camMsg:empty,#rHint:empty{display:none}
@@ -111,7 +112,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}d
   #results{left:50%;translate:-50% -50%}#results>div{grid-template-columns:minmax(0,1fr);gap:14px}#card{width:min(210px,56vw);margin:auto}
   [data-state=lobby] #camBox{width:38vw}
   #poses{bottom:calc(var(--pb) + 150px)}[data-state=dance] #toasts{top:27%}[data-state=dance] #camBox{top:calc(var(--pt) + 130px)}
-  fieldset label span{display:none}fieldset label{padding:8px 12px;min-height:44px;align-content:center;font-size:15px}legend{margin-bottom:5px}.chips label{flex:1 1 40%}#modeTip{min-height:4.5em}}
+  fieldset label span,#cung span{display:none}fieldset label{padding:8px 12px;min-height:44px;align-content:center;font-size:15px}legend{margin-bottom:5px}.chips label{flex:1 1 40%}#modeTip{min-height:4.5em}}
 @media(max-height:700px) and (max-width:640px){#menu h1{font-size:40px}#menu>div{gap:8px;padding-top:8px}}
 @media(max-height:520px) and (orientation:landscape){#menu,#lobby{max-height:calc(100dvh - 16px);overflow:auto}#menu>div{gap:9px;padding:10px 18px 14px}#menu h1{font-size:40px}#prompt{top:15%}}
 </style>
@@ -134,6 +135,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}d
   <fieldset><legend>Chọn trò chơi</legend>
     <label><input type="radio" name="game" value="ski" checked>Trượt tuyết<span>Fansipan xuống Sa Pa</span></label>
     <label><input type="radio" name="game" value="dance">Quẩy!<span>Nhảy ở đêm hội Sa Pa</span></label>
+    <a id="cung" href="cung.html">Phập!<span>Bắn cung bằng hai tay</span></a>
   </fieldset>
   <fieldset class="four"><legend>Chọn nhân vật</legend>
     <label><input type="radio" name="hero" value="0" checked>Heo<span>Bé Mận</span></label>
