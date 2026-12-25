@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=Bungee&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="guide/guide.css">
+<script defer src="/_vercel/insights/script.js"></script>
 <style>
 :root{--gBox:#14233f;--gSun:#ffc93a;--ink:#14233f;--red:#d8352f;--gold:#ffc93a;--straw:#f6e9c6;--soft:#c5d3ea;color-scheme:dark;
   --pt:max(16px,env(safe-area-inset-top,0px));--pr:max(16px,env(safe-area-inset-right,0px));--pb:max(16px,env(safe-area-inset-bottom,0px));--pl:max(16px,env(safe-area-inset-left,0px))}
@@ -80,7 +81,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dd{font-weight:800;m
   <button id="camBtn" class="go">Bật camera để chơi</button>
   <p id="camMsg" role="status"></p>
   <div class="row"><button id="mouseBtn">Chơi bằng chuột, phím hoặc chạm</button><button id="others">Chọn trò khác</button></div>
-  <p class="small">Hình từ camera ở lại trên máy bạn. Chỉ điểm và tên được gửi lên bảng xếp hạng.</p>
+  <p class="small">Hình từ camera ở lại trên máy bạn. Chỉ điểm và tên được gửi lên bảng xếp hạng. Lượt xem trang được đếm ẩn danh.</p>
 </div></section>
 <section id="lobby" class="panel" aria-label="Tập bắn" hidden><div><p id="lobbyMsg" role="status"></p><div id="ring" class="bar"></div><div class="row"><button id="back">Quay lại</button><button id="skip">Vào chơi luôn</button></div></div></section>
 <div id="hud" hidden><div id="score" class="num">0</div><div id="combo"><span id="mult">×1</span><i></i><i></i><i></i></div><div id="clock" class="num"></div></div>
