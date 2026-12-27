@@ -1,7 +1,7 @@
 // node test/voice.test.mjs  -> every line the game speaks has a recording, and the recordings do not overlap
 import assert from 'node:assert/strict'; import { readFileSync, readdirSync } from 'node:fs';
 import { CLIPS } from '../js/voice.js'; import { HOLES, SONGS, buildDance } from '../js/dance.js'; import { PARTY } from '../js/party/list.js'; import { CALL } from '../js/party/chim.js';
-const HEROES = ['Bé Mận', 'Cộc', 'Voi Đôn', 'Gấu Trăng'];
+const HEROES = ['Bé Mận', 'Cộc', 'Voi Đôn', 'Gấu Trăng', 'Công chúa'];
 const src = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8'), need = new Set(Object.values(HOLES));
 for (const [, args] of src.matchAll(/\bsay\(([^`]*?)\);/g)) for (const [, s] of args.matchAll(/'([^']*)'/g)) if (s && s !== 'dance') need.add(s);
 for (const [, s] of src.match(/const CUE = .*/)[0].matchAll(/\['([^']+)'/g)) need.add(s);

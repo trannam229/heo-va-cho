@@ -1,8 +1,8 @@
 // Every game has its picture, its line on the card and its slides; the words are short, the films exist and are small.
 import assert from 'node:assert/strict'; import { existsSync, statSync, readFileSync, readdirSync } from 'node:fs'; import path from 'node:path';
 import { SLIDES } from '../js/slides.js'; import { IDS } from '../js/party/list.js'; import { SONGS } from '../js/dance.js';
-const dir = path.join(import.meta.dirname, '..', 'guide'), size = (f) => { const p = path.join(dir, f); assert.ok(existsSync(p), `${f} is missing`); return statSync(p).size / 1024; }, used = new Set(['heo.webp', 'cho-coc.webp', 'voi.webp', 'gau.webp', 'guide.css']);
-const html = readFileSync(path.join(dir, '..', 'index.html'), 'utf8'); for (const f of ['heo', 'cho-coc', 'voi', 'gau']) { size(f + '.webp'); assert.ok(html.includes(`guide/${f}.webp`)); }
+const dir = path.join(import.meta.dirname, '..', 'guide'), size = (f) => { const p = path.join(dir, f); assert.ok(existsSync(p), `${f} is missing`); return statSync(p).size / 1024; }, used = new Set(['heo.webp', 'cho-coc.webp', 'voi.webp', 'gau.webp', 'unicorn.webp', 'guide.css']);
+const html = readFileSync(path.join(dir, '..', 'index.html'), 'utf8'); for (const f of ['heo', 'cho-coc', 'voi', 'gau', 'unicorn']) { size(f + '.webp'); assert.ok(html.includes(`guide/${f}.webp`)); }
 assert.deepEqual(Object.keys(SLIDES).sort(), ['classic', 'flags', 'walls', ...Object.keys(SONGS), 'nho', 'giai', 'doi', 'ben', 'bia', 'cung', 'hoi', ...IDS].sort());
 for (const [id, g] of Object.entries(SLIDES)) {
   assert.ok(g.note.length <= 26, `${id}: "${g.note}"`); assert.ok(g.slides.length >= 2 && g.slides.length <= 4, `${id} has ${g.slides.length} slides`); if (g.still) { size(g.still + '.webp'); used.add(g.still + '.webp'); }

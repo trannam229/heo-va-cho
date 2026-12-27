@@ -3,7 +3,7 @@ import { THREE, Scene, Crowd, paint, merge, mesh, group, box, pole, ball, ring, 
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RULE } from './im.js';
 const V3 = THREE.Vector3, { sin, cos, abs, PI, min, max, exp } = Math, HX = 1.95, HZ = 1, MOUTH = 1.12, SLOTS = 72, KINDS = 4, HIDE = '#565070', DARK = '#3b374e', FACE = '#7a7394', PALE = '#cbbcc6';
-const FIT = { man: [0.36, -0.11, -0.36], coc: [0.25, -0.02, -0.4], voi: [0.34, 0.02, -0.24], gau: [0.28, -0.03, -0.34] }; // where the snow and the carrot sit on each hero's head: [top, nose y, nose z]
+const FIT = { man: [0.36, -0.11, -0.36], coc: [0.25, -0.02, -0.4], voi: [0.34, 0.02, -0.24], gau: [0.28, -0.03, -0.34], hong: [0.3, -0.05, -0.38] }; // where the snow and the carrot sit on each hero's head: [top, nose y, nose z]
 const A = new V3(), B = new V3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new V3(), blend = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), clamp(k, 0, 1));
 
 /* ---------- soft shapes: ellipsoids [x, y, z, rx, ry, rz] melted into one skin, found by walking inwards from outside ---------- */

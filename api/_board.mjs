@@ -7,7 +7,7 @@ export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 // id: one run, sent again when the player corrects the name. pid: one browser. Neither is ever sent back out.
 export function clean(b) {
-  if (!b || typeof b !== 'object' || !isMode(b.m) || !UUID.test(b.id) || !UUID.test(b.pid) || !Number.isFinite(b.v) || typeof b.n !== 'string' || ![0, 1, 2, 3].includes(b.h)) return null;
+  if (!b || typeof b !== 'object' || !isMode(b.m) || !UUID.test(b.id) || !UUID.test(b.pid) || !Number.isFinite(b.v) || typeof b.n !== 'string' || ![0, 1, 2, 3, 4].includes(b.h)) return null;
   const v = b.m === 'flags' ? Math.round(b.v * 10) / 10 : Math.round(b.v), [lo, hi] = LIMIT[b.m]; if (v < lo || v > hi) return null;
   return { m: b.m, v, h: b.h, id: b.id, pid: b.pid, n: [...b.n.normalize('NFC').replace(/[\p{C}\p{Z}]+/gu, ' ').trim()].slice(0, NAME).join('').trim() };
 }

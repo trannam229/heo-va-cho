@@ -19,7 +19,7 @@ r = await (await post({ m: 'flags', v: -77.84, id: id(5) })).json(); await post(
 for (let i = 0; i < 230; i++) await post({ m: 'den', v: 100 + i, id: id(1000 + i), pid: id(5000 + i) }); r = await (await get('den')).json(); assert.equal(r.all.length, 10); assert.equal(r.all[0].v, 329); assert.equal(Z.get('veo-dev:den:all').size, 200, 'old runs are trimmed');
 const codes = []; for (let i = 0; i < 22; i++) codes.push((await post({ id: id(7) }, { 'x-real-ip': '9.9.9.9' })).status); assert.equal(codes.filter((c) => c === 429).length, 2, 'twenty a minute');
 const log = console.error; console.error = () => {}; down = true; assert.equal((await post({})).status, 503); assert.equal((await get('cho')).status, 503); console.error = log;
-assert.equal(clean(run({ n: '  A\u0000\u202E\n b  '.padEnd(60, 'ê') })).n, 'A b ' + 'ê'.repeat(12)); assert.equal(clean(run({ n: '\u200b' })).n, '');
+assert.equal(clean(run({ n: '  A\u0000\u202E\n b  '.padEnd(60, 'ê') })).n, 'A b ' + 'ê'.repeat(12)); assert.equal(clean(run({ n: '\u200b' })).n, ''); assert.equal(clean(run({ h: 4 })).h, 4, 'the fifth hero may enter'); assert.equal(clean(run({ h: 5 })), null);
 const k = (s) => keys('v', 'cho', +new Date(s)); assert.deepEqual(k('2026-12-24T16:59:00Z').day, 'v:cho:d:2026-12-24'); assert.equal(k('2026-12-24T17:00:00Z').day, 'v:cho:d:2026-12-25', 'midnight in Vietnam'); assert.equal(k('2026-12-27T16:59:00Z').week, 'v:cho:w:2026-12-21'); assert.equal(k('2026-12-27T17:00:00Z').week, 'v:cho:w:2026-12-28'); assert.equal(k('2027-01-01T05:00:00Z').week, 'v:cho:w:2026-12-28');
 assert.deepEqual(table([{ v: 5, t: 2, n: 'b', pid: 1 }, { v: 5, t: 1, n: 'a', pid: 2 }]).map((e) => e.n), ['a', 'b'], 'first to a score keeps the place');
 

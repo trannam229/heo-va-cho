@@ -117,7 +117,7 @@ const env = (() => { const g = new THREE.PMREMGenerator(renderer), s = new THREE
 bellMesh.material.envMap = env;
 heroes = []; // built when first picked: the other three cost nothing
 function choose(i) { if (i === partner) partner = choice; if (i === third) third = choice; choice = i; ready(i); } // no two look the same: they swap
-function ready(i) { if (heroes[i]) return; const h = (heroes[i] = new Hero(['man', 'coc', 'voi', 'gau'][i], env)); h.lite = !quality; scene.add(h.root, h.shadow); }
+function ready(i) { if (heroes[i]) return; const h = (heroes[i] = new Hero(['man', 'coc', 'voi', 'gau', 'hong'][i], env)); h.lite = !quality; scene.add(h.root, h.shadow); }
 const stage = new Stage(scene), court = new Court(scene), tracker = new PoseTracker();
 const cast = () => [choice, partner, third];
 // say() keeps quiet when there is no recording of a text, so a party toast is spoken exactly when it has one
@@ -399,7 +399,7 @@ function summary() {
   return { title: 'VÈO!', sub: 'Fansipan 3.147 m → Sa Pa 1.500 m', value: s, big: fmt(s), stars: of(s, 5001, 9001), rows: [['Chuông', fmt(S.bells)], ['Tuyệt chiêu', fmt(S.tricks)], ['Lần ngã', fmt(S.hits)], top], stats: [[fmt(s), 'điểm'], [fmt(S.bells), 'chuông'], [fmt(S.tricks), 'tuyệt chiêu']] };
 }
 /* ---------- high scores ---------- */
-const HERO = ['Bé Mận', 'Cộc', 'Voi Đôn', 'Gấu Trăng'], store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { if (!debug) try { localStorage.setItem(k, v); } catch { /* storage blocked: the board lasts until the page closes */ } } };
+const HERO = ['Bé Mận', 'Cộc', 'Voi Đôn', 'Gấu Trăng', 'Công chúa'], store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { if (!debug) try { localStorage.setItem(k, v); } catch { /* storage blocked: the board lasts until the page closes */ } } };
 let scores = null, mine = null, sent = null; // mine: this run in the local list. sent: the same run as sent to the shared board
 const shared = {}, uuid = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
 let player = store.get('veo-player'); if (!/^[0-9a-f-]{36}$/.test(player ?? '')) store.set('veo-player', (player = uuid())); // random, says nothing about who you are; lets the board keep one line per player
