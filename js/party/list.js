@@ -16,6 +16,8 @@ export const PARTY = {
   gop: { name: vi`Góp ngón`, kind: 'coop' },
   oan: { name: vi`Oẳn tù tì`, kind: 'vs', aid: vi`búa và nắp nồi to hơn`, edge: 0.35 },
   xanh: { name: vi`Đèn xanh, đèn đỏ`, kind: 'vs', max: 3, tap: true, aid: vi`chạy khỏe hơn` },
+  cheo: { name: vi`Chèo thuyền`, kind: 'coop' },
+  boi: { name: vi`Bơi lội`, kind: 'vs', max: 3, aid: vi`bơi nhanh hơn`, edge: 0.35 },
 };
 export const IDS = Object.keys(PARTY);
 // Alone, the computer gets sharper with every win (level() in game.js) and leaves fewer points to take. `edge` pays for that, or the better player would stand lower on the leaderboard. Tuned with test/scores.test.mjs. r: what result() returned; level: the computer's skill, 0.4 at first
@@ -29,12 +31,12 @@ const LOAD = {
   gia: () => [import('./gia.js'), import('./gia-view.js')], im: () => [import('./im.js'), import('./im-view.js')], chim: () => [import('./chim.js'), import('./chim-view.js')], mo: () => [import('./mo.js'), import('./mo-view.js')],
   canh: () => [import('./canh.js'), import('./canh-view.js')], trung: () => [import('./trung.js'), import('./trung-view.js')], keo: () => [import('./keo.js'), import('./keo-view.js')],
   lan: () => [import('./lan.js'), import('./lan-view.js')], nhuom: () => [import('./nhuom.js'), import('./nhuom-view.js')], ca: () => [import('./ca.js'), import('./ca-view.js')], gop: () => [import('./gop.js'), import('./gop-view.js')], oan: () => [import('./oan.js'), import('./oan-view.js')],
-  xanh: () => [import('./xanh.js'), import('./xanh-view.js')],
+  xanh: () => [import('./xanh.js'), import('./xanh-view.js')], cheo: () => [import('./cheo.js'), import('./cheo-view.js')], boi: () => [import('./boi.js'), import('./boi-view.js')],
 };
 export const load = async (id) => { const [logic, view] = await Promise.all(LOAD[id]()); return { id, ...logic, ...view }; };
 
 // A tournament: five different games, none of the one before (was), never three tiring ones in a row, both kinds present, and a versus game at the end: it counts double, and a co-op one would give both the same.
-const TIRING = new Set(['gia', 'im', 'mo', 'canh', 'keo', 'nhuom', 'ca', 'xanh']);
+const TIRING = new Set(['gia', 'im', 'mo', 'canh', 'keo', 'nhuom', 'ca', 'xanh', 'cheo', 'boi']);
 export function lineup(rand = Math.random, n = 5, was = []) {
   for (let tries = 0; ; tries++) {
     const l = IDS.filter((id) => !was.includes(id)).map((id) => [rand(), id]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]), coop = l.filter((id) => PARTY[id].kind === 'coop').length;

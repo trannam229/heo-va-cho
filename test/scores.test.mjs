@@ -32,7 +32,7 @@ for (const id of Object.keys(PARTY).filter((k) => PARTY[k].kind === 'vs')) {
   if (V) console.log(id, 'the same play earns', easy, first, sharp, best, 'against a computer of 0.2 0.4 0.7 0.95'); assert.ok(easy < first * 1.05 && sharp > first * 0.95 && best > first * 0.92, `${id}: ${easy} ${first} ${sharp} ${best}`);
 }
 { // a tournament: nothing from the one before, a versus game at the end, never three tiring ones in a row
-  const { lineup } = await import('../js/party/list.js'), tiring = new Set(['gia', 'im', 'mo', 'canh', 'keo', 'nhuom', 'ca', 'xanh']); let was = [], odd = 0;
+  const { lineup } = await import('../js/party/list.js'), tiring = new Set(['gia', 'im', 'mo', 'canh', 'keo', 'nhuom', 'ca', 'xanh', 'cheo', 'boi']); let was = [], odd = 0;
   for (let k = 0; k < 2000; k++) { const l = lineup(undefined, undefined, was); assert.equal(new Set(l).size, 5); odd += l.some((id) => was.includes(id)) || PARTY[l[4]].kind !== 'vs' || l.some((_, i) => i > 1 && [0, 1, 2].every((j) => tiring.has(l[i - j]))); was = l; } assert.ok(odd < 10, `${odd} odd tournaments of 2000`);
 }
 console.log('scores tests passed');

@@ -10,6 +10,7 @@ export const MOVE = {
   flapSpeed: 1.0, flapRange: 0.3, flapEach: 0.2, // slowest wing beat, the smallest elbow travel that still counts, and how much of it each of the two must have shown when both beat together
   climbBand: 0.45, climbFloor: 0.28, // how far one hand must be above the other
   haul: 0.42, haulTime: 0.7, both: 0.2, // hands dragged this far sideways within this time, and neither of them less than `both`
+  over: 0.12, round: 0.5, roundSpeed: 1.3, // an arm swung over the shoulder: the hand has been this high (above the shoulders), then sinks this far, this fast
   arm: 1.9, // how much further a hand rises and sinks than its elbow
   alone: 1.5, // one hand that waves alone counts at most this much as running, in SW/s: a slow trot, so that somebody with a child or a phone on the other arm still gets on, but slower than with both
   lost: 1, // seconds without a trace of a hand, its elbow or the edge it left by, until nothing is said about it any more
@@ -40,7 +41,7 @@ export class Moves {
     const hand = () => ({ x: 0, y: -1.4, seen: false, on: -9, at: -9, up: 0 });
     this.hand = { L: hand(), R: hand() }; this.elbow = { L: -0.77, R: -0.77 }; this.ev = []; this.t = null; this.pace = 0;
     this.hy = null; this.hold = null; this.hx = 0; this.up = false; this.hug = false; this.energy = 0; this.speed = 0; this.swing = { L: null, R: null }; this.drift = 0; this.ref = null; this.sway = 0; this.sign = null; this.fingers = null; this.looks = [];
-    this.chopping = { armed: null, was: null, peak: 0, line: MOVE.chopArm, last: -9 }; this.raising = { low: false, L: null, R: null, one: 0 }; this.climb = { side: 0, band: MOVE.climbBand, last: -9, top: 0, trail: [] }; this.load = null; this.still = 0; this.pts = null; this.devs = []; this.legs = null; this.legsAt = -9; this.stray = 0; this.feet = null; this.feetRef = null; this.feetDevs = []; this.rest = []; this.known = []; this.flaps = [];
+    this.chopping = { armed: null, was: null, peak: 0, line: MOVE.chopArm, last: -9 }; this.raising = { low: false, L: null, R: null, one: 0 }; this.climb = { side: 0, band: MOVE.climbBand, last: -9, top: 0, trail: [] }; this.over = { L: { armed: null, was: null, peak: 0, line: MOVE.over, last: -9 }, R: { armed: null, was: null, peak: 0, line: MOVE.over, last: -9 } }; this.load = null; this.still = 0; this.pts = null; this.devs = []; this.legs = null; this.legsAt = -9; this.stray = 0; this.feet = null; this.feetRef = null; this.feetDevs = []; this.rest = []; this.known = []; this.flaps = [];
     Object.values(this.beats).forEach((b) => b.reset());
   }
   take() { const e = this.ev; this.ev = []; return e; }
@@ -51,7 +52,7 @@ export class Moves {
   tally(n, t) { this.looks = [...this.looks.filter((q) => t - q.t < 0.9), { n, t }].slice(-3); if (this.looks.filter((q) => q.n === n).length > 1) this.fingers = { n, t }; else if (this.fingers && this.looks.some((q) => q.n === this.fingers.n)) this.fingers.t = t; }
   // p: smoothed landmarks {x, y (down), v}; w: shoulder width
   feed(p, w, t) {
-    const sx = (p[11].x + p[12].x) / 2, sy = (p[11].y + p[12].y) / 2, dt = this.t === null ? 0 : t - this.t, gap = this.t === null || dt > 0.6; if (gap) { this.climb.trail = []; this.load = null; this.chopping.was = null; this.raising.low = false; }
+    const sx = (p[11].x + p[12].x) / 2, sy = (p[11].y + p[12].y) / 2, dt = this.t === null ? 0 : t - this.t, gap = this.t === null || dt > 0.6; if (gap) { this.climb.trail = []; this.load = null; this.chopping.was = this.over.L.was = this.over.R.was = null; this.raising.low = false; }
     this.t = t; this.pace = dt; const at = (i) => ({ x: (p[i].x - sx) / w, y: (sy - p[i].y) / w }), under = (sy - 1) / w - 0.1, was = this.was; this.was = { L: { ...this.hand.L }, R: { ...this.hand.R } };
     for (const [k, s, e, h] of [['L', 11, 13, 15], ['R', 12, 14, 16]]) {
       const H = this.hand[k], E = at(e), y = E.y - at(s).y, arm = p[e].v > 0.35, edge = p[h].y > 1 ? 1 : p[h].y < 0 ? -1 : 0; H.arm = arm || p[e].y > 1; if (arm) this.elbow[k] = y; else if (H.arm) this.elbow[k] = Math.min(this.elbow[k], under);
@@ -62,7 +63,7 @@ export class Moves {
     const known = (this.known = ['L', 'R'].filter((k) => t - this.hand[k].at < MOVE.lost)), mean = (c) => known.reduce((a, k) => a + this.hand[k][c], 0) / known.length;
     this.hy = known.length ? mean('y') : null; if (this.hy !== null) this.hold = this.hold === null || gap ? this.hy : mix(this.hold, this.hy, 1 - Math.exp(-dt / 0.09));
     this.hx = known.length ? mean('x') : 0;
-    if (dt > 0 && !gap) { this.kick(p, w, t, dt); this.motion(p, w, t, dt, was); this.chop(t, dt); this.raise(t); this.wings(t); this.pull(t, dt); this.drag(t, dt); } else this.pts = this.feet = null;
+    if (dt > 0 && !gap) { this.kick(p, w, t, dt); this.motion(p, w, t, dt, was); this.chop(t, dt); this.circle(t, dt); this.raise(t); this.wings(t); this.pull(t, dt); this.drag(t, dt); } else this.pts = this.feet = null;
   }
 
   // How fast the knees and feet go, like `energy` for the arms. null when the camera does not see them, as with a laptop on a table.
@@ -92,6 +93,14 @@ export class Moves {
     const down = c.line - MOVE.chopFall; if (v > down || Math.max(this.hand.L.y, this.hand.R.y) > c.line) { if (t - c.armed > 0.8) { c.armed = null; c.peak = 0; } return; }
     const speed = (was - v) / dt, at = t - dt * clamp((down - v) / Math.max(1e-6, was - v), 0, 1), swift = (c.line - down) / Math.max(0.02, at - c.armed), ok = Math.max(speed, swift) > MOVE.chopSpeed && at - c.last > 0.2;
     if (ok) { c.last = at; c.line = clamp(mix(c.line, c.peak * 0.55, 0.35), 0.12, 0.34); this.ev.push({ k: 'chop', t: at, power: clamp((Math.max(speed, swift) - MOVE.chopSpeed) / 7, 0, 1) }); } c.armed = null; c.peak = 0; // tired arms lift less: the line comes down to meet them
+  }
+  // one arm swung over the shoulder and down, as in front crawl or with a paddle. Each arm for itself: `hand` says which one has just pulled
+  circle(t, dt) {
+    for (const k of ['L', 'R']) {
+      const c = this.over[k], v = this.hand[k].y, was = c.was; c.was = v; if (was === null) continue;
+      if (v > c.line) { c.armed = t; c.peak = Math.max(c.peak, v); continue; } const down = c.line - MOVE.round; if (c.armed === null || v > down) { if (c.armed !== null && t - c.armed > 0.9) c.armed = null; continue; }
+      const at = t - dt * clamp((down - v) / Math.max(1e-6, was - v), 0, 1), speed = Math.max((was - v) / dt, MOVE.round / Math.max(0.02, at - c.armed)); if (speed > MOVE.roundSpeed && at - c.last > 0.2) { c.last = at; c.line = clamp(mix(c.line, c.peak * 0.4, 0.35), -0.05, 0.3); this.ev.push({ k: 'circle', hand: k, t: at, power: clamp((speed - MOVE.roundSpeed) / 7, 0, 1) }); } c.armed = null; c.peak = 0; // tired arms go less high: the line comes down to meet them
+    }
   }
   raise(t) {
     const r = this.raising, { L, R } = this.hand, hi = MOVE.high, lo = MOVE.low; if (L.y < lo && R.y < lo) { r.low = true; r.L = r.R = null; r.one = 0; this.up = false; }

@@ -101,4 +101,12 @@ export const SLIDES = {
     { cam: 'Cú quay lưng thì chạy tại chỗ', key: 'Cú quay lưng thì bấm liên tục', tap: 'Cú quay lưng thì chạm nút liên tục', figs: swap([40, 165], [30, -20], { run: true }), caps: '↑' },
     { cam: 'Cú nhìn: đứng im kẻo bị thổi bay', key: 'Cú nhìn thì thả phím ra ngay', tap: 'Cú nhìn thì nhấc tay ra ngay', figs: [CALM] },
     { cam: 'Ai về đích trước là thắng' }) },
+  cheo: { note: 'Hai người một con thuyền', slides: of('cheo',
+    { cam: 'Quay tay qua vai bên nào, chèo bên đó', key: 'Bấm trái, phải để chèo bên đó', figs: swap([165, 185], [30, -20]), caps: '←→' },
+    { cam: 'Chèo bên phải, mũi thuyền quẹo trái', figs: [{ l: [30, -20], r: [165, 185] }, { l: [30, -20], r: [40, 10] }], caps: '→' },
+    { cam: 'Chèo cùng nhịp để lao qua cổng tre', key: 'Bấm đều nhịp để lao qua cổng tre', caps: '←→', two: { key: 'Bấm cùng lúc để lao qua cổng tre' } }) },
+  boi: { note: 'Sải tay, lặn sâu, bắt cá', slides: of('boi',
+    { cam: 'Quay lần lượt hai tay để bơi sải', key: 'Bấm trái, phải thay phiên để bơi', figs: swap([165, 185], [30, -20]), caps: '←→' },
+    { cam: 'Giơ yên hai tay để lặn qua khúc gỗ', key: 'Giữ phím để lặn qua khúc gỗ', figs: [HANDS_UP], caps: '↓' },
+    { cam: 'Lặn bắt cá, gặp lờ tre thì nổi lên', key: 'Lặn bắt cá, gặp lờ tre thì thả phím', figs: [HANDS_UP, CALM], caps: '↓' }) },
 };

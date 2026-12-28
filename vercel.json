@@ -8,7 +8,7 @@
     {"source": "/cung.html", "destination": "/cung-vi.html"},
     {"source": "/ban-cung", "has": [{"type": "query", "key": "lang", "value": {"eq": "en"}}], "destination": "/cung-en.html"},
     {"source": "/ban-cung", "destination": "/cung-vi.html"},
-    {"source": "/:game(do-deo|dua-co|tuong-dang|cho-phien|trong-hoi|dem-den-long|nho-dieu|cau-long|cau-long-2-nguoi|ben-cau|dap-trong|dai-hoi|gia-banh-day|im-re|chim-bay|leo-cot-mo|vo-canh-doi|khieng-trung|keo-co|mua-lan|nhuom-ruong|cau-ca-khung|gop-ngon|oan-tu-ti|den-xanh-den-do)", "has": [{"type": "query", "key": "lang", "value": {"eq": "en"}}], "destination": "/en.html"},
-    {"source": "/:game(do-deo|dua-co|tuong-dang|cho-phien|trong-hoi|dem-den-long|nho-dieu|cau-long|cau-long-2-nguoi|ben-cau|dap-trong|dai-hoi|gia-banh-day|im-re|chim-bay|leo-cot-mo|vo-canh-doi|khieng-trung|keo-co|mua-lan|nhuom-ruong|cau-ca-khung|gop-ngon|oan-tu-ti|den-xanh-den-do)", "destination": "/vi.html"}
+    {"source": "/:game(do-deo|dua-co|tuong-dang|cho-phien|trong-hoi|dem-den-long|nho-dieu|cau-long|cau-long-2-nguoi|ben-cau|dap-trong|dai-hoi|gia-banh-day|im-re|chim-bay|leo-cot-mo|vo-canh-doi|khieng-trung|keo-co|mua-lan|nhuom-ruong|cau-ca-khung|gop-ngon|oan-tu-ti|den-xanh-den-do|cheo-thuyen|boi-loi)", "has": [{"type": "query", "key": "lang", "value": {"eq": "en"}}], "destination": "/en.html"},
+    {"source": "/:game(do-deo|dua-co|tuong-dang|cho-phien|trong-hoi|dem-den-long|nho-dieu|cau-long|cau-long-2-nguoi|ben-cau|dap-trong|dai-hoi|gia-banh-day|im-re|chim-bay|leo-cot-mo|vo-canh-doi|khieng-trung|keo-co|mua-lan|nhuom-ruong|cau-ca-khung|gop-ngon|oan-tu-ti|den-xanh-den-do|cheo-thuyen|boi-loi)", "destination": "/vi.html"}
   ]
 }

@@ -241,7 +241,7 @@ export class Hero {
   animate(dt, t, o) {
     this.c = damp(this.c, o.crouch, 12, dt); this.lean = damp(this.lean, o.lean, 8, dt);
     const c = this.c, joy = o.joy ?? 0, w = Math.min(1, o.speed / 20), l = this.lean, stance = 0.32 * w, bend = clamp(stance + c * 0.8 + (o.air ? 0.25 : 0), 0, 1), chatter = Math.sin(t * 31) * 0.006 * w * (o.air ? 0 : 1);
-    this.root.rotation.set(o.pitch, o.yaw, 0, 'YXZ'); this.rig.rotation.z = -l * 0.48; // whole body tips into the turn, chest stays upright
+    this.root.rotation.set(o.pitch, o.yaw, o.roll ?? 0, 'YXZ'); this.rig.rotation.z = -l * 0.48; // whole body tips into the turn, chest stays upright
     let hy = lerp(0.98, 0.52, bend) + chatter + Math.sin(t * 2) * 0.006 * (1 - w), hz = 0.06 + bend * 0.2; let hx = l * 0.05;
     const D = o.dance, hop = [0, 0]; if (D) { hx += D.sway * 0.09; hy += D.bob * 0.05 - 0.05; hop[D.foot] = D.lift * 0.13; } // hips, bounce and stepping feet follow the beat
     this.torso.position.set(hx, hy, hz); this.torso.rotation.set((D ? -0.02 : -0.08) - stance * 0.75 - c * (D ? 0.35 : 0.62), D ? D.sway * 0.16 : 0, l * 0.34 - (D ? D.sway * 0.07 : 0));

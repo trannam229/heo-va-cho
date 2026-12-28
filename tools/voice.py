@@ -26,6 +26,7 @@ LINES |= {t: t.replace("…", "!") for t in ["Giã bánh dày", "Im re!", "Chim 
     "Giành được ruộng!", "Mây tuyết kéo qua!", "Sạch tuyết rồi!", "Đập tay!", "Cọ khổng lồ!", "Hết giờ, hòa nhau!", "Khách cuối cùng!", "Giơ bằng nhau nhé!",
     "Đèn xanh, đèn đỏ", "Đèn xanh!", "Đèn đỏ!", "Bị thổi bay!", "Bé Mận về đích!", "Cộc về đích!", "Voi Đôn về đích!", "Gấu Trăng về đích!", "Công chúa về đích!",
     "Găng tay góp giùm!", "Coi chừng sóc trộm!", "Sóc trộm mất một!", "Cả mười ngón tay!", "Đủ mười ngón rồi!", "Ối, nhiều quá!", "Khách đói quá, về mất!", "Dọn hàng thôi!"]} | {"Oẳn": "Oẳn!", "Tù": "Tù!", "Tì": "Tì!", "Ra!": "Ra!"}
+LINES |= {t: t for t in ["Chèo thuyền", "Bơi lội", "Cổng vàng!", "Trượt cổng!", "Va đá!", "Lật thuyền rồi!", "Nước chảy xiết!", "Cập bến rồi!", "Hết hơi rồi!", "Trọn đàn cá!", "Va khúc gỗ!", "Mắc lờ cá!"]}  # the river and the lake
 LINES["Còn 10 giây!"] = "Còn mười giây!"
 LINES |= {"Một": "Một!", "Hai": "Hai!", "Ba": "Ba!"} | {f"{(i + 1) * 10} động tác liền!": f"{w} động tác liền!" for i, w in enumerate(TENS)}
 

@@ -4,7 +4,7 @@
 // EN=1: films the English game, into guide/en (only the films in WORDS of js/slides.js need it).
 // Needs ffmpeg, cwebp and a Chromium (CHROME=path). SITE=folder: film another copy of the site.
 // still: true  makes only the picture. crop: [x, y, size]  cuts a square of 128 x 128 out of it.
-// A clip: { secs, speed = 1, poster = secs / 2, seed = 1, page = '', async setup() {…}, each(second) {…} }. setup and each run in the page at /?debug with test/show.js loaded; the dice are seeded, so a clip always comes out the same.
+// A clip: { secs, speed = 1, poster = secs / 2, seed = 1, page = '', crf = 29 (higher: a smaller, coarser film, for moving water), async setup() {…}, each(second) {…} }. setup and each run in the page at /?debug with test/show.js loaded; the dice are seeded, so a clip always comes out the same.
 import { spawn, execFileSync } from 'node:child_process'; import { mkdirSync, rmSync, writeFileSync, mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import path from 'node:path';
 const ROOT = path.join(import.meta.dirname, '..'), SITE = process.env.SITE ?? ROOT, FPS = 20, W = 640, H = 400, [file, ...only] = process.argv.slice(2);
 const all = (await import(path.join(import.meta.dirname, 'clips', file + '.js'))).default, names = Object.keys(all).filter((n) => !only.length || only.includes(n)); if (!names.length) throw new Error('no such clip');
@@ -31,7 +31,7 @@ let bad = 0; for (const name of names) {
     await run(`{ const c = Object.assign(document.createElement('canvas'), { width: ${W}, height: ${H} }), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; window.film = (i) => { film.each?.(i / ${FPS}); const g = window.veo, dt = ${c.speed / FPS}; g ? g.go(dt, dt / 2) : phap.go(dt / 2, 2); x.drawImage((g ?? phap).renderer.domElement, 0, 0, ${W}, ${H}); return c.toDataURL('image/jpeg', 0.93).slice(23); }; film.each = ${each}; }`);
     for (let i = 0; i < count; i += 10) (await run(`(() => { const l = []; for (let i = ${i}; i < ${Math.min(count, i + 10)}; i++) l.push(film(i)); return l; })()`)).forEach((b, k) => writeFileSync(path.join(dir, String(i + k).padStart(4, '0') + '.jpg'), Buffer.from(b, 'base64')));
     const out = path.join(ROOT, process.env.EN ? 'guide/en' : 'guide', name), ff = (...a) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a]), src = ['-framerate', String(FPS), '-i', path.join(dir, '%04d.jpg')]; mkdirSync(path.dirname(out), { recursive: true });
-    if (!c.still) ff(...src, '-c:v', 'libx264', '-preset', 'veryslow', '-tune', 'animation', '-crf', '29', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', out + '.mp4');
+    if (!c.still) ff(...src, '-c:v', 'libx264', '-preset', 'veryslow', '-tune', 'animation', '-crf', String(c.crf ?? 29), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', out + '.mp4');
     execFileSync('cwebp', ['-quiet', '-q', '74', ...(c.crop ? ['-crop', c.crop[0], c.crop[1], c.crop[2], c.crop[2], '-resize', '128', '128'].map(String) : []), path.join(dir, String(Math.min(count - 1, Math.round((c.poster ?? c.secs / 2) * FPS))).padStart(4, '0') + '.jpg'), '-o', out + '.webp']);
     if (process.env.SHEET) ff(...src, '-vf', `select='not(mod(n\\,${Math.max(1, Math.floor(count / 6))}))',scale=480:-1,tile=3x2`, '-frames:v', '1', path.join(process.env.SHEET, name + '.jpg'));
     console.log(`${name}: ${count} frames, ${Math.round(execFileSync('stat', ['-f', '%z', out + (c.still ? '.webp' : '.mp4')]) / 1024)} KB${errors.length ? '  page errors: ' + errors.slice(0, 2).join(' | ').slice(0, 400) : ''}`);

@@ -23,6 +23,10 @@ export const one = (s, k = 'R') => { const y = mix(-1, 0.9, smooth(s / 0.18)); r
 export const wings = (l, r) => { const f = (k, q) => { const s = k === 'L' ? -1 : 1, a = s * mix(0.2, 1.5, q), ex = s * 0.175 + Math.sin(a) * U, ey = 0.5 - Math.cos(a) * U; return { a, b: 0, hand: [mix(ex, s * 0.1, 0.8), ey - 0.12] }; }; return { arms: { L: f('L', l), R: f('R', r) } }; };
 export const flapping = (s, every = 0.7, amp = 1) => { const q = (s % every) / every, v = amp * (q < 0.55 ? smooth(q / 0.55) : 1 - smooth((q - 0.55) / 0.35)); return wings(v, v); };
 export const climbing = (s, rate = 3, amp = 0.55) => { const v = Math.sin(s * Math.PI * rate) * amp; return hands(-0.2, -0.2 + v, 0.2, -0.2 - v); };
+// arms swung over the shoulder: y goes round between `top` and `low`. phase 0..1: 0 = hand at the top. crawl: both arms, half a turn apart; oar: one side only, the other hand rests
+const wheel = (k, q, top = 0.85, low = -0.95) => [(k === 'L' ? -1 : 1) * (0.55 + 0.25 * Math.abs(Math.sin(q * 6.2832))), (top + low) / 2 + ((top - low) / 2) * Math.cos(q * 6.2832)];
+export const crawl = (s, every = 0.8, o = {}) => hands(...wheel('L', s / every, o.top, o.low), ...wheel('R', s / every + 0.5, o.top, o.low));
+export const oar = (q, k = 'R', o = {}) => { const [x, y] = wheel(k, q, o.top, o.low); return k === 'R' ? hands(-0.5, -1, x, y) : hands(x, y, 0.5, -1); };
 export const hug = () => hands(-0.25, -0.45, 0.25, -0.5);
 export const carry = (y) => hands(-0.35, y, 0.35, y);
 export const haul = (s, dir = 1, { fast = 0.28, back = 0.3, reach = 1.05 } = {}) => { const k = s < fast ? smooth(s / fast) : 1 - smooth((s - fast - 0.08) / back), x = dir * reach * k, y = mix(-0.4, -0.75, k); return hands(x - 0.2, y, x + 0.2, y, { lean: dir * 0.1 * k }); };

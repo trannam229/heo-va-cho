@@ -27,7 +27,7 @@ const Q = '?debug&lang=vi', BOT = `(0, eval)(await (await fetch('/test/bot.js'))
 // what must hold on every page whatever was played: nothing on it reads "undefined", "NaN" or "null", and no number of the round has gone bad
 const SANE = `const bad = []; { const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n; (n = walk.nextNode());) if (!/SCRIPT|STYLE/.test(n.parentNode.nodeName) && /undefined|NaN|\\[object|Infinity|\\bnull\\b/.test(n.data)) bad.push('text: ' + n.data.slice(0, 80)); const seen = new Set(), look = (o, at, deep) => { if (typeof o === 'number' && Number.isNaN(o)) bad.push('NaN: ' + at); if (!o || typeof o !== 'object' || seen.has(o) || deep > 4 || o.isObject3D || o.isMaterial || o.isBufferGeometry || o instanceof Node || ArrayBuffer.isView(o)) return; seen.add(o); for (const k of Object.keys(o)) look(o[k], at + '.' + k, deep + 1); }; look(veo.S, 'S', 0); look(veo.D, 'D', 0); look(veo.G, 'G', 0); look(veo.party.G, 'party', 0); }`;
 const play = (code) => `const said = await (async () => { ${code} })(); ${SANE} if (veo.state !== 'results') bad.push('ended in ' + veo.state); return { bad: bad.slice(0, 8), said };`;
-const PARTY = ['gia', 'im', 'chim', 'mo', 'canh', 'trung', 'keo', 'lan', 'nhuom', 'ca', 'gop', 'oan', 'xanh'];
+const PARTY = ['gia', 'im', 'chim', 'mo', 'canh', 'trung', 'keo', 'lan', 'nhuom', 'ca', 'gop', 'oan', 'xanh', 'cheo', 'boi'];
 export const CHECKS = [
   ['host', Q, `${SHOW} return { bad: await hostCheck() };`],
   ...['classic', 'flags', 'walls'].flatMap((m) => [1, 0.35].map((k) => [`ski ${m} camera skill ${k}`, Q, BOT + play(`return JSON.parse(bot('ski', '${m}', ${k}));`)])),
