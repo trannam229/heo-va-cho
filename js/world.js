@@ -220,12 +220,12 @@ function range(U) {
 }
 
 /* ---------- world ---------- */
-const CHUNK = 48, SLOTS = 9, ROWS = 24, COLS = 72, WIDE = 95;
+const CHUNK = 48, SLOTS = 12, ROWS = 24, COLS = 72, WIDE = 95;
 const colU = Array.from({ length: COLS + 1 }, (_, j) => { const t = (j / COLS) * 2 - 1; return Math.sign(t) * WIDE * Math.abs(t) ** 1.55; });
 
 export class World {
   constructor(scene) {
-    this.scene = scene; this.look = {}; this.seed = 7;
+    this.scene = scene; this.look = {}; this.seed = 7; this.slots = 9;
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), new THREE.ShaderMaterial({
       ...SKY, side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { zen: { value: C('#fff') }, hor: { value: C('#fff') }, fog: { value: C('#fff') }, sunC: { value: C('#fff') }, sunD: { value: new THREE.Vector3() }, stars: { value: 0 }, sea: { value: 1 }, time: { value: 0 }, amb: { value: C('#fff') }, gnd: { value: C('#fff') }, sunI: { value: 1 }, haze: { value: 0.0002 } },
@@ -257,8 +257,12 @@ export class World {
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); return im;
     }) };
 
-    this.summit(); this.finish();
+    this.summit(); this.finish(); this.show();
   }
+
+  // How many chunks are out at once: 9 for one player, 12 where the first may be far ahead of the last
+  span(n) { if (n === this.slots) return; this.slots = n; this.chunks.forEach((m) => (m.index = null)); this.show(); }
+  show() { this.chunks.forEach((m, k) => (m.visible = k < this.slots)); for (const { per, meshes } of Object.values(this.props)) for (const m of meshes) m.count = per * this.slots; }
 
   summit() {
     const g = new THREE.Group();
@@ -338,10 +342,11 @@ export class World {
   }
 
   // budget: at most one chunk per frame while running, so building never causes a stall
-  update(d, cam, t, all = false) {
-    const first = Math.floor((d - 40) / CHUNK);
-    for (let i = first; i < first + SLOTS; i++) {
-      const slot = ((i % SLOTS) + SLOTS) % SLOTS;
+  // from: where the last player is, if there are several; the light and the sky are those at d
+  update(d, cam, t, all = false, from = d) {
+    const first = Math.floor((from - 40) / CHUNK), n = this.slots;
+    for (let i = first; i < first + n; i++) {
+      const slot = ((i % n) + n) % n;
       if (this.chunks[slot].index !== i) { this.fill(slot, i); if (!all) break; }
     }
     const p = clamp(d / LENGTH, 0, 1); let k = 0; while (k < LOOK.length - 2 && LOOK[k + 1].p < p) k++;

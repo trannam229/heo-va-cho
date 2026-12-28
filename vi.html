@@ -38,7 +38,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:#8fb4e8;color:var(--snow);font:500 16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 #scene{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
-h1,h2,.num,#countdown,#promptText,.toast b{font-family:Bungee,"Be Vietnam Pro",sans-serif;font-weight:400;line-height:1.05}
+h1,h2,.num,#countdown,.promptText,.toast b{font-family:Bungee,"Be Vietnam Pro",sans-serif;font-weight:400;line-height:1.05}
 button{font-family:inherit;font-weight:700;font-size:16px;line-height:1.2;color:inherit;border:0;cursor:pointer;min-height:48px;padding:12px 22px;border-radius:14px;background:#ffffff24;touch-action:manipulation}
 button:hover{background:#ffffff3a}button:disabled{opacity:.6;cursor:progress}
 :focus-visible{outline:3px solid var(--snow);outline-offset:3px}.panel[tabindex]{outline:none}
@@ -84,13 +84,13 @@ fieldset input{position:absolute;opacity:0;pointer-events:none}
 [data-state=lobby] #tools{right:auto;left:var(--pl)}body:not([data-state=run],[data-state=dance],[data-state=rally],[data-state=party]) #pauseBtn{display:none}
 #pow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#pow span{background:var(--indigo);border-radius:10px;padding:4px 10px;font-weight:800;font-size:15px;text-shadow:none}
 
-#prompt{position:absolute;left:50%;top:21%;translate:-50% 0;display:grid;justify-items:center;gap:6px}
-#prompt .disc{width:clamp(96px,14vmin,136px);aspect-ratio:1;border-radius:50%;padding:9px;background:conic-gradient(var(--sun) calc(var(--k)*1turn),#ffffff55 0)}
-#prompt svg{width:100%;height:100%;border-radius:50%;background:var(--indigo);display:block}#prompt.now .disc{background:var(--pink)}#prompt.now svg{background:var(--pink)}
-#promptText{font-size:clamp(28px,5vmin,46px);white-space:nowrap}
-#poses{position:absolute;left:50%;bottom:calc(var(--pb) + 8px);translate:-50% 0;display:flex;gap:10px;list-style:none;padding:0}
-#poses li{width:clamp(64px,10vw,92px);text-align:center;font-weight:800;font-size:14px;line-height:1.2}#poses svg{display:block;width:100%;aspect-ratio:1;background:var(--indigo);border-radius:16px;margin-bottom:4px}
-#poses[data-done~=up] .up,#poses[data-done~=wide] .wide,#poses[data-done~=one] .one,#poses[data-done~=tuck] .tuck{opacity:.35}
+.prompt{position:absolute;left:50%;top:21%;translate:-50% 0;display:grid;justify-items:center;gap:6px}
+.prompt .disc{width:clamp(96px,14vmin,136px);aspect-ratio:1;border-radius:50%;padding:9px;background:conic-gradient(var(--sun) calc(var(--k)*1turn),#ffffff55 0)}
+.prompt svg{width:100%;height:100%;border-radius:50%;background:var(--indigo);display:block}.prompt.now .disc{background:var(--pink)}.prompt.now svg{background:var(--pink)}
+.promptText{font-size:clamp(28px,5vmin,46px);white-space:nowrap}
+.poses{position:absolute;left:50%;bottom:calc(var(--pb) + 8px);translate:-50% 0;display:flex;gap:10px;list-style:none;padding:0}
+.poses li{width:clamp(64px,10vw,92px);text-align:center;font-weight:800;font-size:14px;line-height:1.2}.poses svg{display:block;width:100%;aspect-ratio:1;background:var(--indigo);border-radius:16px;margin-bottom:4px}
+.poses[data-done~=up] .up,.poses[data-done~=wide] .wide,.poses[data-done~=one] .one,.poses[data-done~=tuck] .tuck{opacity:.35}
 .stick{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
 
 .al{stroke:#ff8fa8}.ar{stroke:var(--sun)}
@@ -117,11 +117,11 @@ fieldset input{position:absolute;opacity:0;pointer-events:none}
 [data-game=party] :is(#stats,#route){display:none}
 .cue#cue2,.cue#cue3{left:auto;right:var(--pr)}.trio #cue2{right:50%;translate:50% 0}.trio .cue{font-size:clamp(16px,2.6vmin,26px)}.meeting #camBox{right:50%;translate:50% 0;width:clamp(100px,13vw,180px)}@media(min-aspect-ratio:1/1){.meeting:is(.trio,.onekey) #camBox{bottom:auto;top:calc(var(--pt) + 64px);right:var(--pr);translate:none}}[data-state=party] #toasts{top:21%}@media(min-aspect-ratio:1/1) and (max-aspect-ratio:3/2){.onekey #toasts{top:33%}}
 [data-state=party] #pads{bottom:calc(var(--pb) + 6px);left:auto;right:var(--pr);translate:none}[data-state=party] #pads [data-k=d]{order:2}[data-state=party] #pads [data-k=r]{order:3}[data-state=party] #pads [data-k=u]{order:1}
-#pads2,#pads3{position:absolute;pointer-events:auto}body.twopads :is(#pads,#pads2){display:grid;grid-template-columns:64px 64px;gap:8px;bottom:calc(var(--pb) + 6px);left:var(--pl);right:auto;translate:none}body.twopads #pads2{left:auto;right:var(--pr)}body.twopads #pads2[hidden]{display:none}
-body.twopads[data-state] :is(#pads,#pads2) button{width:64px;height:64px;padding:0;font-size:28px;background:#1c1f4acc;box-shadow:inset 0 0 0 3px var(--sun)}body.twopads[data-state] #pads2 button{box-shadow:inset 0 0 0 3px #ff5a8a}body.twopads[data-state] :is(#pads,#pads2) [data-k=u]{order:1}body.twopads[data-state] :is(#pads,#pads2) [data-k=d]{order:2}body.twopads[data-state] :is(#pads,#pads2) [data-k=l]{order:3}body.twopads[data-state] :is(#pads,#pads2) [data-k=r]{order:4}
+#pads2,#pads3{position:absolute;pointer-events:auto}body.twopads :is(#pads,#pads2,#pads3){display:grid;grid-template-columns:64px 64px;gap:8px;bottom:calc(var(--pb) + 6px);left:var(--pl);right:auto;translate:none}body.twopads #pads2,body.twopads #pads3{left:auto;right:var(--pr)}body.twopads :is(#pads2,#pads3)[hidden]{display:none}
+body.twopads[data-state] :is(#pads,#pads2,#pads3) button{width:64px;height:64px;padding:0;font-size:28px;background:#1c1f4acc;box-shadow:inset 0 0 0 3px var(--sun)}body.twopads[data-state] #pads2 button{box-shadow:inset 0 0 0 3px #ff5a8a}body.twopads[data-state] #pads3 button{box-shadow:inset 0 0 0 3px #57c7ff}body.twopads[data-state] :is(#pads,#pads2,#pads3) [data-k=u]{order:1}body.twopads[data-state] :is(#pads,#pads2,#pads3) [data-k=d]{order:2}body.twopads[data-state] :is(#pads,#pads2,#pads3) [data-k=l]{order:3}body.twopads[data-state] :is(#pads,#pads2,#pads3) [data-k=r]{order:4}
 body.twopads .cue{bottom:calc(var(--pb) + 156px)!important}[id^=pads],[id^=pads] button{touch-action:none;-webkit-user-select:none;user-select:none}
 fieldset label:has(:disabled){opacity:.35;cursor:default}
-#toasts{position:fixed;left:0;right:0;top:33%;display:grid;justify-items:center;gap:6px;pointer-events:none;text-shadow:0 3px 0 #1c1f4a99}[data-mode=walls] #toasts{top:10.5%}@media(max-aspect-ratio:1/1){[data-mode=walls] #toasts{top:16.5%}}@media(max-height:520px) and (orientation:landscape){[data-mode=walls] #toasts{top:32%;left:var(--pl);justify-items:start}[data-mode=walls] #prompt{top:26%;left:auto;right:var(--pr);translate:none}}
+#toasts{position:fixed;left:0;right:0;top:33%;display:grid;justify-items:center;gap:6px;pointer-events:none;text-shadow:0 3px 0 #1c1f4a99}[data-mode=walls] #toasts{top:10.5%}@media(max-aspect-ratio:1/1){[data-mode=walls] #toasts{top:16.5%}}@media(max-height:520px) and (orientation:landscape){[data-mode=walls] #toasts{top:32%;left:var(--pl);justify-items:start}[data-mode=walls] .prompt{top:26%;left:auto;right:var(--pr);translate:none}}
 .toast{text-align:center;display:grid}.toast b{font-size:clamp(28px,5.6vmin,54px)}.toast span{font-weight:800;font-size:20px}.toast.gold b{color:var(--sun)}.toast.bad b{color:#ff8fa8}
 @media(prefers-reduced-motion:no-preference){.toast{animation:pop .35s,gone .35s 1.15s forwards}}
 @keyframes pop{from{opacity:0;scale:.6}60%{scale:1.08}}@keyframes gone{to{opacity:0;translate:0 -24px}}
@@ -147,11 +147,11 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}d
 @media(max-width:640px),(max-aspect-ratio:1/1){
   #menu{top:auto;bottom:var(--pb);left:50%;translate:-50% 0}#menu>div{padding:14px 18px 18px;gap:11px}#menu h1{font-size:44px}
   .tiles{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.tile b{font-size:17px;padding-inline:10px}.tile span{font-size:14px;padding-inline:10px}#players label,.faces label{min-width:52px;width:52px;min-height:52px;height:52px}#crew{gap:12px 22px}#any{flex:1 0 100%;margin:4px 0 0}
-  #route{left:auto;right:var(--pr);top:calc(var(--pt) + 60px);translate:none;width:42vw;text-align:right}#prompt{top:25%}
+  #route{left:auto;right:var(--pr);top:calc(var(--pt) + 60px);translate:none;width:42vw;text-align:right}.prompt{top:25%}
   #boardWrap{max-height:36dvh}#nickHint{line-height:1.35}#boardWrap th,#boardWrap td{padding:7px 6px;font-size:15px}#boardWrap td.n span{display:block;line-height:1.2}#board>div{padding:12px 16px 18px;gap:6px}
   #results{left:50%;translate:-50% -50%}#results>div{grid-template-columns:minmax(0,1fr);gap:14px}#card{width:min(210px,56vw);margin:auto}
   [data-state=lobby] #camBox{width:38vw}
-  #poses{bottom:calc(var(--pb) + 150px)}[data-state=dance] #toasts{top:27%}[data-state=dance] #camBox{top:calc(var(--pt) + 130px)}
+  .poses{bottom:calc(var(--pb) + 150px)}[data-state=dance] #toasts{top:27%}[data-state=dance] #camBox{top:calc(var(--pt) + 130px)}
   #meet{top:calc(var(--pt) + 58px)}[data-state=party] #toasts{top:30%}.onekey #toasts{top:44%}
   fieldset label{padding:8px 12px;min-height:44px;align-content:center;font-size:15px}legend{margin-bottom:5px}}
 @media(max-aspect-ratio:1/1){[data-state=rally] #toasts{top:21%}#split{left:0;right:0;top:50%;bottom:auto;width:auto;height:6px;margin:-3px 0 0}#split:not([hidden])~.cue{left:50%;bottom:calc(50% + 14px)}#split:not([hidden])~#cue2{left:50%;bottom:var(--pb)}#split:not([hidden])~#camBox{right:var(--pr);translate:0 50%;bottom:50%;width:26vw}
@@ -160,7 +160,25 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}d
 body.onekey :is(#pads,#pads2,#pads3):not([hidden]){display:block;bottom:calc(var(--pb) + 6px)}body.onekey[data-state] :is(#pads,#pads2,#pads3) button{width:clamp(88px,26vw,132px);height:clamp(88px,26vw,132px);border-radius:50%;font-size:44px;background:#1c1f4acc;box-shadow:inset 0 0 0 5px var(--sun)}body.onekey[data-state] :is(#pads,#pads2,#pads3) button:not([data-k=u]){display:none}@media(max-height:500px){.trio .cue{font-size:15px;padding:4px 14px 4px 4px}.trio .cue .disc{width:38px;padding:3px}}body.onekey.twopads .cue{bottom:calc(var(--pb) + 16px + clamp(88px,26vw,132px))!important}@media(min-aspect-ratio:1/1){.trio.onekey.twopads #cue2{right:calc(50% + clamp(88px,26vw,132px)/2 + 12px);translate:none;bottom:calc(var(--pb) + 40px)!important}}
 body.onekey:not(.twopads) #pads{left:50%;right:auto;translate:-50% 0}body.onekey[data-state] #pads2 button{box-shadow:inset 0 0 0 5px #ff5a8a}body.onekey[data-state] #pads3 button{box-shadow:inset 0 0 0 5px #57c7ff}body.trio #pads2{left:50%;right:auto;translate:-50% 0}body.trio #pads3{right:var(--pr)}
 @media(max-width:360px){#meet{gap:5px}#meet p{padding-inline:6px}}
-@media(max-height:520px) and (orientation:landscape){#menu,#lobby{max-height:calc(100dvh - 16px);overflow:auto}#menu h1{font-size:34px}#prompt{top:15%}.tiles{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}}
+@media(max-height:520px) and (orientation:landscape){#menu,#lobby{max-height:calc(100dvh - 16px);overflow:auto}#menu h1{font-size:34px}.prompt{top:15%}.tiles{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}}
+/* a race: one view for each racer, side by side or, on a tall screen, one above the other */
+.racing :is(#stats,#route){display:none}#race{position:absolute;inset:0}#race .seats{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),1fr)}#race.tall .seats{grid-template:repeat(var(--n),1fr)/1fr}
+.seat{position:relative;container-type:size;overflow:hidden;box-shadow:inset 0 0 0 3px var(--indigo),inset 0 -9px 0 var(--who)}
+.seat .top{position:absolute;left:14px;top:calc(var(--pt) + 48px);display:flex;gap:10px;align-items:start;line-height:1.25}#race.tall .seat:not(:first-child) .top{top:14px}
+.rank{flex:none;display:grid;place-items:center;width:clamp(48px,17cqi,76px);aspect-ratio:1;border-radius:18px;background:var(--who);color:var(--indigo);text-shadow:none;font-size:clamp(32px,12cqi,54px)}
+.seat .name{font-size:clamp(17px,5cqi,24px)}.stat{display:flex;gap:10px;font-weight:800;font-size:16px}.stat .mult{color:var(--sun)}.near{font-weight:700;font-size:15px;white-space:pre-line}.seat .pow{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.seat .pow span{background:var(--indigo);border-radius:9px;padding:2px 8px;font-weight:800;font-size:14px;text-shadow:none}
+.seat .prompt{top:27%!important;left:50%!important;right:auto!important;translate:-50% 0!important}.seat .prompt .disc{width:clamp(64px,20cqmin,110px);padding:7px}.seat .word{font-size:clamp(20px,7cqi,34px);white-space:nowrap}
+.seat .toasts{position:absolute;inset:auto 0 24%;display:grid;justify-items:center}.seat .toast b{font-size:clamp(20px,7cqi,38px)}.seat .toast span{font-size:16px}
+.seat .poses{bottom:16px!important;gap:6px}.seat .poses li{width:clamp(48px,17cqi,76px);font-size:13px}
+.seat .end{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(36px,14cqi,80px);color:var(--sun);text-shadow:0 5px 0 var(--indigo)}
+#race.tall .seat .prompt{top:20%!important}#race.tall .seat .toasts{bottom:12%}
+.dots{position:absolute;left:var(--pl);right:calc(var(--pr) + 124px);top:calc(var(--pt) + 14px);height:12px;border-radius:9px;background:#1c1f4ab3;box-shadow:0 0 0 2px #ffffff80}.dots img{position:absolute;top:-13px;left:calc(var(--p,0)*100%);width:38px;height:38px;margin-left:-19px;border-radius:50%;border:4px solid var(--who);background:var(--who)}
+.racing #camBox{width:clamp(96px,11vw,170px);right:10px;bottom:16px}
+/* two or three dancers on one stage */
+.duet :is(#stats,#route){display:none}#meet i{font:800 16px/1.2 "Be Vietnam Pro",sans-serif;min-height:1.2em}#meet i:empty{display:none}.duet #meet i:empty{display:block}.duet #meet p{min-width:5.2em}
+.over{position:absolute;left:0;top:0;display:grid;justify-items:center;gap:6px;width:max-content}.over .name{background:var(--who);color:var(--indigo);text-shadow:none;border-radius:99px;padding:2px 12px;font-size:16px}.over .toast b{font-size:clamp(20px,3.6vmin,34px)}.over .toast span{font-size:15px}
+.card i{position:absolute;bottom:4px;left:calc((.6 + var(--j))*var(--b) + var(--i)*20px - 8px);width:16px;height:16px;border-radius:50%;background:var(--who);box-shadow:0 0 0 2px var(--indigo)}
+body.duet.twopads :is(#pads,#pads2,#pads3){bottom:calc(var(--pb) + 150px)}body.duet.trio.twopads[data-state] :is(#pads,#pads2,#pads3) button{width:min(64px,14vw);height:min(64px,14vw);min-height:0}body.duet.trio.twopads :is(#pads,#pads2,#pads3){gap:6px;grid-template-columns:auto auto}
 </style>
 </head>
 <body data-state="menu">
@@ -214,11 +232,12 @@ body.onekey:not(.twopads) #pads{left:50%;right:auto;translate:-50% 0}body.onekey
 <div id="hud" hidden>
   <div id="stats"><div id="score" class="num">0</div><p><span id="bellBox"><svg viewBox="0 0 24 24" fill="#ffc52e" aria-hidden="true"><path d="M12 2a2 2 0 0 0-2 2c-3 1-4 4-4 7 0 4-1 5-3 7h18c-2-2-3-3-3-7 0-3-1-6-4-7a2 2 0 0 0-2-2M9.500 19.500a2.500 2.500 0 0 0 5 0z"/></svg> <span id="bells">0</span></span><span id="mult">×1</span><span id="speed"></span></p><div id="pow"></div></div>
   <div id="route"><span id="zone"></span><div id="bar"></div><span id="alt"></span></div>
-  <div id="meet" hidden><p id="meetA"><span id="meetAs"></span><b id="meetAn" class="num"></b></p><div><b id="meetMid" class="num"></b><div id="meetBar"></div><span id="meetNote"></span></div><p id="meetB"><span id="meetBs"></span><b id="meetBn" class="num"></b></p><p id="meetC"><span id="meetCs"></span><b id="meetCn" class="num"></b></p></div>
-  <div id="prompt" hidden><div class="disc"><svg id="promptIcon" aria-hidden="true"></svg></div><div id="promptText"></div></div>
+  <div id="meet" hidden><p id="meetA"><span id="meetAs"></span><b id="meetAn" class="num"></b><i id="meetAm"></i></p><div><b id="meetMid" class="num"></b><div id="meetBar"></div><span id="meetNote"></span></div><p id="meetB"><span id="meetBs"></span><b id="meetBn" class="num"></b><i id="meetBm"></i></p><p id="meetC"><span id="meetCs"></span><b id="meetCn" class="num"></b><i id="meetCm"></i></p></div>
+  <div id="prompt" class="prompt" hidden><div class="disc"><svg id="promptIcon" aria-hidden="true"></svg></div><div id="promptText" class="promptText"></div></div>
+  <div id="race" hidden aria-hidden="true"></div>
   <div id="lane" hidden aria-hidden="true"><i id="hitRing"></i><div id="track"></div></div>
   <div id="pads" hidden><button data-k="l" aria-label="Trái">←</button><button data-k="d" aria-label="Xuống">↓</button><button data-k="u" aria-label="Lên">↑</button><button data-k="r" aria-label="Phải">→</button></div>
-  <ul id="poses" hidden>
+  <ul id="poses" class="poses" hidden>
     <li class="up"><svg><use href="#p-up"/></svg>Hai tay lên</li><li class="wide"><svg><use href="#p-wide"/></svg>Dang tay</li><li class="one"><svg><use href="#p-one"/></svg>Một tay</li><li class="tuck"><svg><use href="#p-duck"/></svg>Cúi</li>
   </ul>
 </div>

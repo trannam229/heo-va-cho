@@ -20,7 +20,7 @@ export const SLIDES = {
     { cam: 'Bay lên thì giơ tay lấy điểm', key: 'Đang bay thì bấm để lấy điểm', tap: 'Đang bay thì vuốt để lấy điểm', figs: [both(168, 176), both(90, 90)], caps: '↑←→↓' }) },
   flags: { note: 'Lách qua từng cổng cờ', slides: of('flags',
     { cam: 'Bước sang bên để qua từng cổng', key: 'Bấm trái, phải để qua từng cổng', tap: 'Kéo ngang để qua từng cổng', figs: sway(1), caps: '←→' },
-    { cam: 'Lỡ một cổng bị phạt 2 giây' },
+    { two: { cam: 'Lỡ một cổng là bị chậm lại', key: 'Lỡ một cổng là bị chậm lại' }, cam: 'Lỡ một cổng bị phạt 2 giây' },
     { cam: 'Cúi thấp để về đích nhanh hơn', key: 'Giữ phím cúi để về đích nhanh', tap: 'Vuốt xuống, giữ để trượt nhanh', figs: [both(12, 6, { c: 1 })], caps: '↓' }) },
   walls: { note: 'Tạo dáng để chui qua lỗ', slides: of('walls',
     { cam: 'Bước sang bên, chọn một cái lỗ', key: 'Bấm trái, phải để chọn một lỗ', tap: 'Kéo ngang để chọn một cái lỗ', figs: sway(1), caps: '←→' },
