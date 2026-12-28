@@ -139,6 +139,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:10px 0 14px}d
 #nick,#boardMode{font:700 16px/1.2 "Be Vietnam Pro",system-ui,sans-serif;color:var(--snow);background-color:#3a4080;border:2px solid #8f99dd;border-radius:12px;min-height:46px;padding:8px 12px;width:100%}
 #board{margin:auto;padding:0;border:0;border-radius:22px;background:var(--indigo);color:var(--snow);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}#board::before{content:"";display:block;height:20px;background:var(--zig),var(--pink)}
 #board::backdrop{background:#0b0d2acc;overflow:hidden;overscroll-behavior:contain}#board>div{padding:16px 22px 22px;display:grid;gap:8px}#board h2{font-size:clamp(26px,6vw,36px);color:var(--sun)}#board .go{width:100%}#periods{margin-top:6px}.three{grid-template-columns:1fr 1fr 1.35fr}
+#door{margin:auto;padding:0;border:0;border-radius:22px;background:var(--indigo);color:var(--snow);width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}#door::backdrop{background:#0b0d2acc}#door form{display:grid;gap:12px;padding:0 22px 22px}#doorPic{display:block;width:calc(100% + 44px);max-width:none;height:auto;aspect-ratio:16/9;object-fit:cover;margin-inline:-22px}#door h2{font-size:clamp(26px,6vw,36px);color:var(--sun)}#doorCount{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:1fr}#doorCount label{min-height:60px;place-content:center;padding:0;font:400 26px/1 Bungee,sans-serif}#doorMsg{font-weight:700;color:var(--sun);text-wrap:pretty}#doorMsg:empty{display:none}@media(max-height:560px){#doorPic{display:none}#door form{padding-top:18px}}
 #boardWrap{overflow:auto;max-height:min(420px,46dvh);height:420px;border-radius:12px;background:#ffffff0d}#boardWrap table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
 #boardWrap th,#boardWrap td{padding:8px 10px;text-align:left;white-space:nowrap}#boardWrap thead th{position:sticky;top:0;background:#2b3070;font-size:14px;color:var(--soft)}#boardWrap .r{text-align:right}#boardWrap td.n{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700}#boardWrap td.n span{font-weight:500;color:var(--soft);font-size:14px}#boardWrap td.v{font-weight:800;color:var(--sun)}#boardWrap tr.me td,#boardWrap tr.me th{background:#127d6d}#boardWrap tr.me :is(span,.v){color:#fff}
 #nick::placeholder{color:#b9c4ff;opacity:1;font-weight:500}
@@ -266,6 +267,14 @@ body.duet.twopads :is(#pads,#pads2,#pads3){bottom:calc(var(--pb) + 150px)}body.d
   <p id="boardNote" class="small"></p>
   <form method="dialog"><button class="go">Close</button></form>
 </div></dialog>
+<dialog id="door" aria-labelledby="doorName"><form method="dialog">
+  <img id="doorPic" width="640" height="400" alt="">
+  <h2 id="doorName"></h2>
+  <fieldset id="doorCount"><legend>How many players?</legend><label><input type="radio" name="door" value="1">1</label><label><input type="radio" name="door" value="2">2</label><label><input type="radio" name="door" value="3">3</label></fieldset>
+  <p id="doorMsg" role="status"></p>
+  <button id="doorCam" class="go" type="button" autofocus>Turn on the camera to play</button>
+  <div class="row"><button id="doorKeys" type="button">Use the keys</button><button>Other games</button></div>
+</form></dialog>
 <div id="tools"><button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button id="mute" data-on="true" aria-label="Turn sound off"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path class="w" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button></div>
 <script type="module" src="js/en.js"></script>
 <script type="module" src="js/game.js" onerror="document.getElementById('camMsg').textContent='The game did not load. Check your connection and reload the page.'"></script>

@@ -20,13 +20,13 @@ import * as audio from './audio.js';
 import { Guide } from './guide.js';
 import { SLIDES } from './slides.js';
 import { mark, next } from './random.js';
-import { MODES } from './modes.js';
+import { MODES, SLUG } from './modes.js';
 import * as track from './track.js';
 import { PERIODS, NAME, top, rank, prune, parse } from './board.js';
 
 const { damp, lerp, smoothstep } = THREE.MathUtils;
 const TITLE = { ski: vi`VÈO!`, dance: vi`QUẨY!`, smash: vi`BỐP!`, party: vi`HỘI!` };
-let game = 'ski', mode = 'classic', players = 1, partner = 1, third = 2; // partner: the hero of the second player, or of the computer that plays along; third: of the third player
+const TITLE_PAGE = document.title; let game = 'ski', mode = 'classic', players = 1, partner = 1, third = 2; // partner: the hero of the second player, or of the computer that plays along; third: of the third player
 let want = 1; // how many people there are. `players` is how many of them the chosen game takes
 const heads = () => (mode === 'doi' ? 2 : game === 'party' || crowd() ? players : 1), crowd = () => game === 'ski' || game === 'dance', two = () => heads() > 1; // how many people stand in front of the camera
 const $ = (id) => document.getElementById(id);
@@ -142,7 +142,7 @@ function reset() {
   for (const [i, m] of bellMeshes.entries()) { m.count = 0; own(m, i); own(aims[i], i); bubbles[i].visible = aims[i].visible = false; }
 }
 function fresher(who, start, R) { // R: the same chance for everybody makes the same course
-  const s = { who, d: start, start, v: 0, items: game !== 'ski' ? [] : mode === 'flags' ? buildFlags(start, LENGTH, R) : mode === 'walls' ? buildWalls(start, LENGTH, R) : buildCourse(LENGTH, R), pow: { magnet: 0, shield: 0, turbo: 0 }, gates: 0, pen: 0, boost: 0, passed: 0, wall: null, show: null, from: 0, bells: 0, score: 0, streak: 0, mult: 1, tricks: 0, hits: 0, time: 0, balls: [], slide: 0, slideNext: 0, prompt: null, spoken: new Set(), photos: [], mode, zone: '', stepD: start, top: 0, p: newPlayer(), body: false, done: 0, shake: 0, view: lens0() };
+  const s = { who, d: start, start, v: 0, items: game !== 'ski' ? [] : mode === 'flags' ? buildFlags(start, LENGTH, R) : mode === 'walls' ? buildWalls(start, LENGTH, R) : buildCourse(LENGTH, R), pow: { magnet: 0, shield: 0, turbo: 0 }, gates: 0, pen: 0, boost: 0, passed: 0, wall: null, show: null, from: 0, bells: 0, score: 0, streak: 0, mult: 1, tricks: 0, hits: 0, time: 0, balls: [], slide: 0, slideNext: 0, prompt: null, spoken: new Set(), photos: [], mode, zone: '', stepD: start, top: 0, p: newPlayer(), body: false, done: 0, shake: 0, boom: 0, view: lens0() };
   s.p.u = game === 'dance' ? berth(who, -1.8) : berth(who); return s; // dancers face the camera, so left and right change places
 }
 const berth = (who, wide = 2.6) => (who - (players - 1) / 2) * (crowd() ? wide : 0); // side by side
@@ -166,8 +166,10 @@ function drawCam() {
 }
 const say = audio.say;
 
+// The address bar always holds the link to the chosen game, so it can be copied, sent and reloaded; null: the main address
+function address(k) { const u = new URL(k ? SLUG[k] : '.', location.href), old = new URLSearchParams(location.search); old.delete('nguoi'); if (k && chairs(k)[0] < chairs(k)[1]) old.set('nguoi', want); u.search = old; if (u.href !== location.href) history.replaceState(null, '', u); document.title = k ? `${nameOf(k)} · ${TITLE_PAGE}` : TITLE_PAGE; }
 function setState(s) {
-  const from = state; state = s; document.body.dataset.state = s; document.body.dataset.game = game; document.body.dataset.mode = mode; document.body.classList.toggle('meeting', game === 'party' && two() && !['menu', 'pick', 'lobby'].includes(s));
+  if (s === 'menu' || s === 'pick') address(null); const from = state; state = s; document.body.dataset.state = s; document.body.dataset.game = game; document.body.dataset.mode = mode; document.body.classList.toggle('meeting', game === 'party' && two() && !['menu', 'pick', 'lobby'].includes(s));
   show('menu', s === 'menu'); show('pick', s === 'pick'); show('lobby', s === 'lobby'); show('hud', ['count', 'run', 'finish', 'dance', 'rally', 'party'].includes(s)); show('lane', s === 'dance'); for (const id of ['cue1', 'cue2', 'cue3']) show(id, false); show('split', twin()); show('race', busy()); document.body.classList.toggle('racing', racers.length > 1 && game === 'ski' && ['count', 'run', 'finish'].includes(s)); document.body.classList.toggle('duet', racers.length > 1 && game === 'dance' && ['count', 'dance'].includes(s)); show('meet', s === 'party' || (s === 'dance' && racers.length > 1)); const tap = ['dance', 'rally', 'party'].includes(s) && !S.body && matchMedia('(pointer: coarse)').matches, pair = tap && two(), many = heads() === 3; show('pads', tap); show('pads2', pair); show('pads3', tap && many); document.body.classList.toggle('twopads', pair); document.body.classList.toggle('trio', many); document.body.classList.toggle('onekey', game === 'party' && ['count', 'party'].includes(s) && !!PARTY[party.id]?.tap); show('stepIn', false); show('results', s === 'results'); show('camBox', camera.on && s !== 'menu' && s !== 'pick'); show('countdown', s === 'count'); show('paused', false); show('prompt', false); show('poses', false);
   if (playing()) track.start(mode, S.body, heads(), player); else if (s === 'finish' || s === 'results') track.end(true); else if (s !== 'count') track.end(false); // between the rounds of a tournament there is a countdown: still the same play
   if (s !== 'dance') audio.play(null); if (s === 'count') hud0();
@@ -186,7 +188,7 @@ const fresh = () => { tracker.calibrating = false; for (const b of tracker.bodie
 
 // wish: what was asked for last. The camera or a game may answer late; the answer only counts if nobody has asked for something else since.
 let wish = null, notice = '';
-const tell = (t) => { notice = t; text('camMsg', t); text('pickMsg', t); if (t && state === 'results') text('rHint', t); }; // on the main screen, among the games, in the results, and in the lobby, which shows `notice` itself
+const tell = (t) => { notice = t; for (const id of ['camMsg', 'pickMsg', 'doorMsg']) text(id, t); if (t && state === 'results') text('rHint', t); }; // on the main screen, among the games, in the results, and in the lobby, which shows `notice` itself
 const lens = () => (fingers() ? [1280, 960] : heads() === 3 ? [1280, 720] : [640, 480]); // reading fingers from across a room takes a big picture, three people side by side a wide one
 async function openCamera() { // from the main screen: the browser asks once, then the games are shown
   $('camBtn').disabled = true; tell(vi`Đang xin quyền camera…`); const ok = await eyes(); $('camBtn').disabled = false; track.once(ok ? 'camOk' : 'camBad'); if (ok) setState('pick'); return ok;
@@ -822,8 +824,8 @@ const chairs = (k) => (k === 'doi' ? [2, 2] : [1, ['ski', 'dance'].includes(GAME
 const LETTERS = { '←': 'A', '→': 'D', '↑': 'W', '↓': 'S' }, INNER = { '←': 'J', '→': 'L', '↑': 'I', '↓': 'K' };
 const explain = (k, more) => guide.show(k, { name: nameOf(k), cam: camera.on, auto: camera.on, hint: camera.on ? vi`${[vi`Giơ`, vi`Cả hai giơ`, vi`Cả ba giơ`][heads() - 1]} hai tay để chơi luôn` : '', keys: heads() === 1 ? [{}] : cast().slice(0, heads()).map((h, i) => ({ name: HERO[h], color: TEAM[i], map: i === heads() - 1 ? null : i ? INNER : LETTERS })), ...more });
 async function play(k) { // a game was chosen: set it up, show how it goes, start it
-  tile = document.querySelector(`.tile[data-k=${k}]`); if (k === 'cung') { try { sessionStorage.setItem('veo-cast', JSON.stringify([want, choice, partner, third])); } catch { /* storage blocked */ } return void (location.href = `cung.html?lang=${lang}` + (camera.on ? '#cam' : '#phim')); } audio.start(); wake(); leave(); pickGame(GAMES[k], k);
-  setState('pick'); if (camera.on) { $('pick').inert = true; const ok = await eyes(); $('pick').inert = false; if (!ok) return; tracker.calibrating = true; hold = 0; setState('lobby'); }
+  tile = document.querySelector(`.tile[data-k=${k}]`); if (k === 'cung') { try { sessionStorage.setItem('veo-cast', JSON.stringify([want, choice, partner, third])); } catch { /* storage blocked */ } return void (location.href = `${SLUG.cung}?lang=${lang}` + (camera.on ? '#cam' : '#phim')); } audio.start(); wake(); leave(); pickGame(GAMES[k], k);
+  setState('pick'); address(k); if (camera.on) { $('pick').inert = true; const ok = await eyes(); $('pick').inert = false; if (!ok) return; tracker.calibrating = true; hold = 0; setState('lobby'); }
   const P = PARTY[k]; explain(k, { top: P ? (P.kind === 'coop' ? vi`Cùng một đội` : vi`Đấu với nhau`) : crowd() && two() ? vi`Đấu với nhau` : { ski: vi`Trượt tuyết`, dance: vi`Nhảy theo nhạc`, smash: vi`Cầu lông`, party: vi`Hội làng` }[game], done: (go) => { if (!go) $('back').onclick(); else if (!camera.on) { audio.start(); begin(); } } }); // in front of a camera the raised hands start it
 }
 for (const [name, list] of SHELVES) {
@@ -844,7 +846,16 @@ document.querySelectorAll('input[name=players]').forEach((r) => (r.onchange = ()
 if (!debug) document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing()) pause(vi`Bạn vừa rời trang`); else audio.sleep(true); } else { if (!paused) audio.sleep(false); if (state !== 'menu') wake(); } // the browser lets the screen sleep again once the page has been hidden
   last = performance.now(); });
 try { const c = JSON.parse(sessionStorage.getItem('veo-cast')); if (c) { [want, choice, partner, third] = c; ready(choice); document.querySelector(`input[name=hero][value="${choice}"]`).checked = true; } } catch { /* storage blocked */ } // back from the archery page: the same people
-pickGame('ski'); setState('menu'); camera.load();
+// Somebody comes in by the address of one game. Without the number of players in it (?nguoi=2) a pop-up asks for that; with it, or in a game that leaves no choice, the camera is asked for at once
+function enter(k, said) {
+  const door = $('door'), [lo, hi] = chairs(k), sure = lo === hi || (Number.isInteger(said) && fits(k, said)), at = () => { leave(); pickGame(GAMES[k], k); address(k); }; want = lo === hi ? lo : sure ? said : clamp(want, lo, hi);
+  $('doorPic').src = `guide/${SLIDES[k].still ?? SLIDES[k].slides[0].clip}.webp`; text('doorName', nameOf(k)); show('doorCount', lo < hi); for (const r of document.querySelectorAll('input[name=door]')) { r.parentNode.hidden = +r.value < lo || +r.value > hi; r.checked = +r.value === want; r.onchange = () => { want = +r.value; showMate(); at(); }; }
+  let done = false; const go = () => { done = true; door.close(); play(k); }; // done: this game goes on, whatever closed the pop-up
+  $('doorCam').onclick = async () => { at(); $('doorCam').disabled = true; tell(vi`Đang xin quyền camera…`); const ok = await eyes(); $('doorCam').disabled = false; if (done || !door.open) return; track.once(ok ? 'camOk' : 'camBad'); if (ok) go(); else address(k); }; // refused: the pop-up says why and stays, with the keys as the other way
+  $('doorKeys').onclick = () => { wish = null; camera.close(); go(); }; door.onclose = () => { if (!done) { wish = null; camera.close(); tell(''); setState('pick'); } };
+  at(); door.showModal(); if (sure) $('doorCam').onclick(); addEventListener('pointerdown', () => audio.start(), { once: true }); // a browser keeps quiet until the page has been touched once
+}
+pickGame('ski'); { const k = Object.keys(SLUG).find((k) => SLUG[k] === location.pathname.split('/').pop() && k !== 'cung'), said = Number(new URLSearchParams(location.search).get('nguoi') ?? NaN); setState('menu'); if (k) enter(k, said); } camera.load();
 { const [, what, eye] = /^#(tro|ngau)(-cam)?$/.exec(location.hash) ?? [], on = () => what === 'ngau' && $('random').onclick(); if (what) { history.replaceState(null, '', location.pathname + location.search); if (eye) openCamera().then((ok) => ok && on()); else { setState('pick'); on(); } } } // the archery page sends its players back to the games, or on to a random one
 if (debug) window.veo = { get S() { return S; }, get racers() { return racers; }, get D() { return D; }, get G() { return G; }, get sides() { return sides; }, court, party, set order(l) { order = l; }, get order() { return order; }, set players(n) { want = n; pickMode(mode); }, guide, play, POSES, pick(g, m) { pickGame(g, m); setState('menu'); }, press(k, who = 0) { press(S.p, k, true, who); }, stage, get state() { return state; }, get quality() { return quality; }, get ema() { return ema; }, set quality(q) { quality = q; resize(); }, tracker, camera, world, cam, scene, renderer, heroes, choose, begin, results, finish, setState, snap() { snap = true; }, jump(d) { S.d = d; S.p.wasRamp = false; world.update(d, cam, clock, true); snap = true; }, go(sec, dt = 1 / 60) { let t = last; for (let i = 0; i < sec / dt; i++) { t += dt * 1000; frame(t, true); } last = performance.now(); } };
 if (!debug) renderer.setAnimationLoop((t) => frame(performance.now())); // the browser stops this loop when the tab is hidden

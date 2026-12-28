@@ -107,6 +107,9 @@ for (const [name, o] of Object.entries(SEATS)) {
   const gone = new Function('party', 'tracker', `return ${line(/const gone = (!party.*?);/)}`), who = (here, done) => gone({ G: { over: false, p: done.map((d) => ({ done: d })) } }, { bodies: here.map((present) => ({ present })) });
   assert(!who([false, true, true], [40, null, null]) && who([true, false, true], [40, null, null]) && who([false, true], [undefined, undefined]) && !who([true, true, true], [null, null, null]), 'only who still plays is waited for');
 }
+{ // every fourth picture the model takes the player for somebody seen from behind and calls everything left right: the controls must not notice
+  const twin = (p) => p.map((_, i) => p[i === 0 ? 0 : i < 7 ? (i < 4 ? i + 3 : i - 3) : i % 2 ? i + 1 : i - 1]), play = (flip) => { const T = start(); let n = 0; const said = []; run(T, 2, (s) => { const p = person({ cx: 0.4, dx: 0.5 * ease(s, 0.5), arms: s > 1 ? 'one' : 'down' }); return [flip && n++ % 4 === 0 ? twin(p) : p]; }); said.push(T.body.steer, T.body.arms.L.a, T.body.arms.R.a, T.body.pose === 'one' ? 1 : 0); return said; };
+  const a = play(false), b = play(true); assert(a.every((v, i) => Math.abs(v - b[i]) < 0.02), `flipped pictures change the controls: ${a.map((v) => v.toFixed(2))} and ${b.map((v) => v.toFixed(2))}`); assert.equal(a[3], 1); }
 console.log('pose tests passed');
 { // holding a step to the side for half a minute keeps steering the same amount
   const s = new Session({ seed: 3 }); let first = 0, last = 0; s.run(30, (q) => ({ x: 0.22 * ease(q, 0.5) }), (q, b) => { if (q > 1 && q < 2) first = Math.max(first, b.steer); if (q > 29) last = Math.max(last, b.steer); });

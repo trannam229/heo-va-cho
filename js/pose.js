@@ -6,6 +6,8 @@ export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, k) => a + (b - a) * k;
 const USED = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 
+const TWIN = Array.from({ length: 33 }, (_, i) => (i === 0 ? 0 : i < 7 ? (i < 4 ? i + 3 : i - 3) : i % 2 ? i + 1 : i - 1)); // the same point on the other side of the body
+
 export class OneEuro {
   constructor(min = 1.6, beta = 10) { this.min = min; this.beta = beta; this.x = null; this.dx = 0; }
   next(v, dt) {
@@ -67,6 +69,7 @@ export class Body {
     const dt = fresh ? 1 / 30 : clamp(t - this.lastSeen, 1 / 120, 0.2);
     this.lastSeen = t; this.present = true;
     const was = fresh ? null : this.lm, p = (this.lm = {});
+    if (raw[11].x > raw[12].x) raw = raw.map((_, i) => raw[TWIN[i]]); // players face the screen. In a blurred picture, or when they look aside, the model may take them for somebody seen from behind and call everything left right
     if (was && this.base) { // the model sometimes calls the left hand right for a while: when both hands trade places in one frame, trade them back
       const far = (a, b) => Math.hypot(raw[a].x - was[b].x, raw[a].y - was[b].y) / this.base.w; if ([15, 16].every((i) => raw[i].visibility > 0.4 && was[i].v > 0.4) && far(15, 15) > 0.7 && far(16, 16) > 0.7 && far(15, 16) < 0.35 && far(16, 15) < 0.35) { raw = raw.slice(); [raw[15], raw[16]] = [raw[16], raw[15]]; }
     }

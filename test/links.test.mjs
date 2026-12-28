@@ -1,0 +1,5 @@
+// node test/links.test.mjs  -> every game has an address of its own, and the server sends the right page for it
+import assert from 'node:assert/strict'; import { MODES, SLUG } from '../js/modes.js'; import { route } from '../tools/route.mjs';
+const all = [...Object.values(MODES).flatMap(Object.keys), 'cung'], page = (u) => route(new URL(u, 'http://x')); assert.deepEqual(Object.keys(SLUG).sort(), all.sort(), 'a game without an address, or an address without a game'); assert.equal(new Set(Object.values(SLUG)).size, all.length, 'two games share an address');
+for (const [k, s] of Object.entries(SLUG)) { assert.match(s, /^[a-z0-9]+(-[a-z0-9]+)*$/); const p = k === 'cung' ? '/cung-' : '/'; assert.equal(page('/' + s), p + 'vi.html', s); assert.equal(page(`/${s}?nguoi=2`), p + 'vi.html'); assert.equal(page(`/${s}?lang=en&nguoi=2`), p + 'en.html'); }
+for (const u of ['/keo-co-x', '/x-keo-co', '/js/modes.js', '/keo-co/js', '/admin']) assert.notEqual(page(u), '/vi.html', u); console.log('links tests passed');
