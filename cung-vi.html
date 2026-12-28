@@ -8,7 +8,8 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Heo và Chó">
 <meta property="og:locale" content="vi_VN">
-<meta property="og:url" content="https://heo-va-cho.vercel.app/cung.html">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://heo-va-cho.vercel.app/cung.html?lang=vi">
 <meta property="og:title" content="PHẬP! Bắn cung bằng tay">
 <meta property="og:description" content="Bắn cung 3D bằng chính đôi tay bạn qua camera, chạy ngay trên trình duyệt.">
 <meta property="og:image" content="https://heo-va-cho.vercel.app/og-cung.jpg">
@@ -16,6 +17,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Giương cung nhắm bia trên hồ sen giữa núi đá vôi">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://heo-va-cho.vercel.app/cung.html?lang=vi">
+<link rel="alternate" hreflang="vi" href="https://heo-va-cho.vercel.app/cung.html?lang=vi">
+<link rel="alternate" hreflang="en" href="https://heo-va-cho.vercel.app/cung.html?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://heo-va-cho.vercel.app/cung.html">
 <meta name="theme-color" content="#14233f">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2314233f'/><circle cx='16' cy='16' r='11' fill='%23f1e2b8'/><circle cx='16' cy='16' r='7' fill='%23d8352f'/><circle cx='16' cy='16' r='3' fill='%23ffc93a'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -82,6 +87,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dd{font-weight:800;m
   <p id="camMsg" role="status"></p>
   <div class="row"><button id="mouseBtn">Chơi bằng chuột, phím hoặc chạm</button><button id="others">Chọn trò khác</button></div>
   <p class="small">Hình từ camera ở lại trên máy bạn. Chỉ điểm và tên được gửi lên bảng xếp hạng. Lượt xem trang và lượt chơi được đếm ẩn danh.</p>
+  <a class="small" href="?lang=en" hreflang="en" lang="en">English</a>
 </div></section>
 <section id="lobby" class="panel" aria-label="Tập bắn" hidden><div><p id="lobbyMsg" role="status"></p><div id="ring" class="bar"></div><div class="row"><button id="back">Quay lại</button><button id="skip">Vào chơi luôn</button></div></div></section>
 <div id="hud" hidden><div id="score" class="num">0</div><div id="combo"><span id="mult">×1</span><i></i><i></i><i></i></div><div id="clock" class="num"></div></div>

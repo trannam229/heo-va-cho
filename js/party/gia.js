@@ -1,4 +1,5 @@
 // Giã bánh dày: two pestles, one mortar. Take turns; pound together and the pestles clash.
+import { vi } from '../lang.js';
 import { Round, clamp, dots, secs, stars } from './base.js';
 export const RULE = { clash: 0.17, tight: 0.25, loose: 1.25, first: 1.6, hits: 10, warn: 1.15, reach: 0.95, stun: 0.7, hot: 12, learn: 14, idle: 1.6, swing: 0.4 }; // the turn is called out for the first `learn` seconds, later only after `idle` seconds without a blow; `swing`: how far (in shoulder widths) hands must fall to look like a blow
 
@@ -29,14 +30,14 @@ export class Game extends Round {
     const good = kept && gap >= RULE.tight, pts = Math.round((60 + Math.min(this.combo, 20) * 4) * (good ? 1 : 0.6)); this.score += pts; this.emit('hit', { who, power, good, combo: this.combo, pts });
     if (this.combo === RULE.hot) this.emit('hot'); if (this.dough >= RULE.hits) { this.dough = 0; this.cakes++; this.score += 300; this.emit('cake', { n: this.cakes, pts: 300 }); }
   }
-  hud() { return { mid: `${this.cakes} bánh`, note: this.over ? 'Hết giờ!' : `${secs(this.left)} giây${this.combo > 2 ? ` · ${this.combo} nhịp` : ''}`, bar: this.dough / RULE.hits }; }
+  hud() { return { mid: vi`${this.cakes} bánh`, note: this.over ? vi`Hết giờ!` : vi`${secs(this.left)} giây${this.combo > 2 ? vi` · ${this.combo} nhịp` : ''}`, bar: this.dough / RULE.hits }; }
   cue(i) {
-    if (this.hand.state !== 'away') return { icon: 'still', word: 'Dừng tay!', kind: 'stop' }; const open = !this.last, idle = this.t - (open ? this.free : this.last.at); if (this.stun[i] > 0 || idle < 0.3) return null;
-    if (open && i) return idle < 3 ? { icon: 'still', word: 'Chờ tới lượt!', kind: '' } : null; // either may start, but two people who both start clash: one is told to go, the other to wait
+    if (this.hand.state !== 'away') return { icon: 'still', word: vi`Dừng tay!`, kind: 'stop' }; const open = !this.last, idle = this.t - (open ? this.free : this.last.at); if (this.stun[i] > 0 || idle < 0.3) return null;
+    if (open && i) return idle < 3 ? { icon: 'still', word: vi`Chờ tới lượt!`, kind: '' } : null; // either may start, but two people who both start clash: one is told to go, the other to wait
     if (!open && (this.turn !== i || (this.t > RULE.learn && idle < RULE.idle))) return null;
-    return this.vain[i] > 1 ? { icon: 'up', word: 'Giơ cao hai tay!', kind: '' } : { icon: 'chop', word: 'Giã!', kind: 'now' };
+    return this.vain[i] > 1 ? { icon: 'up', word: vi`Giơ cao hai tay!`, kind: '' } : { icon: 'chop', word: vi`Giã!`, kind: 'now' };
   }
-  result() { const s = Math.round(this.score); return { value: s, big: `${this.cakes} bánh`, sub: 'Giã bánh dày, hội làng Sa Pa', winner: null, stars: stars(s, 4500, this.solo ? 9500 : 7500), rows: [['Điểm', dots(s)], ['Nhát chày đúng lượt', this.hits], ['Nhịp liền dài nhất', this.best], ['Chày đụng nhau', this.clashes], ['Giã trúng tay', this.ouch]], stats: [[this.cakes, 'chiếc bánh'], [this.best, 'nhịp liền'], [dots(s), 'điểm']] }; } // three stars alone need more: the computer never misses its turn, two people wait for each other
+  result() { const s = Math.round(this.score); return { value: s, big: vi`${this.cakes} bánh`, sub: vi`Giã bánh dày, hội làng Sa Pa`, winner: null, stars: stars(s, 4500, this.solo ? 9500 : 7500), rows: [[vi`Điểm`, dots(s)], [vi`Nhát chày đúng lượt`, this.hits], [vi`Nhịp liền dài nhất`, this.best], [vi`Chày đụng nhau`, this.clashes], [vi`Giã trúng tay`, this.ouch]], stats: [[this.cakes, vi`chiếc bánh`], [this.best, vi`nhịp liền`], [dots(s), vi`điểm`]] }; } // three stars alone need more: the computer never misses its turn, two people wait for each other
 }
 
 // Plays through the same inputs as a person. skill 0..1

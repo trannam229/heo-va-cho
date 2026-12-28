@@ -1,5 +1,6 @@
 // Shared workshop for the party games' 3D scenes: shapes, festival props, a crowd, sparks, sounds, and the base class every scene extends.
 // Arena frame, in metres: origin on the floor in the middle, x to the screen's right, y up, z TOWARDS the camera. Player 1 is on the left, player 2 on the right.
+import { vi } from '../lang.js';
 import * as THREE from 'three';
 import { paint, merge, solid, glow, SHAPES } from '../world.js';
 import { snowman } from '../stage.js';
@@ -56,5 +57,5 @@ export class Scene {
   // How hero i looks this frame, or null to hide it. Everything is optional; see `pose` in ../party.js for the full list.
   hero(i, G, inp, dt, clock) { return { ...this.spots[i], arms: 'live' }; }
   camera(eye, look, G, wide) { eye.set(0, 2.1, 6.4 + wide * 4); look.set(0, 1.1, 0); } // during a round only. wide: 0 on a landscape screen, up to 0.8 on a tall phone
-  react(e, G) { if (e.k === 'hurry') { this.kit.toast('Còn 10 giây!', '', 'gold'); this.kit.fx('tick'); } if (e.k === 'over') { this.kit.fx('win'); this.kit.fx('cheer', 1.6); this.crowd?.cheer(2); } } // one event from the game: sounds, sparks, toasts. Call super.react(e, G) first
+  react(e, G) { if (e.k === 'hurry') { this.kit.toast(vi`Còn 10 giây!`, '', 'gold'); this.kit.fx('tick'); } if (e.k === 'over') { this.kit.fx('win'); this.kit.fx('cheer', 1.6); this.crowd?.cheer(2); } } // one event from the game: sounds, sparks, toasts. Call super.react(e, G) first
 }

@@ -1,4 +1,5 @@
 // Góp ngón, the scene: a food stall at the night market of Sa Pa, just after sunset. Granny Yak calls the orders and moves the beads of her abacus; every finger pops one snack with a face onto the two-step tray over the coals; hungry guests wait with a burning candle on their heads; a marmot on a rope steals.
+import { vi } from '../lang.js';
 import { THREE, Scene, Crowd, mesh, group, box, pole, ball, cone, solid, glow, SHAPES, COLORS, PLAY, damp, lerp, clamp, ease, flat, tex, wool, coat, egg, limb, hoop, turned } from './kit.js';
 import { height, trackX } from '../world.js';
 import { FOODS, GUESTS, RULE } from './gop.js';
@@ -255,27 +256,27 @@ export class View extends Scene {
   call(n) { this.kit.synth((tone, noise) => { [[0, 178, 206], [0.15, 206, 158]].forEach(([at, a, b]) => { tone('sawtooth', a, at, 0.14, 0.09, b); tone('sine', a * 2, at, 0.13, 0.12, b * 2); }); noise('highpass', 2600, 0, 0.02, 0.24); tone('triangle', 900 + n * 40, 0.02, 0.08, 0.1, 700); }); } // the grandmother's voice, and the board that turns
 
   react(e, G) {
-    if (e.k === 'hurry') { this.kit.fx('tick'); if (!this.news) this.say('Còn 10 giây!', '', 'gold'); } else super.react(e, G); const { kit } = this, X = TRAY[0], Y = TRAY[1] + 0.35;
+    if (e.k === 'hurry') { this.kit.fx('tick'); if (!this.news) this.say(vi`Còn 10 giây!`, '', 'gold'); } else super.react(e, G); const { kit } = this, X = TRAY[0], Y = TRAY[1] + 0.35;
     if (e.k === 'order') {
       if (this.res) { this.going = this.guests[this.now]; this.goT = 0; this.goSide = this.goSide === 1 ? -1 : 1; this.goSad = +this.sad; } Object.assign(this, { res: null, sad: false, since: 9, now: e.guest, guestT: 0, foodNow: e.food, eaten: 0, burn: 1, spin: 1, talk: 1, kept: null }); this.items.forEach((o) => { o.u = o.q = 0; o.start = null; }); this.guests[e.guest].g.visible = true; this.write(e.want, e.kind); this.intro = e.first; this.call(e.want); this.crowd.cheer(0.1);
-      const what = `${e.want} ${FOODS[e.food]}`, [title, line] = e.last ? ['Khách cuối cùng!', e.kind === 'all' ? 'cả mười ngón tay!' : what] : { glove: ['Găng tay góp giùm!', `${what}, găng tính là ${e.glove?.n}`], twins: ['Giơ bằng nhau nhé!', `${what} cho hai bạn`], thief: ['Coi chừng sóc trộm!', what], all: ['Cả mười ngón tay!', what] }[e.kind] ?? [`${what}!`, e.n < 3 ? 'giơ ngón tay góp cho đủ' : '']; this.say(title, line, line === what || e.first || e.last ? 'gold' : ''); if (e.kind === 'thief') this.giggle();
+      const what = `${e.want} ${FOODS[e.food]}`, [title, line] = e.last ? [vi`Khách cuối cùng!`, e.kind === 'all' ? vi`cả mười ngón tay!` : what] : { glove: [vi`Găng tay góp giùm!`, vi`${what}, găng tính là ${e.glove?.n}`], twins: [vi`Giơ bằng nhau nhé!`, vi`${what} cho hai bạn`], thief: [vi`Coi chừng sóc trộm!`, what], all: [vi`Cả mười ngón tay!`, what] }[e.kind] ?? [`${what}!`, e.n < 3 ? vi`giơ ngón tay góp cho đủ` : '']; this.say(title, line, line === what || e.first || e.last ? 'gold' : ''); if (e.kind === 'thief') this.giggle();
     }
     if (e.k === 'final') { kit.fx('gong', 2); this.flash = 1; this.crowd.cheer(0.9); }
     if (e.k === 'num') { const h = this.h[e.who], more = e.n > e.was; h.bump = 1; h.nod = 1; this.lateOne = e.who; if (G.phase === 'ask' && G.glove?.who !== e.who) { this.pop(G.sum, more); this.bead(abs(e.n - e.was), 0.04); const f = this.from[e.who]; if (more) kit.burst(f.x, f.y, f.z, { n: 5 + e.n * 2, color: PLAY[e.who], force: 1.5, up: 1, size: 0.08, life: 0.45 }); } }
     if (e.k === 'ting') { this.ting = 0; this.tingN = e.n; this.nodT = 1; this.chime(e.n); kit.burst(X + (e.n - 1) * 0.55, Y + 0.25, 0.4, { n: 7, color: '#ffe9a0', force: 1.1, up: 1, size: 0.08, life: 0.45 }); }
-    if (e.k === 'many') { this.grumble(); kit.fx('duck'); this.crowd.cheer(0.08); if (this.age - this.said > 1.6) this.say('Ối, nhiều quá!', `bớt đi ${e.more} ngón`, G.solo && this.lateOne ? '' : 'bad'); }
-    if (e.k === 'odd') { kit.fx('drop'); this.say('Chưa giống nhau!', `mỗi bạn ${G.want / 2} ngón nhé`, 'bad'); }
-    if (e.k === 'slip') { this.no = 1; this.bead(2); this.bead(2, 0.16); this.say('Từ từ thôi nào!', 'nhìn bảng rồi hãy giơ', ''); }
+    if (e.k === 'many') { this.grumble(); kit.fx('duck'); this.crowd.cheer(0.08); if (this.age - this.said > 1.6) this.say(vi`Ối, nhiều quá!`, vi`bớt đi ${e.more} ngón`, G.solo && this.lateOne ? '' : 'bad'); }
+    if (e.k === 'odd') { kit.fx('drop'); this.say(vi`Chưa giống nhau!`, vi`mỗi bạn ${G.want / 2} ngón nhé`, 'bad'); }
+    if (e.k === 'slip') { this.no = 1; this.bead(2); this.bead(2, 0.16); this.say(vi`Từ từ thôi nào!`, vi`nhìn bảng rồi hãy giơ`, ''); }
     if (e.k === 'tip') { this.talk = max(this.talk, 0.7); kit.synth((tone) => { tone('triangle', 392, 0, 0.12, 0.16, 440); tone('triangle', 523, 0.12, 0.2, 0.16, 560); }); }
-    if (e.k === 'steal') { this.stole = 0; this.giggle(); kit.fx('swish'); this.bounce = 1; kit.shake(0.12); this.write(e.want, e.kind ?? 'thief'); kit.burst(X, Y + 0.3, 0.3, { n: 16, color: '#ffb48a', force: 2.4, up: 1.4, size: 0.1 }); this.crowd.cheer(0.4); this.say('Sóc trộm mất một!', `giờ phải đủ ${e.want}`, 'bad'); }
+    if (e.k === 'steal') { this.stole = 0; this.giggle(); kit.fx('swish'); this.bounce = 1; kit.shake(0.12); this.write(e.want, e.kind ?? 'thief'); kit.burst(X, Y + 0.3, 0.3, { n: 16, color: '#ffb48a', force: 2.4, up: 1.4, size: 0.1 }); this.crowd.cheer(0.4); this.say(vi`Sóc trộm mất một!`, vi`giờ phải đủ ${e.want}`, 'bad'); }
     if (e.k === 'serve') this.served(e, G, kit);
-    if (e.k === 'leave') { this.res = 'leave'; this.sad = true; this.since = 0; this.sigh(); const c = this.wick.position; kit.puff(c.x, c.y + 0.12, c.z, { n: 7, force: 0.25, up: 0.7, size: 0.13, life: 1, grav: -0.2, color: '#cfc9dc', alpha: 0.5 }); this.say('Khách đói quá, về mất!', G.closing ? 'mai lại góp ngón nhé' : 'không sao, còn khách sau', ''); }
-    if (e.k === 'over') { this.joy = this.flash = 1; this.sad = false; if (G.served) for (const x of [-1.1, 0, 1.1]) kit.burst(x, 2.2, -0.6, { n: 22, color: x ? PLAY[+(x > 0)] : '#ffe08a', force: 2.6, up: 2.6, size: 0.12, life: 1 }); this.say(G.left > 0 ? 'Dọn hàng thôi!' : 'Hết giờ!', G.served ? `${G.served} khách no bụng` : 'lần sau góp ngón nhé', 'gold'); }
+    if (e.k === 'leave') { this.res = 'leave'; this.sad = true; this.since = 0; this.sigh(); const c = this.wick.position; kit.puff(c.x, c.y + 0.12, c.z, { n: 7, force: 0.25, up: 0.7, size: 0.13, life: 1, grav: -0.2, color: '#cfc9dc', alpha: 0.5 }); this.say(vi`Khách đói quá, về mất!`, G.closing ? vi`mai lại góp ngón nhé` : vi`không sao, còn khách sau`, ''); }
+    if (e.k === 'over') { this.joy = this.flash = 1; this.sad = false; if (G.served) for (const x of [-1.1, 0, 1.1]) kit.burst(x, 2.2, -0.6, { n: 22, color: x ? PLAY[+(x > 0)] : '#ffe08a', force: 2.6, up: 2.6, size: 0.12, life: 1 }); this.say(G.left > 0 ? vi`Dọn hàng thôi!` : vi`Hết giờ!`, G.served ? vi`${G.served} khách no bụng` : vi`lần sau góp ngón nhé`, 'gold'); }
   }
   served(e, G, kit) {
     this.res = 'serve'; this.sad = false; this.since = 0; this.kept = [G.num(0) ?? 0, G.num(1) ?? 0]; this.flash = 1; this.joy = 1; this.wave = 0; this.bounce = 1; this.intro = false; const big = e.want === 10; kit.fx('bell', min(9, 2 + e.streak)); if (!big) kit.fx('hit', min(8, e.streak)); kit.stop(0.05); this.crowd.cheer(big ? 1.4 : 0.7);
     kit.synth((tone, noise, hz) => { [67, 71, 74, 79].forEach((n, i) => tone('triangle', hz(n + (big ? 5 : 0)), i * 0.05, 0.42, 0.13)); noise('highpass', 5200, 0, 0.35, 0.12); }); // everything sizzles
     kit.puff(0, TRAY[1] + 0.35, 0.15, { n: 14, force: 0.9, up: 1.3, size: 0.24, life: 1, grav: -0.3, grow: 1.6, alpha: 0.4, spread: 0.6 }); kit.burst(0, TRAY[1] + 0.45, 0.3, { n: 16 + min(20, e.streak * 3), color: '#ffe08a', force: 3, up: 2.4, size: 0.11, spread: 0.5 }); for (const i of [0, 1]) { const f = this.from[i]; kit.burst(f.x, f.y, f.z, { n: 12, color: PLAY[i], force: 2.2, up: 1.6, size: 0.1 }); } if (big) { kit.fx('cheer', 0.9); kit.fx('gong', 3); kit.shake(0.2); }
-    if (big || G.closing) kit.photo('Góp ngón'); if (big && this.age - this.said > 1.2) this.say('Đủ mười ngón rồi!', `+${e.pts}`, 'gold'); else if (e.streak > 2 && e.streak % 3 === 0) this.say(`${e.streak} khách liền!`, `+${e.pts}`, 'gold');
+    if (big || G.closing) kit.photo(vi`Góp ngón`); if (big && this.age - this.said > 1.2) this.say(vi`Đủ mười ngón rồi!`, `+${e.pts}`, 'gold'); else if (e.streak > 2 && e.streak % 3 === 0) this.say(vi`${e.streak} khách liền!`, `+${e.pts}`, 'gold');
   }
 }

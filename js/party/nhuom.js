@@ -1,4 +1,5 @@
 // Nhuộm ruộng: two friendly giants sweep brushes over a toy hill. One paints ripe gold, the other sky blue, new paint covers old paint, and a field that is all one colour blooms.
+import { vi } from '../lang.js';
 import { Round, clamp, mix, approach, dots, secs, stars } from './base.js';
 export const RULE = {
   time: 42,
@@ -102,15 +103,15 @@ export class Game extends Round {
     this.p.forEach((c, i) => { const k = (this.solo && i) || this.t < RULE.early ? 0 : clamp(((i ? d : -d) - RULE.from) / (RULE.to - RULE.from), 0, 1); c.big = approach(c.big, 1 + RULE.aid * k, 2, dt); c.gift = approach(c.gift, RULE.gift * Math.sqrt(this.aid[i]) * clamp(1 - (i ? -d : d) / RULE.level, 0, 1), 2, dt); if (!c.giant && c.big > Math.max(1.3, 1 + c.gift)) { c.giant = true; this.emit('aid', { who: i }); } else if (c.big < 1.05) c.giant = false; }); // the computer gets no help
   }
   get cent() { return this.part.map((x) => Math.round(x * 100)); }
-  hud() { const [a, b] = this.part, [x, y] = this.cent; return { a: `${x}%`, b: `${y}%`, mid: secs(this.left), note: this.over ? 'Hết giờ!' : this.open ? 'mở khóa hết!' : this.white ? 'gạt tuyết đi!' : 'tô kín ruộng', bar: a + b ? a / (a + b) : 0.5 }; }
+  hud() { const [a, b] = this.part, [x, y] = this.cent; return { a: `${x}%`, b: `${y}%`, mid: secs(this.left), note: this.over ? vi`Hết giờ!` : this.open ? vi`mở khóa hết!` : this.white ? vi`gạt tuyết đi!` : vi`tô kín ruộng`, bar: a + b ? a / (a + b) : 0.5 }; }
   cue(i) {
-    const c = this.p[i]; if (c.low > 1.5) return { icon: 'up', word: 'Giơ tay lên núi!', kind: '' }; if (c.high > 1) return { icon: 'low', word: 'Hạ tay thấp hơn!', kind: '' }; if (c.slow > 0.9) return { icon: 'wide', word: 'Quét nhanh hơn!', kind: '' }; if (c.vain > 1) return { icon: 'wide', word: 'Sang ruộng khác!', kind: 'stop' };
-    if (c.painted < 60) return { icon: 'wide', word: 'Quét tay thật rộng!', kind: 'now' }; if (this.t - c.last > RULE.stuck) return { icon: 'wide', word: 'Quét ngang một thửa!', kind: '' }; return c.single > 4 && c.single < 10 && this.part[i] < this.part[1 - i] ? { icon: 'wide', word: 'Dùng cả hai tay!', kind: '' } : null; // a hint, not an order: one arm is enough to play with
+    const c = this.p[i]; if (c.low > 1.5) return { icon: 'up', word: vi`Giơ tay lên núi!`, kind: '' }; if (c.high > 1) return { icon: 'low', word: vi`Hạ tay thấp hơn!`, kind: '' }; if (c.slow > 0.9) return { icon: 'wide', word: vi`Quét nhanh hơn!`, kind: '' }; if (c.vain > 1) return { icon: 'wide', word: vi`Sang ruộng khác!`, kind: 'stop' };
+    if (c.painted < 60) return { icon: 'wide', word: vi`Quét tay thật rộng!`, kind: 'now' }; if (this.t - c.last > RULE.stuck) return { icon: 'wide', word: vi`Quét ngang một thửa!`, kind: '' }; return c.single > 4 && c.single < 10 && this.part[i] < this.part[1 - i] ? { icon: 'wide', word: vi`Dùng cả hai tay!`, kind: '' } : null; // a hint, not an order: one arm is enough to play with
   }
   result() {
-    const [a, b] = this.cent, [x, y] = this.p, big = `${a}% : ${b}%`, s = Math.min(20000, Math.round(x.blooms * 330 + x.won * 220 + this.part[0] ** 2 * 4000 + x.swept + (x.painted ? this.claps * 80 : 0))), pair = (k) => `${x[k]} : ${y[k]}`, winner = a === b ? null : +(b > a), sub = 'Nhuộm ruộng bậc thang Sa Pa';
-    if (this.solo) return { value: s, big, sub, winner, stars: stars(s, 4000, 8000), rows: [['Phần núi của bạn', `${a}%`], ['Ruộng trổ bông', x.blooms], ['Giành từ đối thủ', x.won], ['Đập tay nhau', this.claps], ['Điểm', dots(s)]], stats: [[`${a}%`, 'ngọn núi'], [x.blooms, 'ruộng trổ bông'], [dots(s), 'điểm']] };
-    return { value: s, big, sub, winner, stars: stars(Math.max(x.blooms, y.blooms), 6, 11), rows: [['Phần núi', big], ['Ruộng trổ bông', pair('blooms')], ['Giành từ đối thủ', pair('won')], ['Đập tay nhau', this.claps]], stats: [[pair('blooms').replaceAll(' ', ''), 'ruộng trổ bông'], [this.claps, 'lần đập tay'], [Math.max(a, b) + '%', 'ngọn núi']] };
+    const [a, b] = this.cent, [x, y] = this.p, big = `${a}% : ${b}%`, s = Math.min(20000, Math.round(x.blooms * 330 + x.won * 220 + this.part[0] ** 2 * 4000 + x.swept + (x.painted ? this.claps * 80 : 0))), pair = (k) => `${x[k]} : ${y[k]}`, winner = a === b ? null : +(b > a), sub = vi`Nhuộm ruộng bậc thang Sa Pa`;
+    if (this.solo) return { value: s, big, sub, winner, stars: stars(s, 4000, 8000), rows: [[vi`Phần núi của bạn`, `${a}%`], [vi`Ruộng trổ bông`, x.blooms], [vi`Giành từ đối thủ`, x.won], [vi`Đập tay nhau`, this.claps], [vi`Điểm`, dots(s)]], stats: [[`${a}%`, vi`ngọn núi`], [x.blooms, vi`ruộng trổ bông`], [dots(s), vi`điểm`]] };
+    return { value: s, big, sub, winner, stars: stars(Math.max(x.blooms, y.blooms), 6, 11), rows: [[vi`Phần núi`, big], [vi`Ruộng trổ bông`, pair('blooms')], [vi`Giành từ đối thủ`, pair('won')], [vi`Đập tay nhau`, this.claps]], stats: [[pair('blooms').replaceAll(' ', ''), vi`ruộng trổ bông`], [this.claps, vi`lần đập tay`], [Math.max(a, b) + '%', vi`ngọn núi`]] };
   }
 }
 

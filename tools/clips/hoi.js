@@ -43,7 +43,7 @@ export default {
   // the fifth game: the hammer comes down, and the winner stands there with two flowers. The results are cut out of the middle of the picture: in the game they leave room for a panel
   'hoi-3': { secs: 3, speed: 0.8, poster: 2.4, setup: page(async () => {
     const P = veo.party, list = ['oan', 'lan', 'chim', 'ca', 'mo']; veo.pick('party', 'hoi'); for (const id of list) await P.load(id); P.mods.oan.scene.camera = (e, l) => { e.set(0, 2.3, 4.6); l.set(0, 1.85, 0); };
-    veo.order = list; veo.players = 2; document.getElementById('keyBtn').click(); await new Promise((r) => setTimeout(r, 0)); Object.assign(veo.S.cup, { i: 4, won: [2, 2, 0] });
+    veo.order = list; veo.players = 2; veo.begin(); await new Promise((r) => setTimeout(r, 0)); Object.assign(veo.S.cup, { i: 4, won: [2, 2, 0] });
     const bots = [0, 1].map(() => new P.mods.oan.Bot({ skill: 0.95, rand: Math.random })), real = P.sense; P.sense = function (b, now, dt) { real.call(P, null, now, dt); if (!P.G || veo.state !== 'party') return; for (const i of [0, 1]) { const q = bots[i].input(P.G, i, dt); if (q.sign) q.sign = ['bua', 'keo'][i]; P.inputs[i] = { ...P.inputs[i], ...q, ...(i ? { ev: [], up: false } : {}) }; } };
     for (let i = 0; i < 3000 && !(P.G?.n === 2 && P.G.slam !== null); i++) veo.go(1 / 20, 1 / 40);
     window.now = 0; window.cut = null; over((x, gl) => { if (cut === null) return x.drawImage(gl, 0, 0, 1280, 800); const z = 1.75, [X, Y] = head().map((v, i) => (v - [274, 66][i]) * z); x.drawImage(gl, 274, 66, 1280 / z, 800 / z, 0, 0, 1280, 800); for (const i of [0, 1]) flower(x, X + (i ? 112 : -112), Y - 205, 104, (now - cut - 0.3 - i * 0.35) / 0.3, Math.sin(now * 5 + i * 2) * 0.12); });

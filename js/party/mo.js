@@ -1,4 +1,5 @@
 // Leo cột mỡ: two greased poles, one bundle of gifts. Pull hand over hand; slow down on the grease; hug the pole when snow comes down.
+import { vi, comma } from '../lang.js';
 import { Round, clamp, dots, mix, secs, stars } from './base.js';
 // Heights are in steps, 50 to the top: a good pull lifts about two thirds of one. Tuned so that three pulls a second in the open, slower on the grease, reach the top in 32 to 40 s.
 export const RULE = {
@@ -57,16 +58,16 @@ export class Game extends Round {
     c.hits++; c.rest = 0; this.slide(who, this.snow.n === 1 ? RULE.small : RULE.heap + (lead > 1) + (lead > 6), 'dump', 0.7, { small: this.snow.n === 1 }); // the one on top takes the biggest heap
   }
   get high() { return this.c.map((c) => Math.floor(c.h + 1e-6)); }
-  hud() { const [a, b] = this.high; return { a, b, mid: secs(this.left), note: `đỉnh cột: nấc ${RULE.steps}`, bar: Math.max(a, b) / RULE.steps }; }
+  hud() { const [a, b] = this.high; return { a, b, mid: secs(this.left), note: vi`đỉnh cột: nấc ${RULE.steps}`, bar: Math.max(a, b) / RULE.steps }; }
   cue(i) {
-    const c = this.c[i], w = this.snow; if (c.top !== null) return null; if (w.state === 'warn' || (w.state === 'fall' && !w.judged)) return c.h < 1 ? null : { icon: 'hold', word: c.hits > c.saves ? 'Tay trước ngực!' : 'Ôm chặt!', kind: 'stop' }; // whoever froze with one hand up, or let the arms hang, thought that this was a hug
-    if (c.fast && c.slips < 6 && this.t - c.at < 0.9 && this.limit(i) > 0) return { icon: 'one', word: 'Chậm thôi!', kind: 'stop' }; if (this.t > 1 && c.pulls < 2) return { icon: 'one', word: 'Đổi tay kéo!', kind: 'now' }; return null;
+    const c = this.c[i], w = this.snow; if (c.top !== null) return null; if (w.state === 'warn' || (w.state === 'fall' && !w.judged)) return c.h < 1 ? null : { icon: 'hold', word: c.hits > c.saves ? vi`Tay trước ngực!` : vi`Ôm chặt!`, kind: 'stop' }; // whoever froze with one hand up, or let the arms hang, thought that this was a hug
+    if (c.fast && c.slips < 6 && this.t - c.at < 0.9 && this.limit(i) > 0) return { icon: 'one', word: vi`Chậm thôi!`, kind: 'stop' }; if (this.t > 1 && c.pulls < 2) return { icon: 'one', word: vi`Đổi tay kéo!`, kind: 'now' }; return null;
   }
   result() {
     const [a, b] = this.high, [x, y] = this.c, both = (k) => `${x[k]} : ${y[k]}`, s = Math.round(a * 90 + x.saves * 150 + (x.top === null ? clamp((x.h - 40) / 10, 0, 1) * this.left * RULE.close : 1000 + this.left * 450)), T = [x.top ?? Infinity, y.top ?? Infinity];
-    const winner = Math.abs(T[0] - T[1]) <= RULE.tie ? null : T[0] !== T[1] ? +(T[1] < T[0]) : a === b ? null : +(b > a), sub = 'Leo cột mỡ, hội xuân Sa Pa', left = `${this.left.toFixed(1).replace('.', ',')} giây`;
-    if (this.solo) return { value: s, big: x.top === null ? `${a} nấc` : 'Tới đỉnh!', sub, winner, stars: stars(s, 4200, 8000), rows: [['Điểm', dots(s)], ['Leo cao', `${a} trên ${RULE.steps} nấc`], ['Máy leo cao', `${b} nấc`], ['Tuột vì mỡ', x.slips], ['Ôm cột kịp', x.saves], ['Còn lại', left]], stats: [[a, 'nấc'], [x.saves, 'lần ôm cột'], [dots(s), 'điểm']] };
-    return { value: s, big: `${a} : ${b}`, sub, winner, stars: stars(Math.max(a, b), 30, RULE.steps), rows: [['Leo cao', `${a} : ${b}`], ['Tuột vì mỡ', both('slips')], ['Bị tuyết vùi', both('hits')], ['Ôm cột kịp', both('saves')], ['Còn lại', left]], stats: [[`${a}:${b}`, 'nấc'], [both('slips').replaceAll(' ', ''), 'lần tuột'], [both('saves').replaceAll(' ', ''), 'lần ôm cột']] };
+    const winner = Math.abs(T[0] - T[1]) <= RULE.tie ? null : T[0] !== T[1] ? +(T[1] < T[0]) : a === b ? null : +(b > a), sub = vi`Leo cột mỡ, hội xuân Sa Pa`, left = vi`${this.left.toFixed(1).replace('.', comma)} giây`;
+    if (this.solo) return { value: s, big: x.top === null ? vi`${a} nấc` : vi`Tới đỉnh!`, sub, winner, stars: stars(s, 4200, 8000), rows: [[vi`Điểm`, dots(s)], [vi`Leo cao`, vi`${a} trên ${RULE.steps} nấc`], [vi`Máy leo cao`, vi`${b} nấc`], [vi`Tuột vì mỡ`, x.slips], [vi`Ôm cột kịp`, x.saves], [vi`Còn lại`, left]], stats: [[a, vi`nấc`], [x.saves, vi`lần ôm cột`], [dots(s), vi`điểm`]] };
+    return { value: s, big: `${a} : ${b}`, sub, winner, stars: stars(Math.max(a, b), 30, RULE.steps), rows: [[vi`Leo cao`, `${a} : ${b}`], [vi`Tuột vì mỡ`, both('slips')], [vi`Bị tuyết vùi`, both('hits')], [vi`Ôm cột kịp`, both('saves')], [vi`Còn lại`, left]], stats: [[`${a}:${b}`, vi`nấc`], [both('slips').replaceAll(' ', ''), vi`lần tuột`], [both('saves').replaceAll(' ', ''), vi`lần ôm cột`]] };
   }
 }
 

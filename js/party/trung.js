@@ -1,4 +1,5 @@
 // Khiêng trứng: two people, one plank, one giant egg. Your hands are your end of the plank. Roll the egg to the chicks, lift it over the branches, slip it under the lanterns.
+import { vi } from '../lang.js';
 import { Round, approach, clamp, dots, mix, secs, stars } from './base.js';
 const { abs, sign, sin, tan, max, min, PI } = Math;
 // Along the plank the egg is at p: -1 the left end, 0 the middle, 1 the right end. An end is at h: -1 down, 0 level, 1 up. Hand heights are in shoulder widths, distances on the path in metres.
@@ -102,16 +103,16 @@ export class Game extends Round {
   }
   get worth() { return this.runner ? 2 : 1; }
 
-  hud() { return { mid: `${this.chicks} gà con`, note: this.runner ? `Điểm gấp đôi, ${secs(this.left)} giây` : this.streak > 2 ? `${this.streak} chú liền nhau` : secs(this.left) + ' giây', bar: this.t / this.time }; }
+  hud() { return { mid: vi`${this.chicks} gà con`, note: this.runner ? vi`Điểm gấp đôi, ${secs(this.left)} giây` : this.streak > 2 ? vi`${this.streak} chú liền nhau` : secs(this.left) + vi` giây`, bar: this.t / this.time }; }
   cue(i) {
     const E = this.ends, o = this.ahead, c = this.chick, mine = this.solo ? E : [E[i]]; if (this.solo && i) return null;
-    if (o && o.x > -1.2 && (o.k === 'branch' || o.x > this.egg.p * RULE.half - 0.4)) { const up = o.k === 'branch', k = clamp(1 - (o.x - 1) / 3, 0, 1); return this.fits(o) || mine.every((e) => (up ? e.h > o.need : e.h < o.need)) ? null : { icon: up ? 'up' : 'low', word: up ? 'Nâng cao!' : 'Hạ thấp!', kind: 'now', k }; }
-    if (mine.some((e) => e.idle)) return { icon: 'hold', word: 'Đưa tay ra khiêng!', kind: '' };
+    if (o && o.x > -1.2 && (o.k === 'branch' || o.x > this.egg.p * RULE.half - 0.4)) { const up = o.k === 'branch', k = clamp(1 - (o.x - 1) / 3, 0, 1); return this.fits(o) || mine.every((e) => (up ? e.h > o.need : e.h < o.need)) ? null : { icon: up ? 'up' : 'low', word: up ? vi`Nâng cao!` : vi`Hạ thấp!`, kind: 'now', k }; }
+    if (mine.some((e) => e.idle)) return { icon: 'hold', word: vi`Đưa tay ra khiêng!`, kind: '' };
     if ((this.t > 14 && this.chicks) || !c || this.chicks > 1 || this.egg.state !== 'on') return null; const to = sign(c.p - this.egg.p); if (this.slope * to > 0.25) return null;
-    return this.solo ? { icon: 'low', word: to < 0 ? 'Hạ tay trái!' : 'Hạ tay phải!', kind: '' } : (i ? 1 : -1) === to ? { icon: 'low', word: 'Hạ đầu ván!', kind: '' } : { icon: 'up', word: 'Nâng đầu ván!', kind: '' };
+    return this.solo ? { icon: 'low', word: to < 0 ? vi`Hạ tay trái!` : vi`Hạ tay phải!`, kind: '' } : (i ? 1 : -1) === to ? { icon: 'low', word: vi`Hạ đầu ván!`, kind: '' } : { icon: 'up', word: vi`Nâng đầu ván!`, kind: '' };
   }
   result() {
-    const s = Math.round(this.score); return { value: s, big: `${this.chicks} gà con`, sub: 'Khiêng trứng qua cầu treo, Sa Pa', winner: null, stars: stars(s, 4000, 8500), rows: [['Điểm', dots(s)], ['Gà con lên trứng', this.chicks], ['Nhiều nhất một lượt', this.best], ['Qua cành cây, đèn lồng', `${this.cleared} trên ${this.path.length}`], ['Cứu phút chót', this.saves], ['Trứng rơi', this.falls]], stats: [[this.chicks, 'chú gà con'], [this.falls, 'lần rơi'], [dots(s), 'điểm']] };
+    const s = Math.round(this.score); return { value: s, big: vi`${this.chicks} gà con`, sub: vi`Khiêng trứng qua cầu treo, Sa Pa`, winner: null, stars: stars(s, 4000, 8500), rows: [[vi`Điểm`, dots(s)], [vi`Gà con lên trứng`, this.chicks], [vi`Nhiều nhất một lượt`, this.best], [vi`Qua cành cây, đèn lồng`, vi`${this.cleared} trên ${this.path.length}`], [vi`Cứu phút chót`, this.saves], [vi`Trứng rơi`, this.falls]], stats: [[this.chicks, vi`chú gà con`], [this.falls, vi`lần rơi`], [dots(s), vi`điểm`]] };
   }
 }
 

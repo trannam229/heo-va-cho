@@ -1,4 +1,5 @@
 // Chim bay, cò bay: something leaps out of the basket. If it can fly, throw both hands up; if it cannot, keep them down.
+import { vi, comma } from '../lang.js';
 import { Round, clamp, mix, approach, dots, stars } from './base.js';
 import { MOVE } from '../moves.js';
 export const RULE = {
@@ -13,12 +14,12 @@ export const RULE = {
 };
 // What may come out. yes: what everybody shouts when it flies. no: what they hear when they believed it would. joke: only once a round, never early
 export const THINGS = {
-  co: { yes: 'Cò bay!' }, chuon: { yes: 'Chuồn chuồn bay!' }, dieu: { yes: 'Diều bay!' }, den: { yes: 'Đèn trời bay!' }, buom: { yes: 'Bướm bay!' }, ong: { yes: 'Ong bay!' },
-  trau: { no: 'Trâu đâu có bay!' }, lon: { no: 'Lợn đâu có bay!' }, ot: { no: 'Ớt cay chứ đâu bay!' }, khen: { no: 'Khèn để thổi mà!' }, non: { no: 'Nón để đội mà!' }, ca: { no: 'Cá chỉ biết bơi!' },
-  canh: { yes: 'Trâu bay thật kìa!', no: 'Trâu chưa có cánh!', joke: true }, bong: { yes: 'Lợn cũng bay!', joke: true }, ga: { no: 'Gà chỉ nhảy thôi!', joke: true }, vali: { no: 'Cò này đi bộ mà!', joke: true },
+  co: { yes: vi`Cò bay!` }, chuon: { yes: vi`Chuồn chuồn bay!` }, dieu: { yes: vi`Diều bay!` }, den: { yes: vi`Đèn trời bay!` }, buom: { yes: vi`Bướm bay!` }, ong: { yes: vi`Ong bay!` },
+  trau: { no: vi`Trâu đâu có bay!` }, lon: { no: vi`Lợn đâu có bay!` }, ot: { no: vi`Ớt cay chứ đâu bay!` }, khen: { no: vi`Khèn để thổi mà!` }, non: { no: vi`Nón để đội mà!` }, ca: { no: vi`Cá chỉ biết bơi!` },
+  canh: { yes: vi`Trâu bay thật kìa!`, no: vi`Trâu chưa có cánh!`, joke: true }, bong: { yes: vi`Lợn cũng bay!`, joke: true }, ga: { no: vi`Gà chỉ nhảy thôi!`, joke: true }, vali: { no: vi`Cò này đi bộ mà!`, joke: true },
 };
 // what the caller shouts when the lid opens: the old game always claims that it flies
-export const CALL = { co: 'Cò bay…', chuon: 'Chuồn chuồn bay…', dieu: 'Diều bay…', den: 'Đèn trời bay…', buom: 'Bướm bay…', ong: 'Ong bay…', trau: 'Trâu bay…', lon: 'Lợn bay…', ot: 'Ớt bay…', khen: 'Khèn bay…', non: 'Nón bay…', ca: 'Cá bay…', canh: 'Trâu bay…', bong: 'Lợn bay…', ga: 'Gà bay…', vali: 'Cò bay…' };
+export const CALL = { co: vi`Cò bay…`, chuon: vi`Chuồn chuồn bay…`, dieu: vi`Diều bay…`, den: vi`Đèn trời bay…`, buom: vi`Bướm bay…`, ong: vi`Ong bay…`, trau: vi`Trâu bay…`, lon: vi`Lợn bay…`, ot: vi`Ớt bay…`, khen: vi`Khèn bay…`, non: vi`Nón bay…`, ca: vi`Cá bay…`, canh: vi`Trâu bay…`, bong: vi`Lợn bay…`, ga: vi`Gà bay…`, vali: vi`Cò bay…` };
 const shuffle = (l, rand) => l.map((x) => [rand(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), pool = (fly) => Object.keys(THINGS).filter((k) => !THINGS[k].joke && !!THINGS[k].yes === fly);
 // One round's cards: 1 = flies, 0 = does not, first as a pattern and then as things. The last one always ends in a race; that it may be the buffalo punishes whoever counts on it
 export function deal(rand) {
@@ -67,16 +68,16 @@ export class Game extends Round {
     const still = !c.fly && !fell.some(Boolean), free = c.n < RULE.free, told = still && (free || !!THINGS[c.kind].joke); if (still) this.emit('calm', { kind: c.kind, free, told }); this.card = null; this.emit('close', { kind: c.kind }); // keeping still is an answer too
     const left = RULE.cards - this.n, gap = mix(...RULE.gap, this.n / RULE.cards) * (1 + (this.rand() * 2 - 1) * RULE.vary); this.wait = left === 0 ? 0.9 : left === 1 ? RULE.final : left === RULE.double ? RULE.pause : told || fell.some(Boolean) ? Math.max(RULE.read, gap) : gap;
   }
-  hud() { const c = this.card; return { a: this.score[0], b: this.score[1], mid: `${Math.max(1, this.n)}/${RULE.cards}`, note: this.twice ? 'gấp đôi!' : 'lượt', bar: c ? clamp(1 - (this.t - (c.grown ? c.wings : c.at)) / c.win, 0, 1) : 0 }; } // the bar runs for the buffalo like for any other: it must not give the wings away
+  hud() { const c = this.card; return { a: this.score[0], b: this.score[1], mid: `${Math.max(1, this.n)}/${RULE.cards}`, note: this.twice ? vi`gấp đôi!` : vi`lượt`, bar: c ? clamp(1 - (this.t - (c.grown ? c.wings : c.at)) / c.win, 0, 1) : 0 }; } // the bar runs for the buffalo like for any other: it must not give the wings away
   cue(i) {
-    const c = this.card, down = { icon: 'low', word: 'Hạ tay xuống!', kind: 'stop' }; if (!c) return this.high[i] && this.n && this.n < RULE.cards && this.wait < 0.6 ? down : null; if (this.t > c.end || c.up[i] !== null) return null;
-    if (c.stuck[i]) return down; if (this.hint[i] > 0 && this.hint[i] < 1.2) return { icon: 'one', word: 'Một tay chưa tính!', kind: '' }; if (this.half[i] > RULE.half) return { icon: 'up', word: 'Chưa đủ cao!', kind: '' }; // the same words whatever is on the lid, or one hand would ask for the answer; not at once, the other hand may be on its way
-    if (c.n >= RULE.free || c.fell[i] !== null || this.t < c.at + 0.3) return null; return c.fly ? { icon: 'up', word: 'Bay! Giơ tay!', kind: 'now' } : { icon: 'still', word: 'Không bay!', kind: 'stop' };
+    const c = this.card, down = { icon: 'low', word: vi`Hạ tay xuống!`, kind: 'stop' }; if (!c) return this.high[i] && this.n && this.n < RULE.cards && this.wait < 0.6 ? down : null; if (this.t > c.end || c.up[i] !== null) return null;
+    if (c.stuck[i]) return down; if (this.hint[i] > 0 && this.hint[i] < 1.2) return { icon: 'one', word: vi`Một tay chưa tính!`, kind: '' }; if (this.half[i] > RULE.half) return { icon: 'up', word: vi`Chưa đủ cao!`, kind: '' }; // the same words whatever is on the lid, or one hand would ask for the answer; not at once, the other hand may be on its way
+    if (c.n >= RULE.free || c.fell[i] !== null || this.t < c.at + 0.3) return null; return c.fly ? { icon: 'up', word: vi`Bay! Giơ tay!`, kind: 'now' } : { icon: 'still', word: vi`Không bay!`, kind: 'stop' };
   }
   result() {
-    const [a, b] = this.score, v = this.value.map((x) => Math.round(Math.min(20000, x))), best = (i) => (this.times[i].length ? Math.min(...this.times[i]) : null), sec = (x) => (x === null ? '–' : x.toFixed(2).replace('.', ',')), pair = (f) => (this.solo ? `${f(0)}` : `${f(0)} : ${f(1)}`), top = this.solo ? v[0] : Math.max(...v), quick = this.solo ? best(0) : Math.min(best(0) ?? 9, best(1) ?? 9);
-    return { value: v[0], big: `${a} : ${b}`, sub: 'Chim bay, cò bay trên đỉnh Fansipan', winner: a === b ? null : a > b ? 0 : 1, stars: stars(top, 4500, 8500),
-      rows: [['Lông chim trên nón', `${a} : ${b}`], ['Giơ tay đúng', pair((i) => this.right[i])], ['Giơ nhanh hơn', pair((i) => this.first[i])], ['Giơ nhầm', pair((i) => this.wrong[i])], ['Nhanh nhất, giây', pair((i) => sec(best(i)))], ...(this.aid.some(Boolean) ? [] : [['Điểm', pair((i) => dots(v[i]))]])], stats: [[this.solo ? a : Math.max(a, b), 'lông chim'], [quick === null || quick === 9 ? '–' : sec(quick), 'giây, nhanh nhất'], [dots(top), 'điểm']] };
+    const [a, b] = this.score, v = this.value.map((x) => Math.round(Math.min(20000, x))), best = (i) => (this.times[i].length ? Math.min(...this.times[i]) : null), sec = (x) => (x === null ? '–' : x.toFixed(2).replace('.', comma)), pair = (f) => (this.solo ? `${f(0)}` : `${f(0)} : ${f(1)}`), top = this.solo ? v[0] : Math.max(...v), quick = this.solo ? best(0) : Math.min(best(0) ?? 9, best(1) ?? 9);
+    return { value: v[0], big: `${a} : ${b}`, sub: vi`Chim bay, cò bay trên đỉnh Fansipan`, winner: a === b ? null : a > b ? 0 : 1, stars: stars(top, 4500, 8500),
+      rows: [[vi`Lông chim trên nón`, `${a} : ${b}`], [vi`Giơ tay đúng`, pair((i) => this.right[i])], [vi`Giơ nhanh hơn`, pair((i) => this.first[i])], [vi`Giơ nhầm`, pair((i) => this.wrong[i])], [vi`Nhanh nhất, giây`, pair((i) => sec(best(i)))], ...(this.aid.some(Boolean) ? [] : [[vi`Điểm`, pair((i) => dots(v[i]))]])], stats: [[this.solo ? a : Math.max(a, b), vi`lông chim`], [quick === null || quick === 9 ? '–' : sec(quick), vi`giây, nhanh nhất`], [dots(top), vi`điểm`]] };
   }
 }
 

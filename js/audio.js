@@ -1,5 +1,5 @@
 // Wind, skis, effects and music are synthesised here (an original pentatonic tune on a bamboo-xylophone voice); only the spoken cues are recordings.
-import { CLIPS } from './voice.js';
+import { CLIPS as VOICE_VI } from './voice.js'; import { CLIPS as VOICE_EN } from './voice-en.js'; import { lang } from './lang.js';
 let ac, master, music, tone, wind, windG, carve, carveG, noiseBuf, on = true, timer, step = 0, next = 0;
 export const mood = { drums: 0, rush: 0, night: 0 };
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
@@ -125,9 +125,9 @@ export function sample(name, { vol = 1, rate = 1, pan = 0 } = {}) {
   return () => { g.gain.setTargetAtTime(0, ac.currentTime, 0.03); s.stop(ac.currentTime + 0.15); };
 }
 
-// Spoken cues, recorded with VieNeu-TTS: they help when the player stands far from the screen. One file, one line at a time.
+// Spoken cues, recorded with VieNeu-TTS (Kokoro in English): they help when the player stands far from the screen. One file, one line at a time.
 let lines, speaking, waiting;
-const file = fetch('audio/voice.mp3', { priority: 'low' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); // no voice: every cue is also on screen
+const CLIPS = lang === 'en' ? VOICE_EN : VOICE_VI, file = fetch(lang === 'en' ? 'audio/voice-en.mp3' : 'audio/voice.mp3', { priority: 'low' }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); // no voice: every cue is also on screen
 async function loadVoice() { try { const b = await file; if (b) lines = await ac.decodeAudioData(b); } catch { return; } if (waiting && ac.currentTime - waiting.t < 0.4) say(waiting.text); }
 export function say(text) {
   const c = CLIPS[text]; if (!c || !on || !ac) return; if (!lines) { waiting = { text, t: ac.currentTime }; return; } if (ac.state !== 'running') return; const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain();

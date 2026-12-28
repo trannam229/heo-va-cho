@@ -1,1 +1,14 @@
-{ "regions": ["sin1"], "rewrites": [{ "source": "/admin", "destination": "/admin.html" }] }
+{
+  "regions": ["sin1"],
+  "rewrites": [
+    {"source": "/admin", "destination": "/admin.html"},
+    {"source": "/", "has": [{"type": "query", "key": "lang", "value": {"eq": "vi"}}], "destination": "/vi.html"},
+    {"source": "/", "has": [{"type": "query", "key": "lang", "value": {"eq": "en"}}], "destination": "/en.html"},
+    {"source": "/", "has": [{"type": "header", "key": "x-vercel-ip-country", "value": {"eq": "VN"}}], "destination": "/vi.html"},
+    {"source": "/", "destination": "/en.html"},
+    {"source": "/cung.html", "has": [{"type": "query", "key": "lang", "value": {"eq": "vi"}}], "destination": "/cung-vi.html"},
+    {"source": "/cung.html", "has": [{"type": "query", "key": "lang", "value": {"eq": "en"}}], "destination": "/cung-en.html"},
+    {"source": "/cung.html", "has": [{"type": "header", "key": "x-vercel-ip-country", "value": {"eq": "VN"}}], "destination": "/cung-vi.html"},
+    {"source": "/cung.html", "destination": "/cung-en.html"}
+  ]
+}

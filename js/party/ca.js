@@ -1,4 +1,5 @@
 // Câu cá khủng: one holds the rod against the pull, the other turns the reel and stops dead when the line glows red. After every catch the two jobs swap.
+import { vi } from '../lang.js';
 import { Round, approach, clamp, dots, mix, secs, stars } from './base.js';
 const { abs, min, max, round, sign, cos, sin } = Math;
 export const RULE = {
@@ -14,8 +15,8 @@ export const RULE = {
 };
 // How each fish fights: seconds of good work, where on the way in it goes wild (1 = far out, 0 = at the hole), seconds between two changes of side, and whether it feints. The last line is for all the later ones
 export const FISH = [{ work: 3, wild: [], turn: 0 }, { work: 3.2, wild: [], turn: 2 }, { work: 2.9, wild: [0.5], turn: 2.2 }, { work: 2.7, wild: [0.7, 0.32], turn: 2 }, { work: 2.7, wild: [0.74, 0.36], turn: 1.8, feint: true }];
-export const CATCH = { tre: ['Cá trê', 50], ung: ['Chiếc ủng', 44], tuyet: ['Người tuyết', 52], rai: ['Rái cá', 48], chep: ['Vua cá chép', 52], trau: ['Nghé con', 58], tat: ['Dây tất', 42], vang: ['Mỏ neo', 55], rong: ['Rồng con', 56], hat: ['Cá biết hát', 46], xe: ['Xe đạp', 47], muc: ['Bạch tuộc', 51] }; // what it is called and about how many kilos it has. The goldfish weighs 3 gam; the anchor in its mouth is what counts
-export const BOSS = [['Không có gì', 0], ['Vịt cao su', 0.04], ['Hàm răng giả', 0.35], ['Thủy quái', 0.75]]; // what the last pull brings up, from how much good work on
+export const CATCH = { tre: [vi`Cá trê`, 50], ung: [vi`Chiếc ủng`, 44], tuyet: [vi`Người tuyết`, 52], rai: [vi`Rái cá`, 48], chep: [vi`Vua cá chép`, 52], trau: [vi`Nghé con`, 58], tat: [vi`Dây tất`, 42], vang: [vi`Mỏ neo`, 55], rong: [vi`Rồng con`, 56], hat: [vi`Cá biết hát`, 46], xe: [vi`Xe đạp`, 47], muc: [vi`Bạch tuộc`, 51] }; // what it is called and about how many kilos it has. The goldfish weighs 3 gam; the anchor in its mouth is what counts
+export const BOSS = [[vi`Không có gì`, 0], [vi`Vịt cao su`, 0.04], [vi`Hàm răng giả`, 0.35], [vi`Thủy quái`, 0.75]]; // what the last pull brings up, from how much good work on
 
 export class Game extends Round {
   constructor(o) {
@@ -103,21 +104,21 @@ export class Game extends Round {
   unmask() { const tier = BOSS.findLastIndex(([, from]) => this.pull >= from), kg = tier ? round(RULE.heavy * this.pull ** 1.4) : 0; this.kg += kg; this.last = { tier, name: BOSS[tier][0], kg }; this.wild = null; this.tension = 0; this.go('end'); this.emit('reveal', this.last); }
   finish() { if (!this.last && !this.over) this.unmask(); super.finish(); }
 
-  hud() { const s = secs(this.left), sec = `${s} giây`; return { mid: `${dots(this.kg)} kg`, note: this.over ? 'Hết giờ!' : this.boss ? `Con khủng, ${sec}` : this.wild ? `${this.solo && !this.rod ? 'Dây đỏ, ghìm chắc cần!' : 'Dây đỏ, dừng quay!'} ${sec}` : sec, bar: this.boss || this.phase === 'end' ? this.pull : this.phase === 'fight' ? 1 - this.len : this.phase === 'lift' || this.phase === 'show' ? 1 : 0 }; }
+  hud() { const s = secs(this.left), sec = vi`${s} giây`; return { mid: `${dots(this.kg)} kg`, note: this.over ? vi`Hết giờ!` : this.boss ? vi`Con khủng, ${sec}` : this.wild ? `${this.solo && !this.rod ? vi`Dây đỏ, ghìm chắc cần!` : vi`Dây đỏ, dừng quay!`} ${sec}` : sec, bar: this.boss || this.phase === 'end' ? this.pull : this.phase === 'fight' ? 1 - this.len : this.phase === 'lift' || this.phase === 'show' ? 1 : 0 }; }
   cue(i) {
-    if (this.over || (this.solo && i)) return null; const rod = i === this.rod, m = this.me[i], job = rod ? { icon: 'hold', word: 'Cầm cần!', kind: '' } : { icon: 'shake', word: 'Quay dây!', kind: '' };
+    if (this.over || (this.solo && i)) return null; const rod = i === this.rod, m = this.me[i], job = rod ? { icon: 'hold', word: vi`Cầm cần!`, kind: '' } : { icon: 'shake', word: vi`Quay dây!`, kind: '' };
     if (this.phase === 'cast' || (this.boss && !this.pulling)) return job; if (this.phase === 'show') return this.swapped ? { ...job, k: clamp((this.at - RULE.reveal) / RULE.swap, 0, 1) } : null;
-    if (this.phase === 'lift') return this.thrown[i] ? null : { icon: 'up', word: 'Giơ hai tay!', kind: 'now' }; if (!this.pulling) return null;
+    if (this.phase === 'lift') return this.thrown[i] ? null : { icon: 'up', word: vi`Giơ hai tay!`, kind: 'now' }; if (!this.pulling) return null;
     const mate = (word) => (this.vain > RULE.vain && !this.solo ? { icon: 'still', word, kind: '' } : null); // it is the other one who does nothing: say so, or this one works on and wonders why
     if (rod) { // which way to lean, until it is done; whoever has held both sides already is told only when nothing happens
-      const to = -this.dir, known = this.sides[0] && this.sides[1]; if (m.held === to) return mate('Nhắc bạn quay dây!'); if (known && this.fresh < 1.1) return null; if (m.odd) return { icon: 'low', word: 'Hạ tay xuống!', kind: '' }; return { icon: 'hold', word: m.few > RULE.few ? 'Ngả thêm nữa!' : to < 0 ? '← Ngả trái!' : 'Ngả phải! →', kind: 'now' };
+      const to = -this.dir, known = this.sides[0] && this.sides[1]; if (m.held === to) return mate(vi`Nhắc bạn quay dây!`); if (known && this.fresh < 1.1) return null; if (m.odd) return { icon: 'low', word: vi`Hạ tay xuống!`, kind: '' }; return { icon: 'hold', word: m.few > RULE.few ? vi`Ngả thêm nữa!` : to < 0 ? vi`← Ngả trái!` : vi`Ngả phải! →`, kind: 'now' };
     }
-    if (this.wild) return m.on || m.reds < 4 ? { icon: 'still', word: 'Dừng tay!', kind: 'stop' } : null;
-    return m.on ? mate('Nhắc bạn ngả cần!') : m.high >= RULE.head && m.e > RULE.calm ? { icon: 'low', word: 'Hạ tay xuống quay!', kind: '' } : { icon: 'shake', word: m.few > RULE.few ? 'Quay nhanh hơn!' : 'Quay tay!', kind: 'now' };
+    if (this.wild) return m.on || m.reds < 4 ? { icon: 'still', word: vi`Dừng tay!`, kind: 'stop' } : null;
+    return m.on ? mate(vi`Nhắc bạn ngả cần!`) : m.high >= RULE.head && m.e > RULE.calm ? { icon: 'low', word: vi`Hạ tay xuống quay!`, kind: '' } : { icon: 'shake', word: m.few > RULE.few ? vi`Quay nhanh hơn!` : vi`Quay tay!`, kind: 'now' };
   }
   result() {
-    const n = this.caught.length + (this.last?.tier ? 1 : 0), s = min(20000, this.kg * RULE.point), best = [...this.caught, ...(this.last ? [this.last] : [])].reduce((a, b) => (b.kg > a.kg ? b : a), { name: 'Chưa có', kg: 0 });
-    return { value: s, big: `${dots(this.kg)} kg`, sub: 'Câu cá hồ băng, Sa Pa', winner: null, stars: stars(s, 4000, 8500), rows: [[`Điểm (${RULE.point} điểm một kg)`, dots(s)], ['Kéo lên được', `${n} món`], ['Nặng nhất', best.kg ? `${best.name} ${best.kg} kg` : best.name], ['Con khủng cuối cùng', this.last?.tier ? `${this.last.name} ${this.last.kg} kg` : 'nó chạy mất'], ['Đứt dây', this.snaps]], stats: [[n, 'món kéo lên'], [dots(this.kg), 'kg cả mẻ'], [dots(s), 'điểm']] };
+    const n = this.caught.length + (this.last?.tier ? 1 : 0), s = min(20000, this.kg * RULE.point), best = [...this.caught, ...(this.last ? [this.last] : [])].reduce((a, b) => (b.kg > a.kg ? b : a), { name: vi`Chưa có`, kg: 0 });
+    return { value: s, big: `${dots(this.kg)} kg`, sub: vi`Câu cá hồ băng, Sa Pa`, winner: null, stars: stars(s, 4000, 8500), rows: [[vi`Điểm (${RULE.point} điểm một kg)`, dots(s)], [vi`Kéo lên được`, vi`${n} món`], [vi`Nặng nhất`, best.kg ? `${best.name} ${best.kg} kg` : best.name], [vi`Con khủng cuối cùng`, this.last?.tier ? `${this.last.name} ${this.last.kg} kg` : vi`nó chạy mất`], [vi`Đứt dây`, this.snaps]], stats: [[n, vi`món kéo lên`], [dots(this.kg), vi`kg cả mẻ`], [dots(s), vi`điểm`]] };
   }
 }
 

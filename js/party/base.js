@@ -1,6 +1,7 @@
 // What every party game shares: a clock, a queue of events for the scene, and the small helpers. No DOM, no three.js: runs in Node.
+import { LOCALE } from '../lang.js';
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, approach = (v, to, rate, dt) => mix(v, to, 1 - Math.exp(-rate * dt));
-export const secs = (t) => `${Math.max(0, Math.ceil(t))}`, dots = (n) => Math.round(n).toLocaleString('vi-VN');
+export const secs = (t) => `${Math.max(0, Math.ceil(t))}`, dots = (n) => Math.round(n).toLocaleString(LOCALE);
 export class Round {
   // seats: how many heroes play, the computer included. aid: how much help each player gets, 0..1 (see helped in list.js). solo: the second player is the computer. rand: 0..1 like Math.random, seeded in tests
   constructor({ solo = false, rand = Math.random, time = 45, aid = [0, 0, 0], seats = 2 } = {}) { this.aid = aid; this.seats = seats; this.solo = solo; this.rand = rand; this.time = time; this.left = time; this.t = 0; this.over = false; this.ev = []; }

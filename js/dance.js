@@ -1,4 +1,5 @@
 // Poses, choreography and scoring. Pure data and maths: no DOM, runs in Node for tests.
+import { vi } from './lang.js';
 import { clamp } from './pose.js';
 const RAD = Math.PI / 180;
 
@@ -16,16 +17,16 @@ for (const k in POSES) POSES[k].id = k;
 
 // seq: poses taken in turn, one every `every` beats
 export const MOVES = {
-  drum: ['Gõ trống hội', 1, 'upL', 'upR'], bird: ['Cánh chim núi', 1, 'wide', 'vee'], fan: ['Quạt thóc', 1, 'fanL', 'fanR'], lamp: ['Thả đèn', 1, 'cactus', 'up'],
-  reap: ['Gặt lúa', 2, 'sideL', 'sideR'], pass: ['Đèo dốc', 2, 'slopeL', 'slopeR'], roof: ['Dựng nhà sàn', 2, 'hips', 'roof'], sun: ['Mặt trời mọc', 2, 'squat', 'up'], frog: ['Ếch gọi mưa', 2, 'frog', 'cactus'], brolly: ['Xòe ô', 2, 'wide', 'roof'],
+  drum: [vi`Gõ trống hội`, 1, 'upL', 'upR'], bird: [vi`Cánh chim núi`, 1, 'wide', 'vee'], fan: [vi`Quạt thóc`, 1, 'fanL', 'fanR'], lamp: [vi`Thả đèn`, 1, 'cactus', 'up'],
+  reap: [vi`Gặt lúa`, 2, 'sideL', 'sideR'], pass: [vi`Đèo dốc`, 2, 'slopeL', 'slopeR'], roof: [vi`Dựng nhà sàn`, 2, 'hips', 'roof'], sun: [vi`Mặt trời mọc`, 2, 'squat', 'up'], frog: [vi`Ếch gọi mưa`, 2, 'frog', 'cactus'], brolly: [vi`Xòe ô`, 2, 'wide', 'roof'],
 };
 
 // One letter per bar: capital = gold, '!' = freeze, '.' = catch your breath. First two bars are always free.
 const LETTER = { d: 'drum', b: 'bird', f: 'fan', l: 'lamp', r: 'reap', p: 'pass', h: 'roof', s: 'sun', e: 'frog', o: 'brolly' };
 export const SONGS = {
-  cho: { name: 'Chợ phiên', bpm: 100, chart: '..ppbbrrooB!ppllrrooL.ppssrrS' },
-  trong: { name: 'Trống hội', bpm: 116, chart: '..ddppffooD!bbssddhhF.eellffrrD!ddooL' },
-  den: { name: 'Đêm đèn lồng', bpm: 132, chart: '..ffddbbssF!lleeddrrL.ffbbhhooD!sseeffddB.llddF' },
+  cho: { name: vi`Chợ phiên`, bpm: 100, chart: '..ppbbrrooB!ppllrrooL.ppssrrS' },
+  trong: { name: vi`Trống hội`, bpm: 116, chart: '..ddppffooD!bbssddhhF.eellffrrD!ddooL' },
+  den: { name: vi`Đêm đèn lồng`, bpm: 132, chart: '..ffddbbssF!lleeddrrL.ffbbhhooD!sseeffddB.llddF' },
 };
 export const barsOf = (chart, ch) => [...chart].flatMap((c, i) => (c === ch ? [i] : []));
 
@@ -35,7 +36,7 @@ export function note(at, id, len, gold = false, extra = {}) {
   return { at, id, len, every, name, gold, hits, ...extra };
 }
 export const buildDance = (song) => [...song.chart].flatMap((c, i) => {
-  if (c === '.') return []; if (c === '!') return [{ at: i * 4, len: 4, freeze: true, name: 'Đứng im!', hits: [], still: 0, seen: 0 }];
+  if (c === '.') return []; if (c === '!') return [{ at: i * 4, len: 4, freeze: true, name: vi`Đứng im!`, hits: [], still: 0, seen: 0 }];
   return [note(i * 4, LETTER[c.toLowerCase()], 4, c !== c.toLowerCase())];
 });
 
@@ -51,7 +52,7 @@ export function match(body, pose) { // the weaker arm counts most: one arm right
 // When a pose may land, in seconds around its beat. Late is normal (camera plus reaction), but it must not reach the next pose.
 export const inWindow = (t, at, gap) => t > at - 0.12 && t < at + Math.min(0.45, 0.85 * gap);
 export const HIT = 0.7; // from here on a pose counts as done right
-export const RATES = [[0.8, 'Đỉnh!', 'gold'], [0.6, 'Đẹp!', ''], [0.4, 'Được!', ''], [0, 'Hụt nhịp', 'bad']];
+export const RATES = [[0.8, vi`Đỉnh!`, 'gold'], [0.6, vi`Đẹp!`, ''], [0.4, vi`Được!`, ''], [0, vi`Hụt nhịp`, 'bad']];
 export const rate = (s) => RATES.findIndex(([min]) => s >= min);
 export const noteScore = (n) => (n.freeze ? (n.seen ? n.still / n.seen : 0) : n.hits.reduce((a, h) => a + h.best, 0) / n.hits.length);
 export const worth = (n) => (n.gold ? 3 : n.freeze ? 2 : 1); // a perfect dance is always 10.000 points
@@ -72,7 +73,7 @@ export function figure(pose, arrow = false) {
 }
 export const ARROW = { l: '←', r: '→', u: '↑', d: '↓' };
 // poses cut into the snow walls of the ski game
-export const HOLES = { up: 'Hai tay lên', wide: 'Dang tay', fanL: 'Cối xay trái', fanR: 'Cối xay phải', slopeL: 'Chéo trái', slopeR: 'Chéo phải', upL: 'Tay trái lên', upR: 'Tay phải lên', squat: 'Ngồi dang tay' };
+export const HOLES = { up: vi`Hai tay lên`, wide: vi`Dang tay`, fanL: vi`Cối xay trái`, fanR: vi`Cối xay phải`, slopeL: vi`Chéo trái`, slopeR: vi`Chéo phải`, upL: vi`Tay trái lên`, upR: vi`Tay phải lên`, squat: vi`Ngồi dang tay` };
 // what is cut out for a pose: thick lines as [radius, [x, y], ...] in metres, x from the middle of the hole, y above the snow
 export function cutout({ arms, c }) {
   const low = c * 0.42, top = 1.5 - low, arm = (q, s) => { const x = s * 0.24 + Math.sin(q.a) * 0.34, y = top - Math.cos(q.a) * 0.34; return [0.26, [s * 0.24, top], [x, y], [x + Math.sin(q.b) * 0.5, y - Math.cos(q.b) * 0.5]]; };

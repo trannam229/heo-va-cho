@@ -1,4 +1,5 @@
 // PHẬP! Archery with your own two hands. Rules: range.js. Hands: hands.js. Place: valley.js. Bow: bow.js.
+import { vi, lang, stamp, LOCALE } from './lang.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -17,8 +18,8 @@ import { Guide } from './guide.js';
 import { mark } from './random.js';
 import * as track from './track.js';
 
-const { damp, lerp } = THREE.MathUtils, $ = (id) => document.getElementById(id), debug = new URLSearchParams(location.search).has('debug'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-const fmt = (n) => Math.round(n).toLocaleString('vi-VN'), V = (a) => new THREE.Vector3(...a);
+stamp(); const { damp, lerp } = THREE.MathUtils, $ = (id) => document.getElementById(id), debug = new URLSearchParams(location.search).has('debug'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+const fmt = (n) => Math.round(n).toLocaleString(LOCALE), V = (a) => new THREE.Vector3(...a);
 const show = (id, on) => { const e = $(id); if (e.hidden === on) e.hidden = !on; }, text = (id, v) => { const e = $(id); if (e.textContent !== String(v)) e.textContent = v; };
 // Recordings re-made with earshot, cut from audio/cung.mp3: [start, length] in seconds.
 const SOUNDS = { shot: [[0, 0.29], [0.54, 0.29], [1.08, 0.3], [1.629, 0.29]], thud: [[4.246, 0.71], [5.21, 0.31], [5.775, 0.34]], pot: [[6.366, 0.99], [7.602, 0.85]], glass: [[8.704, 1.12]], wood: [[10.08, 0.28], [10.612, 0.27]], splash: [[11.139, 0.63], [12.027, 0.56], [12.842, 0.61]], plunge: [[13.712, 1.34]], fire: [[15.304, 1.72]], rip: [[17.283, 1.1]], creak: [[18.64, 3]], gong: [[21.912, 7]] };
@@ -53,15 +54,15 @@ function setState(s) {
   audio.play(s === 'run' ? 'trong' : null); audio.mood.night = s === 'results' ? 1 : 0;
 }
 function fresh(practice) { for (const o of [...models.values(), ...flying.values(), ...stuck, ...dying.map((d) => d.o)]) o.removeFromParent(); models.clear(); flying.clear(); stuck.length = dying.length = 0; range = new Range({ practice }); aim.draw = 0; aim.held = false; }
-const guide = new Guide(), explain = (cam, done) => { guide.show('cung', { top: 'Thể thao', name: 'Bắn cung', cam, auto: cam, done }); guide.box.classList.toggle('flip', !archer.left); }; // flip: the figure holds the bow in the player's own hand
-function begin() { mark('cung'); fresh(false); count = 3.99; setState('count'); text('score', 0); combo(); if (!hands) { show('tip', true); text('tip', matchMedia('(pointer: coarse)').matches ? 'Chạm giữ để kéo dây, rê để ngắm, nhấc tay để bắn.' : 'Giữ chuột để kéo dây, thả để bắn. Hoặc phím mũi tên và phím cách.'); setTimeout(() => show('tip', false), 7000); } }
-function pause(on, why = 'Tạm dừng', sub = '') { if (on === paused || (on && state !== 'run')) return; paused = on; show('paused', on); text('pauseWhy', why); text('pauseSub', sub); audio.sleep(on); last = performance.now(); if (on) $('resume').focus(); }
+const guide = new Guide(), explain = (cam, done) => { guide.show('cung', { top: vi`Thể thao`, name: vi`Bắn cung`, cam, auto: cam, done }); guide.box.classList.toggle('flip', !archer.left); }; // flip: the figure holds the bow in the player's own hand
+function begin() { mark('cung'); fresh(false); count = 3.99; setState('count'); text('score', 0); combo(); if (!hands) { show('tip', true); text('tip', matchMedia('(pointer: coarse)').matches ? vi`Chạm giữ để kéo dây, rê để ngắm, nhấc tay để bắn.` : vi`Giữ chuột để kéo dây, thả để bắn. Hoặc phím mũi tên và phím cách.`); setTimeout(() => show('tip', false), 7000); } }
+function pause(on, why = vi`Tạm dừng`, sub = '') { if (on === paused || (on && state !== 'run')) return; paused = on; show('paused', on); text('pauseWhy', why); text('pauseSub', sub); audio.sleep(on); last = performance.now(); if (on) $('resume').focus(); }
 function home() { audio.sleep(false); camera.close(); hands = false; fresh(true); setState('menu'); }
 
 async function openCamera() {
-  audio.start(); audio.loadBank('audio/cung.mp3', SOUNDS); wake(); $('camBtn').disabled = true; text('camMsg', 'Đang xin quyền camera…');
+  audio.start(); audio.loadBank('audio/cung.mp3', SOUNDS); wake(); $('camBtn').disabled = true; text('camMsg', vi`Đang xin quyền camera…`);
   try { await camera.open(); track.once('camOk'); text('camMsg', ''); hands = true; step = hold = tried = 0; archer.reset(); archer.home = null; fresh(true); setState('lobby'); explain(true, (go) => go || home()); }
-  catch (e) { track.once('camBad'); delete document.body.dataset.how; text('camMsg', { NotAllowedError: 'Trình duyệt đang chặn camera. Cho phép camera ở thanh địa chỉ rồi bấm lại, hoặc chơi bằng chuột.', NotFoundError: 'Không tìm thấy camera. Bạn có thể chơi bằng chuột hoặc chạm.', NotReadableError: 'Camera đang được ứng dụng khác dùng. Đóng ứng dụng đó rồi thử lại.', Insecure: 'Camera chỉ chạy trên localhost hoặc HTTPS. Mở lại trang bằng địa chỉ https://' }[e.name] || 'Không mở được camera. Bạn có thể chơi bằng chuột hoặc chạm.'); }
+  catch (e) { track.once('camBad'); delete document.body.dataset.how; text('camMsg', { NotAllowedError: vi`Trình duyệt đang chặn camera. Cho phép camera ở thanh địa chỉ rồi bấm lại, hoặc chơi bằng chuột.`, NotFoundError: vi`Không tìm thấy camera. Bạn có thể chơi bằng chuột hoặc chạm.`, NotReadableError: vi`Camera đang được ứng dụng khác dùng. Đóng ứng dụng đó rồi thử lại.`, Insecure: vi`Camera chỉ chạy trên localhost hoặc HTTPS. Mở lại trang bằng địa chỉ https://` }[e.name] || vi`Không mở được camera. Bạn có thể chơi bằng chuột hoặc chạm.`); }
   $('camBtn').disabled = false;
 }
 let lock; async function wake() { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ } }
@@ -115,8 +116,8 @@ function handle(e) {
     if (T.k === 'lantern') { m.removeFromParent(); valley.burst(p, BITS.lantern, 12, 2.2); sparks(p, 60, [3, 1.2, 0.25], 4.5, 0.16, 1.1, -0.6); audio.sample('fire', { vol: 0.75, pan, rate: 1.3 }); }
     if (T.k === 'kite') { dying.push({ o: m, t: 0, k: 'kite', v: [T.dir * 2, 1, 0] }); valley.burst(p, BITS.kite, 12, 2.5); sparks(p, 20, [2, 0.7, 0.4], 3); audio.sample('rip', { vol: 0.9, pan, rate: 1.5 }); audio.sample('wood', { vol: 0.6, pan }); }
     if (T.k === 'carp') { m.removeFromParent(); splash(p, 26); valley.burst(p, BITS.carp, 20, 4); sparks(p, 90, [3, 1.8, 0.4], 6.5, 0.17, 1.2); audio.sample('plunge', { vol: 0.8, pan }); audio.fx('win'); } }
-  if (!range.practice) { const near = { straw: { 100: 'HỒNG TÂM!', 80: 'Đẹp!' }[e.base] ?? '', pot: 'Vỡ!', lantern: '', kite: 'Đứt dây!', carp: 'CÁ VÀNG! +5 giây' }[T.k]; pop(p, '+' + fmt(e.points), [near, e.m >= 28 && `${e.m} m`].filter(Boolean).join('  '), e.bull || T.k === 'carp' ? 'gold' : ''); text('score', fmt(range.score)); $('score').classList.remove('hit'); void $('score').offsetWidth; $('score').classList.add('hit'); if (e.bull || T.k === 'carp') text('live', near); }
-  else pop(p, 'PHẬP!', '', 'gold');
+  if (!range.practice) { const near = { straw: { 100: vi`HỒNG TÂM!`, 80: vi`Đẹp!` }[e.base] ?? '', pot: vi`Vỡ!`, lantern: '', kite: vi`Đứt dây!`, carp: vi`CÁ VÀNG! +5 giây` }[T.k]; pop(p, '+' + fmt(e.points), [near, e.m >= 28 && `${e.m} m`].filter(Boolean).join('  '), e.bull || T.k === 'carp' ? 'gold' : ''); text('score', fmt(range.score)); $('score').classList.remove('hit'); void $('score').offsetWidth; $('score').classList.add('hit'); if (e.bull || T.k === 'carp') text('live', near); }
+  else pop(p, vi`PHẬP!`, '', 'gold');
   audio.fx('hit', range.streak); if (e.bull || T.k === 'carp') { audio.fx('trick', 1); if (!calm.matches) slow = 0.3; } combo(); if (!calm.matches) shake = Math.max(shake, 0.25);
 }
 
@@ -125,17 +126,17 @@ const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
 function flow(dt) { // what happens next, outside the shooting itself
   const t = performance.now() / 1000;
   guide.step(dt); if (state === 'lobby' && !guide.open) {
-    const other = archer.left ? 'phải' : 'trái', ready = camera.ready && archer.ready(debug ? archer.string.seen : t); let msg, k = 0;
-    if (camera.error && !camera.ready) msg = 'Không tải được phần nhận dạng tay. Kiểm tra mạng rồi tải lại trang.';
-    else if (!camera.ready) { msg = 'Đang tải phần nhận dạng tay…'; k = camera.progress; }
-    else if (step === 0) { hold = clamp(hold + (ready && archer.held ? dt / 0.8 : -dt * 2), 0, 1); k = hold; msg = ready ? 'Nắm hai tay lại như đang cầm cung, rồi giữ yên' : 'Giơ cả hai tay vào khung hình'; if (hold >= 1) { archer.center(); archer.take(); step = 1; tried = 0; audio.fx('go'); } }
-    else { k = tried / 2; msg = !ready ? 'Giơ cả hai tay vào khung hình' : tried ? 'Hay lắm! Bắn thêm một mũi nữa' : archer.draw > 0.7 ? `Mở tay ${other} ra để bắn!` : archer.held ? `Kéo tay ${other} ra xa tay cầm cung` : `Nắm tay ${other} lại để cầm dây`; if (tried >= 2 && !range.arrows.length && (endAt += dt) > 0.9) begin(); }
+    const other = archer.left ? vi`phải` : vi`trái`, ready = camera.ready && archer.ready(debug ? archer.string.seen : t); let msg, k = 0;
+    if (camera.error && !camera.ready) msg = vi`Không tải được phần nhận dạng tay. Kiểm tra mạng rồi tải lại trang.`;
+    else if (!camera.ready) { msg = vi`Đang tải phần nhận dạng tay…`; k = camera.progress; }
+    else if (step === 0) { hold = clamp(hold + (ready && archer.held ? dt / 0.8 : -dt * 2), 0, 1); k = hold; msg = ready ? vi`Nắm hai tay lại như đang cầm cung, rồi giữ yên` : vi`Giơ cả hai tay vào khung hình`; if (hold >= 1) { archer.center(); archer.take(); step = 1; tried = 0; audio.fx('go'); } }
+    else { k = tried / 2; msg = !ready ? vi`Giơ cả hai tay vào khung hình` : tried ? vi`Hay lắm! Bắn thêm một mũi nữa` : archer.draw > 0.7 ? vi`Mở tay ${other} ra để bắn!` : archer.held ? vi`Kéo tay ${other} ra xa tay cầm cung` : vi`Nắm tay ${other} lại để cầm dây`; if (tried >= 2 && !range.arrows.length && (endAt += dt) > 0.9) begin(); }
     text('lobbyMsg', msg); $('ring').style.setProperty('--k', k); if (tried < 2) endAt = 0;
   }
-  if (state === 'count') { const n = Math.ceil(count); count -= dt; const m = Math.ceil(count); if (m !== n || !$('count').textContent) { if (m > 0 && m < 4) { text('count', m); audio.fx('tick'); audio.say(['Một', 'Hai', 'Ba'][m - 1]); } } if (count <= 0) { text('count', ''); archer.take(); setState('run'); audio.fx('go'); audio.sample('gong', { vol: 0.5 }); } }
+  if (state === 'count') { const n = Math.ceil(count); count -= dt; const m = Math.ceil(count); if (m !== n || !$('count').textContent) { if (m > 0 && m < 4) { text('count', m); audio.fx('tick'); audio.say([vi`Một`, vi`Hai`, vi`Ba`][m - 1]); } } if (count <= 0) { text('count', ''); archer.take(); setState('run'); audio.fx('go'); audio.sample('gong', { vol: 0.5 }); } }
   if (state === 'run') {
     const s = Math.ceil(range.left); if (s !== flow.s) { flow.s = s; text('clock', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); $('clock').classList.toggle('hurry', s <= 10); if (s <= 5 && s > 0) audio.fx('tick'); }
-    const seen = !hands || t - Math.max(archer.bow.seen, archer.string.seen) < 0.6; $('camBox').classList.toggle('lost', !seen); lostFor = seen || debug ? 0 : lostFor + dt; if (lostFor > 2) { lostFor = 0; pause(true, 'Tay bạn đâu rồi?', 'Giơ hai tay vào khung hình để chơi tiếp.'); }
+    const seen = !hands || t - Math.max(archer.bow.seen, archer.string.seen) < 0.6; $('camBox').classList.toggle('lost', !seen); lostFor = seen || debug ? 0 : lostFor + dt; if (lostFor > 2) { lostFor = 0; pause(true, vi`Tay bạn đâu rồi?`, vi`Giơ hai tay vào khung hình để chơi tiếp.`); }
     if (range.over && (endAt += dt) > 1.4) results(); else if (!range.over) endAt = 0;
   }
   if (state === 'results' && hands) { endAt += dt; }
@@ -143,7 +144,7 @@ function flow(dt) { // what happens next, outside the shooting itself
 function frame(now, forced) {
   if (state === 'run' && !paused) track.time(Math.min(1, (now - last) / 1000)); // real time, also where the picture is slow
   const raw = forced ?? Math.min(0.1, (now - last) / 1000); last = now; if (!forced) camera.tick(now);
-  if (paused) { if (hands && $('pauseWhy').textContent.startsWith('Tay bạn') && archer.ready(now / 1000)) { archer.take(); pause(false); } renderer.info.reset(); return; }
+  if (paused) { if (hands && $('pauseWhy').textContent.startsWith(vi`Tay bạn`) && archer.ready(now / 1000)) { archer.take(); pause(false); } renderer.info.reset(); return; }
   clock += raw; slow = Math.max(0, slow - raw); const dt = raw * (slow > 0 ? 0.35 : 1); flow(raw); if (paused) return;
   const shot = control(raw), can = state === 'run' ? range.left > 0 : state === 'lobby' && step === 1;
   if (shot && can && clock > loadedAt.t) shoot(shot); else if (shot && state === 'results' && endAt > 2 && shot.draw > 0.6 && document.activeElement !== $('nick')) begin();
@@ -172,16 +173,16 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch { return 
 const uuid = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
 let player = store.get('veo-player'), sent = null; if (!/^[0-9a-f-]{36}$/.test(player ?? '')) store.set('veo-player', (player = uuid())); // the same random id as the other games here
 async function send() { // when a run ends, and again if the name changes
-  if (!sent) return; const now = sent; let b = null; text('rRank', 'Đang tải bảng…');
+  if (!sent) return; const now = sent; let b = null; text('rRank', vi`Đang tải bảng…`);
   try { if (debug) throw 0; const r = await fetch('api/scores', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...now, pid: player, n: $('nick').value.trim().slice(0, NAME) }), keepalive: true, signal: AbortSignal.timeout(7000) }); if (!r.ok) throw r.status; b = await r.json(); } catch { /* shown below */ }
-  if (sent !== now) return; show('topTitle', !!b); text('rRank', b ? (b.all.some((e) => e.me) ? '' : 'Chưa vào top 10. Thử lại nhé!') : 'Không kết nối được bảng chung. Kỷ lục vẫn lưu trên máy này.');
-  $('top').replaceChildren(...(b?.all ?? []).slice(0, 10).map((e, i) => { const li = document.createElement('li'), cell = (tag, v) => { const c = document.createElement(tag); c.textContent = v; li.append(c); }; if (e.me) li.className = 'me'; cell('span', i + 1); cell('b', e.n || 'Cung thủ'); cell('em', fmt(e.v)); return li; }));
+  if (sent !== now) return; show('topTitle', !!b); text('rRank', b ? (b.all.some((e) => e.me) ? '' : vi`Chưa vào top 10. Thử lại nhé!`) : vi`Không kết nối được bảng chung. Kỷ lục vẫn lưu trên máy này.`);
+  $('top').replaceChildren(...(b?.all ?? []).slice(0, 10).map((e, i) => { const li = document.createElement('li'), cell = (tag, v) => { const c = document.createElement(tag); c.textContent = v; li.append(c); }; if (e.me) li.className = 'me'; cell('span', i + 1); cell('b', e.n || vi`Cung thủ`); cell('em', fmt(e.v)); return li; }));
 }
 function results() {
   const R = range, best = +store.get('phap-best') || 0, n = R.score ? 1 + (R.score >= 4000) + (R.score >= 10000) : 0; endAt = 0; setState('results'); audio.fx('win'); audio.sample('gong', { vol: 0.5 });
-  $('stars').dataset.n = n; $('stars').setAttribute('aria-label', `${n} trên 3 sao`); text('rScore', fmt(R.score)); text('rBest', R.score > best ? 'Kỷ lục mới của bạn!' : `Kỷ lục của bạn: ${fmt(best)}`); if (R.score > best) store.set('phap-best', R.score);
-  $('rows').replaceChildren(...[['Trúng', `${R.hits}/${R.shots} mũi tên`], ['Hồng tâm', R.bulls], ['Liên tiếp dài nhất', R.best], ['Phát xa nhất', `${R.far} m`]].flatMap(([a, b]) => [Object.assign(document.createElement('dt'), { textContent: a }), Object.assign(document.createElement('dd'), { textContent: b })]));
-  text('rHint', hands ? 'Hoặc kéo cung và thả để chơi lại ngay.' : ''); $('nick').value ||= store.get('veo-nick')?.slice(0, NAME) ?? ''; $('nick').placeholder = 'Cung thủ'; $('top').replaceChildren(); text('rRank', '');
+  $('stars').dataset.n = n; $('stars').setAttribute('aria-label', vi`${n} trên 3 sao`); text('rScore', fmt(R.score)); text('rBest', R.score > best ? vi`Kỷ lục mới của bạn!` : vi`Kỷ lục của bạn: ${fmt(best)}`); if (R.score > best) store.set('phap-best', R.score);
+  $('rows').replaceChildren(...[[vi`Trúng`, vi`${R.hits}/${R.shots} mũi tên`], [vi`Hồng tâm`, R.bulls], [vi`Liên tiếp dài nhất`, R.best], [vi`Phát xa nhất`, `${R.far} m`]].flatMap(([a, b]) => [Object.assign(document.createElement('dt'), { textContent: a }), Object.assign(document.createElement('dd'), { textContent: b })]));
+  text('rHint', hands ? vi`Hoặc kéo cung và thả để chơi lại ngay.` : ''); $('nick').value ||= store.get('veo-nick')?.slice(0, NAME) ?? ''; $('nick').placeholder = vi`Cung thủ`; $('top').replaceChildren(); text('rRank', '');
   sent = R.score ? { m: 'cung', v: R.score, h: 0, id: uuid() } : null; send(); $('again').focus({ preventScroll: true });
 }
 $('nick').oninput = () => store.set('veo-nick', $('nick').value.trim().slice(0, NAME)); $('nick').onchange = send; $('nick').onkeydown = (e) => { if (e.key === 'Enter') $('nick').blur(); };
@@ -189,12 +190,12 @@ $('nick').oninput = () => store.set('veo-nick', $('nick').value.trim().slice(0, 
 /* ---------- buttons ---------- */
 $('camBtn').onclick = openCamera; $('mouseBtn').onclick = () => { audio.start(); audio.loadBank('audio/cung.mp3', SOUNDS); wake(); hands = false; explain(false, (go) => go && begin()); }; $('back').onclick = home; $('quit').onclick = $('other').onclick = $('others').onclick = () => leave('tro'); $('random').onclick = () => leave('ngau'); $('again').onclick = begin; $('resume').onclick = () => { archer.take(); pause(false); }; $('pauseBtn').onclick = () => pause(true);
 $('skip').onclick = () => { if (!archer.home) { if (archer.bow.x === undefined) archer.home = { x: camera.aspect * (archer.left ? 0.42 : 0.58), y: 0.5 }; else archer.center(); } begin(); };
-$('mute').onclick = () => { const on = audio.toggle(); $('mute').dataset.on = on; $('mute').setAttribute('aria-label', on ? 'Tắt âm thanh' : 'Bật âm thanh'); };
+$('mute').onclick = () => { const on = audio.toggle(); $('mute').dataset.on = on; $('mute').setAttribute('aria-label', on ? vi`Tắt âm thanh` : vi`Bật âm thanh`); };
 const side = (left) => { archer.left = left; store.set('phap-side', left ? 'left' : 'right'); }; for (const r of document.querySelectorAll('input[name=side]')) { r.checked = r.value === (store.get('phap-side') ?? 'left'); r.onchange = () => side(r.value === 'left'); } archer.left = store.get('phap-side') !== 'right';
-document.addEventListener('visibilitychange', () => { if (debug) return; if (document.hidden) { if (state === 'run') pause(true, 'Bạn vừa rời trang'); else audio.sleep(true); } else { if (!paused) audio.sleep(false); if (lock?.released) wake(); } last = performance.now(); });
+document.addEventListener('visibilitychange', () => { if (debug) return; if (document.hidden) { if (state === 'run') pause(true, vi`Bạn vừa rời trang`); else audio.sleep(true); } else { if (!paused) audio.sleep(false); if (lock?.released) wake(); } last = performance.now(); });
 
-const from = location.hash.slice(1); if (['cam', 'phim'].includes(from)) { document.body.dataset.how = from; if (from === 'phim') text('mouseBtn', 'Chơi'); } // how they already chose to play on the other page
-const leave = (to) => { location.href = `./#${to}${hands || document.body.dataset.how === 'cam' ? '-cam' : ''}`; };
+const from = location.hash.slice(1); if (['cam', 'phim'].includes(from)) { document.body.dataset.how = from; if (from === 'phim') text('mouseBtn', vi`Chơi`); } // how they already chose to play on the other page
+const leave = (to) => { location.href = `./?lang=${lang}#${to}${hands || document.body.dataset.how === 'cam' ? '-cam' : ''}`; };
 setState('menu');
 if (debug) window.phap = { get range() { return range; }, get state() { return state; }, get quality() { return quality; }, set quality(q) { quality = q; resize(); }, get ema() { return ema; }, archer, camera, valley, bow, cam, scene, renderer, aim, ptr, view, begin, setState, shoot, results, fresh, set hands(h) { hands = h; }, go(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) frame(performance.now(), dt); return state; } };
 else renderer.setAnimationLoop(() => frame(performance.now())); // the browser stops this loop when the tab is hidden

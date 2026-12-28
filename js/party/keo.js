@@ -1,4 +1,5 @@
 // Kéo co: best of three bouts on one rope. Pull with the drum; throw both hands up just as the other one pulls, and he sits down.
+import { vi } from '../lang.js';
 import { Round, clamp, approach, dots, mix, secs, stars } from './base.js';
 // The rope's red flag stands at x metres, minus is towards player 1, who pulls to the left. A bout is won 2.4 m out, or by whoever is ahead when its 12 s are over.
 export const RULE = {
@@ -62,17 +63,17 @@ export class Game extends Round {
     const by = Math.abs(this.goal) < RULE.tie ? null : +(this.goal > 0), c = this.p[by]; this.phase = 'rest'; this.wait = RULE.rest; if (!c) return this.emit('draw', { last: this.n === 2 }); const over = ++c.won === RULE.need;
     if (c.pulls) c.pts += 1200 + Math.round(Math.abs(this.goal) * 250 + Math.max(0, RULE.time - this.bt) * 250) + (over && this.n < 2 ? 3300 : 0); this.emit('splash', { who: 1 - by, dunk, last: over || this.n === 2 }); // the seconds and the bout that were not needed are worth the pulls that would have been in them: dragging things out never pays
   }
-  hud() { const [a, b] = this.p.map((c) => c.won); return { a, b, mid: this.phase === 'pull' ? secs(RULE.time - this.bt) : '…', note: `Hiệp ${this.n + 1}`, bar: 0.5 - this.x / RULE.range / 2 }; }
+  hud() { const [a, b] = this.p.map((c) => c.won); return { a, b, mid: this.phase === 'pull' ? secs(RULE.time - this.bt) : '…', note: vi`Hiệp ${this.n + 1}`, bar: 0.5 - this.x / RULE.range / 2 }; }
   cue(i) { // "Dô!" comes 0.55 s before the beat, together with the drumstick: with 0.3 s whoever pulls when he reads it is always too late
-    const c = this.p[i], u = this.until; if (this.phase !== 'pull' || c.down > 0 || c.open !== null) return null; if (c.wrong > 1 || (c.wrong && !c.pulls)) return { icon: 'pull', word: i ? 'Kéo sang phải!' : 'Kéo sang trái!', kind: 'stop' };
-    if (c.tricks < 1 && c.pulls && this.t > 6 && this.ripe(i) >= 0.6) return { icon: 'up', word: 'Giơ tay, buông dây!', kind: 'now' };
+    const c = this.p[i], u = this.until; if (this.phase !== 'pull' || c.down > 0 || c.open !== null) return null; if (c.wrong > 1 || (c.wrong && !c.pulls)) return { icon: 'pull', word: i ? vi`Kéo sang phải!` : vi`Kéo sang trái!`, kind: 'stop' };
+    if (c.tricks < 1 && c.pulls && this.t > 6 && this.ripe(i) >= 0.6) return { icon: 'up', word: vi`Giơ tay, buông dây!`, kind: 'now' };
     const lost = this.k > 2 ? c.pulled < this.beats[this.k - 3] - 0.3 : this.n > 0 && !c.pulls; if (c.on >= 3 || (this.n === 2 && !lost)) return null; // three beats and not one pull: the hands go to the belly, or apart, or only one of them moves. Then say exactly what counts
-    return u < 0.55 || this.bt - (this.beats[this.k - 1] ?? -9) < 0.25 ? { icon: 'pull', word: lost ? (i ? 'Kéo sang phải!' : 'Kéo sang trái!') : 'Dô! Kéo!', kind: 'now' } : { icon: 'hold', word: lost ? 'Chụm hai tay!' : 'Nắm dây', kind: '' };
+    return u < 0.55 || this.bt - (this.beats[this.k - 1] ?? -9) < 0.25 ? { icon: 'pull', word: lost ? (i ? vi`Kéo sang phải!` : vi`Kéo sang trái!`) : vi`Dô! Kéo!`, kind: 'now' } : { icon: 'hold', word: lost ? vi`Chụm hai tay!` : vi`Nắm dây`, kind: '' };
   }
   result() {
-    const [x, y] = this.p, s = x.pts, both = (k) => `${x[k]} : ${y[k]}`, winner = x.won === y.won ? null : +(y.won > x.won), sub = 'Kéo co, hội xuân Sa Pa', big = `${x.won} : ${y.won}`;
-    if (this.solo) return { value: s, big, sub, winner, stars: stars(s, 4500, 8500), rows: [['Điểm', dots(s)], ['Kéo đúng trống', `${x.on} trên ${x.pulls}`], ['Đúng trống liền', x.best], ['Buông tay trúng', x.tricks], ['Ngã ngửa', x.falls]], stats: [[big.replaceAll(' ', ''), 'hiệp'], [x.tricks, 'cú buông tay'], [dots(s), 'điểm']] };
-    return { value: s, big, sub, winner, stars: stars(Math.max(x.pts, y.pts), 4500, 8500), rows: [['Hiệp thắng', big], ['Kéo đúng trống', both('on')], ['Đúng trống liền', both('best')], ['Buông tay trúng', both('tricks')]], stats: [[big.replaceAll(' ', ''), 'hiệp'], [both('on').replaceAll(' ', ''), 'đúng trống'], [both('tricks').replaceAll(' ', ''), 'cú buông tay']] };
+    const [x, y] = this.p, s = x.pts, both = (k) => `${x[k]} : ${y[k]}`, winner = x.won === y.won ? null : +(y.won > x.won), sub = vi`Kéo co, hội xuân Sa Pa`, big = `${x.won} : ${y.won}`;
+    if (this.solo) return { value: s, big, sub, winner, stars: stars(s, 4500, 8500), rows: [[vi`Điểm`, dots(s)], [vi`Kéo đúng trống`, vi`${x.on} trên ${x.pulls}`], [vi`Đúng trống liền`, x.best], [vi`Buông tay trúng`, x.tricks], [vi`Ngã ngửa`, x.falls]], stats: [[big.replaceAll(' ', ''), vi`hiệp`], [x.tricks, vi`cú buông tay`], [dots(s), vi`điểm`]] };
+    return { value: s, big, sub, winner, stars: stars(Math.max(x.pts, y.pts), 4500, 8500), rows: [[vi`Hiệp thắng`, big], [vi`Kéo đúng trống`, both('on')], [vi`Đúng trống liền`, both('best')], [vi`Buông tay trúng`, both('tricks')]], stats: [[big.replaceAll(' ', ''), vi`hiệp`], [both('on').replaceAll(' ', ''), vi`đúng trống`], [both('tricks').replaceAll(' ', ''), vi`cú buông tay`]] };
   }
 }
 

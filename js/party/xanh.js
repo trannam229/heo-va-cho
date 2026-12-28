@@ -1,4 +1,5 @@
 // Đèn xanh, đèn đỏ: run while the giant snow owl looks away, freeze when it turns its head. One, two or three people race a whole flock of villagers to the gate it sits on.
+import { vi, comma } from '../lang.js';
 import { Round, approach, clamp, dots, secs, stars } from './base.js';
 // `run` (see moves.js) is how fast arms and legs swing, in shoulder widths a second (SW/s). Measured with simulated people in nine rooms: standing still 0.3 to 1.1, a slow trot 0.9 to 1.5, jogging 1.6 to 2.2, fast 2.5 to 3.2, sprinting 3.3 to 4.1.
 export const RULE = {
@@ -75,16 +76,16 @@ export class Game extends Round {
     return { a, b, ...(c && { c }), mid: secs(this.left), bar: clamp(Math.max(...this.p.map((p) => p.d)) / RULE.length, 0, 1) };
   }
   cue(i) { // twice is enough; after that only those who miss it
-    const p = this.p[i]; if (p.done !== null || p.out) return null; if (this.phase !== 'green') return this.n < 2 || (this.frozen && p.v > 1) ? { icon: 'still', word: 'Đứng im!', kind: 'stop' } : null;
-    return p.ran < 9 && !this.n ? { icon: 'run', word: 'Chạy đi!', kind: 'now' } : p.idle > 1.6 ? { icon: 'run', word: p.hid > 0.5 ? 'Vung tay cao hơn!' : p.one ? 'Vung cả hai tay!' : p.e > p.still * 1.15 ? 'Vung mạnh lên!' : 'Chạy đi!', kind: 'now' } : null;
+    const p = this.p[i]; if (p.done !== null || p.out) return null; if (this.phase !== 'green') return this.n < 2 || (this.frozen && p.v > 1) ? { icon: 'still', word: vi`Đứng im!`, kind: 'stop' } : null;
+    return p.ran < 9 && !this.n ? { icon: 'run', word: vi`Chạy đi!`, kind: 'now' } : p.idle > 1.6 ? { icon: 'run', word: p.hid > 0.5 ? vi`Vung tay cao hơn!` : p.one ? vi`Vung cả hai tay!` : p.e > p.still * 1.15 ? vi`Vung mạnh lên!` : vi`Chạy đi!`, kind: 'now' } : null;
   }
   result() {
-    const P = this.p, s = this.solo, a = P[0], far = (p) => Math.min(RULE.length, Math.floor(spot(p))), time = (p) => (p.done === null ? 'chưa tới' : p.done.toFixed(1).replace('.', ',') + ' s'), join = (f) => P.map(f).join(' : ');
+    const P = this.p, s = this.solo, a = P[0], far = (p) => Math.min(RULE.length, Math.floor(spot(p))), time = (p) => (p.done === null ? vi`chưa tới` : p.done.toFixed(1).replace('.', comma) + ' s'), join = (f) => P.map(f).join(' : ');
     const best = [...P].sort((x, y) => (this.ahead(x, y) ? -1 : 1)), [x, y] = best, tie = x.done !== null && y.done !== null ? Math.abs(x.done - y.done) < 0.085 : x.done === y.done && Math.abs(spot(x) - spot(y)) < 0.15, rank = P.map((p) => this.place(tie && p === y ? x : p)); // two cameras' readings apart is no win, and shares the place
     const pay = (p, i) => Math.round(clamp(spot(p) / RULE.length, 0, 1) * (4500 + (2530 * (RULE.field - rank[i])) / (RULE.field - 1)) + (p.done === null ? 0 : 1500 + (RULE.time - p.done) * 170)), v = pay(a, 0);
-    return { value: v, head: s ? (rank[0] === 1 ? 'Nhất cả làng!' : rank[0] < 4 ? 'Lọt tốp ba!' : a.done !== null ? 'Về tới đích!' : 'Suýt nữa thôi!') : undefined, big: s ? `Hạng ${rank[0]}` : rank.join(' : '), sub: `Thứ hạng giữa ${RULE.field} bạn chạy đua`, winner: tie ? null : P.indexOf(x), stars: stars(s ? v : Math.max(...P.map(pay)), 3000, 9000),
-      rows: s ? [['Điểm', dots(v)], ['Hạng', `${rank[0]} trên ${RULE.field}`], ['Về đích', time(a)], ['Chạy được', `${far(a)} m`], ['Bị cú thổi bay', a.caught], ['Hạng của máy', rank[1]]] : [['Hạng', rank.join(' : ')], ['Về đích', join(time)], ['Chạy được, mét', join(far)], ['Bị cú thổi bay', join((p) => p.caught)]],
-      stats: s ? [[`${rank[0]}/${RULE.field}`, 'thứ hạng'], [a.done === null ? `${far(a)} m` : time(a), a.done === null ? 'chạy được' : 'về đích'], [dots(v), 'điểm']] : [[Math.min(...rank), 'hạng cao nhất'], [P.reduce((n, p) => n + p.caught, 0), 'lần bị thổi bay']] };
+    return { value: v, head: s ? (rank[0] === 1 ? vi`Nhất cả làng!` : rank[0] < 4 ? vi`Lọt tốp ba!` : a.done !== null ? vi`Về tới đích!` : vi`Suýt nữa thôi!`) : undefined, big: s ? vi`Hạng ${rank[0]}` : rank.join(' : '), sub: vi`Thứ hạng giữa ${RULE.field} bạn chạy đua`, winner: tie ? null : P.indexOf(x), stars: stars(s ? v : Math.max(...P.map(pay)), 3000, 9000),
+      rows: s ? [[vi`Điểm`, dots(v)], [vi`Hạng`, vi`${rank[0]} trên ${RULE.field}`], [vi`Về đích`, time(a)], [vi`Chạy được`, `${far(a)} m`], [vi`Bị cú thổi bay`, a.caught], [vi`Hạng của máy`, rank[1]]] : [[vi`Hạng`, rank.join(' : ')], [vi`Về đích`, join(time)], [vi`Chạy được, mét`, join(far)], [vi`Bị cú thổi bay`, join((p) => p.caught)]],
+      stats: s ? [[`${rank[0]}/${RULE.field}`, vi`thứ hạng`], [a.done === null ? `${far(a)} m` : time(a), a.done === null ? vi`chạy được` : vi`về đích`], [dots(v), vi`điểm`]] : [[Math.min(...rank), vi`hạng cao nhất`], [P.reduce((n, p) => n + p.caught, 0), vi`lần bị thổi bay`]] };
   }
 }
 

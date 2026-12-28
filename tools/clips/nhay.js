@@ -1,7 +1,7 @@
 // The three songs share these clips. In the game the cards with the moves are HTML over the picture, so stage() paints them into it: straight from the page's own #lane, only bigger.
 // stage(hero, song, beat): starts the song with arrow keys pressed in time and stops at that beat. chain: for "Nhớ điệu", the poses to remember, instead of drawing them by lot. zoom, x, y: the part of the picture to show; lane: how much bigger the cards are, 0 = none; line: where the hit line stands; hearts: show the lives; miss: hits (counted from 0) that nobody presses
 export const stage = async (hero, song, beat, { zoom = 1.4, x = 0.5, y = 0.5, lane = 1.7, line = 0.24, hearts = false, miss = [], chain } = {}) => {
-  veo.choose(hero); veo.pick('dance', song); document.getElementById('keyBtn').click(); await document.fonts.ready;
+  veo.choose(hero); veo.pick('dance', song); veo.begin(); await document.fonts.ready;
   window.keys = () => { const D = veo.D; if (veo.state === 'dance') D.notes.filter((n) => !n.show && !n.done).flatMap((n) => n.hits).forEach((h) => { h.no ??= miss.includes((window.asked = (window.asked ?? -1) + 1)); if (!h.no && !h.best && Math.abs(h.at * D.spb - D.t) < 0.03) veo.press(h.pose.key); }); };
   if (chain) { const { recallRound } = await import('/js/dance.js'), D = () => veo.D; while (veo.state !== 'dance') veo.go(1 / 40, 1 / 40); D().cards.forEach((e) => e.remove()); D().cards.clear(); D().chain = chain; D().round = recallRound(8, chain); D().notes = [...D().round.show, ...D().round.ask]; }
   while (!(veo.state === 'dance' && veo.D.beat >= beat)) { keys(); veo.go(1 / 40, 1 / 40); }

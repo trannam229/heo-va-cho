@@ -2,7 +2,7 @@
 // o: skill, second: how sure the first and the second player are, 0..1 (until may still change it: sure[1], sure[-1]); aim(G, side) -1..1; late: seconds before a player starts to run; zoom: a closer look; soft: the second player never smashes
 function start(hero, mode, until, aim, { skill = 1, second = 1, late = 0.3, zoom = 1, soft = false }) {
   veo.go(1 / 60); // one real picture with the pig first, as on the menu: the heroes share one fur shader, whoever is drawn first decides how all of them look
-  veo.choose(hero); veo.pick('smash', mode); document.getElementById('keyBtn').click();
+  veo.choose(hero); veo.pick('smash', mode); veo.begin();
   window.sure = { 1: skill, [-1]: second }; window.player = () => {
     const G = veo.G; if (veo.state !== 'rally') return;
     for (const side of G.duo ? [1, -1] : [1]) {

@@ -1,4 +1,5 @@
 // Giã bánh dày, the scene: a stone mortar between two heroes in the lantern-lit village. Granny Snow turns the dough, sticky rice steams on the clay stove, a buffalo calf has an eye on the cakes that fly out to the tray.
+import { vi } from '../lang.js';
 import { THREE, Scene, Crowd, paint, mesh, group, box, pole, ball, ring, cone, solid, glow, flat, SHAPES, COLORS, PLAY, damp, lerp, clamp, deck, lantern, tex, wool, benches, coat, egg, limb, hoop, turned } from './kit.js';
 import { RULE } from './gia.js';
 const { sin, cos, abs, min, max, PI } = Math, V3 = THREE.Vector3, up = [PI / 2, 0, 0], { pink, sun, teal, indigo, orange, dark } = COLORS;
@@ -118,11 +119,11 @@ export class View extends Scene {
     super.react(e, G); const { kit } = this;
     if (e.k === 'hit') { this.kick[e.who] = 1; this.since[e.who] = 0; this.pop = 1; this.nod = 1; this.flash = e.good ? 0.7 : 0.3; this.thud(e.combo); kit.stop(0.025); kit.puff(0, 0.75, 0.1, { n: 7 + min(8, e.combo), force: 1.6, up: 1.4, size: 0.16, life: 0.6, color: '#fff3df', grow: 0.7 }); if (e.good) { this.ripple(PLAY[e.who]); kit.burst(0, 0.8, 0.1, { n: 8 + min(18, e.combo), color: PLAY[e.who], force: 2.4, up: 2, size: 0.1 }); } if (e.combo % 5 === 0) this.crowd.cheer(0.35); }
     if (e.k === 'wait') { this.kick[e.who] = 1; kit.fx('drop'); }
-    if (e.k === 'clash') { this.jolt = [1, 1]; this.kick = [0, 0]; this.wow = 1; kit.shake(0.45); kit.stop(0.09); kit.fx('pock', 1); kit.fx('crash'); kit.burst(0, 1.1, 0.1, { n: 34, color: '#ffe08a', force: 4.5 }); kit.toast('Chày đụng nhau!', 'mỗi người một lượt', 'bad'); }
-    if (e.k === 'warn') { kit.fx('bell', 6); kit.toast('Dừng tay!', 'bà tuyết lật bánh', 'bad'); } if (e.k === 'turn') { kit.fx('bell', 9); this.flash = 1; this.joy = max(this.joy, 0.4); this.crowd.cheer(0.6); kit.toast('Lật xong!', `+${e.pts}, giã tiếp nào`, 'gold'); }
-    if (e.k === 'ouch') { this.kick[e.who] = 1; this.wow = 1.6; kit.shake(0.3); kit.stop(0.08); kit.fx('crash'); kit.puff(0, 0.8, 0, { n: 20, force: 2.2 }); kit.toast('Úi, trúng tay!', kit.name(e.who) + ' giã vội quá', 'bad'); }
-    if (e.k === 'cake') { this.grow = 0; this.shown = 0; this.joy = 1; this.crowd.cheer(1.2); for (const c of PLAY) this.ripple(c); kit.fx('gong', min(6, e.n)); kit.fx('cheer', 1); kit.burst(0, 0.9, 0.2, { n: 46, color: '#ffd88a', force: 3.6, up: 3, size: 0.16 }); kit.toast('Một chiếc bánh!', G.combo > 9 ? `${G.combo} nhịp liền` : `+${e.pts}`, 'gold'); if (e.n === 3) kit.photo('Giã bánh dày'); }
-    if (e.k === 'over') { this.joy = 1; kit.toast('Hết giờ!', G.cakes ? `được ${G.cakes} chiếc bánh` : 'lần sau nhanh tay hơn nhé', 'gold'); }
-    if (e.k === 'hot') { this.crowd.cheer(1.5); this.joy = 0.7; kit.toast('Nóng tay rồi!', 'giữ nhịp nhé', 'gold'); }
+    if (e.k === 'clash') { this.jolt = [1, 1]; this.kick = [0, 0]; this.wow = 1; kit.shake(0.45); kit.stop(0.09); kit.fx('pock', 1); kit.fx('crash'); kit.burst(0, 1.1, 0.1, { n: 34, color: '#ffe08a', force: 4.5 }); kit.toast(vi`Chày đụng nhau!`, vi`mỗi người một lượt`, 'bad'); }
+    if (e.k === 'warn') { kit.fx('bell', 6); kit.toast(vi`Dừng tay!`, vi`bà tuyết lật bánh`, 'bad'); } if (e.k === 'turn') { kit.fx('bell', 9); this.flash = 1; this.joy = max(this.joy, 0.4); this.crowd.cheer(0.6); kit.toast(vi`Lật xong!`, vi`+${e.pts}, giã tiếp nào`, 'gold'); }
+    if (e.k === 'ouch') { this.kick[e.who] = 1; this.wow = 1.6; kit.shake(0.3); kit.stop(0.08); kit.fx('crash'); kit.puff(0, 0.8, 0, { n: 20, force: 2.2 }); kit.toast(vi`Úi, trúng tay!`, kit.name(e.who) + vi` giã vội quá`, 'bad'); }
+    if (e.k === 'cake') { this.grow = 0; this.shown = 0; this.joy = 1; this.crowd.cheer(1.2); for (const c of PLAY) this.ripple(c); kit.fx('gong', min(6, e.n)); kit.fx('cheer', 1); kit.burst(0, 0.9, 0.2, { n: 46, color: '#ffd88a', force: 3.6, up: 3, size: 0.16 }); kit.toast(vi`Một chiếc bánh!`, G.combo > 9 ? vi`${G.combo} nhịp liền` : `+${e.pts}`, 'gold'); if (e.n === 3) kit.photo(vi`Giã bánh dày`); }
+    if (e.k === 'over') { this.joy = 1; kit.toast(vi`Hết giờ!`, G.cakes ? vi`được ${G.cakes} chiếc bánh` : vi`lần sau nhanh tay hơn nhé`, 'gold'); }
+    if (e.k === 'hot') { this.crowd.cheer(1.5); this.joy = 0.7; kit.toast(vi`Nóng tay rồi!`, vi`giữ nhịp nhé`, 'gold'); }
   }
 }

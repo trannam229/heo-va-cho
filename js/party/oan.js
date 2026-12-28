@@ -1,4 +1,5 @@
 // Oẳn tù tì, and then the quicker hand: whoever wins the signs slams an inflatable hammer, whoever loses pulls a rice-cooker lid over the head.
+import { vi, comma } from '../lang.js';
 import { Round, clamp, mix, approach, dots, stars } from './base.js';
 export const RULE = {
   rounds: 8, final: 2, by: 34, // the last `final` rounds count double; they start early when the clock has passed `by`, so that a round with many draws still ends in time
@@ -98,17 +99,17 @@ export class Game extends Round {
     if (who.length) this.duels++; this.emit(k, { who: who[0] ?? null, on: this.att === null ? null : 1 - this.att, pts: first * w, quick, n: this.n, end: this.n + 1 === this.last }); this.pause(k);
   }
   pause(k, then = null) { this.phase = 'end'; this.done = k; this.then = then; this.until = this.t + RULE.rest[k]; }
-  hud() { const [a, b] = this.p.map((c) => c.score), s = this.phase; return { a, b, mid: `Ván ${Math.min(this.n, (this.last || 99) - 1) + 1}`, note: this.last ? 'gấp đôi!' : this.warm ? 'làm nóng' : 'oẳn tù tì', bar: s === 'chant' ? clamp((this.t - this.start) / (3 * this.beat), 0, 1) : s === 'show' ? 1 : s === 'duel' ? clamp((this.shut - this.t) / RULE.window, 0, 1) : 0 }; }
+  hud() { const [a, b] = this.p.map((c) => c.score), s = this.phase; return { a, b, mid: vi`Ván ${Math.min(this.n, (this.last || 99) - 1) + 1}`, note: this.last ? vi`gấp đôi!` : this.warm ? vi`làm nóng` : vi`oẳn tù tì`, bar: s === 'chant' ? clamp((this.t - this.start) / (3 * this.beat), 0, 1) : s === 'show' ? 1 : s === 'duel' ? clamp((this.shut - this.t) / RULE.window, 0, 1) : 0 }; }
   cue(i) {
-    const c = this.p[i], lost = !c.seen && this.calls > 1, learn = this.phase === 'duel' ? !c.knows[+(i === this.att)] : this.n < 2; if (this.phase === 'chant') return this.warm || lost ? { icon: 'hold', word: lost ? 'Giơ bàn tay ra trước' : 'Nắm tay chờ', kind: '' } : null;
-    if (this.phase === 'show') return !c.pick && (learn || lost) ? { icon: 'one', word: 'Ra búa, kéo, bao!', kind: 'now' } : null; if (this.phase !== 'duel') return null; if (this.t < c.daze) return { icon: 'still', word: c.daze === this.shown + RULE.wait ? 'Vội quá, khoan!' : 'Nhầm rồi!', kind: 'stop' };
-    const slow = this.t - this.shown > 1, k = clamp((this.shut - this.t) / RULE.window, 0, 1); if (i === this.att) return this.slam === null && (learn || slow) ? { icon: 'chop', word: 'Vung búa, đập!', kind: 'now', k } : null;
-    return this.guard === null && (learn || slow || c.nudge > 0) ? { icon: 'up', word: c.nudge > 0 ? 'Giơ cả hai tay!' : 'Giơ tay, che đầu!', kind: 'now', k } : null;
+    const c = this.p[i], lost = !c.seen && this.calls > 1, learn = this.phase === 'duel' ? !c.knows[+(i === this.att)] : this.n < 2; if (this.phase === 'chant') return this.warm || lost ? { icon: 'hold', word: lost ? vi`Giơ bàn tay ra trước` : vi`Nắm tay chờ`, kind: '' } : null;
+    if (this.phase === 'show') return !c.pick && (learn || lost) ? { icon: 'one', word: vi`Ra búa, kéo, bao!`, kind: 'now' } : null; if (this.phase !== 'duel') return null; if (this.t < c.daze) return { icon: 'still', word: c.daze === this.shown + RULE.wait ? vi`Vội quá, khoan!` : vi`Nhầm rồi!`, kind: 'stop' };
+    const slow = this.t - this.shown > 1, k = clamp((this.shut - this.t) / RULE.window, 0, 1); if (i === this.att) return this.slam === null && (learn || slow) ? { icon: 'chop', word: vi`Vung búa, đập!`, kind: 'now', k } : null;
+    return this.guard === null && (learn || slow || c.nudge > 0) ? { icon: 'up', word: c.nudge > 0 ? vi`Giơ cả hai tay!` : vi`Giơ tay, che đầu!`, kind: 'now', k } : null;
   }
   result() {
-    const [x, y] = this.p, v = this.p.map((c) => Math.round(Math.min(20000, c.value))), best = this.p.map((c) => (c.times.length ? Math.min(...c.times) : null)), sec = (t) => (t === null ? '–' : t.toFixed(2).replace('.', ',')), pair = (f) => (this.solo ? `${f(0)}` : `${f(0)} : ${f(1)}`), top = this.solo ? v[0] : Math.max(...v), quick = this.solo ? best[0] : best.filter((t) => t !== null).sort((a, b) => a - b)[0] ?? null, big = `${x.score} : ${y.score}`, points = this.solo ? [[dots(top), 'điểm']] : []; // two people are told one score only: quick hands could lose the round and still have more points
-    return { value: v[0], big, sub: 'Oẳn tù tì, đêm hội Sa Pa', winner: x.score === y.score ? null : +(y.score > x.score), stars: stars(top, 4500, 8500),
-      rows: [['Tỉ số', big], ['Đập trúng', pair((i) => this.p[i].hits)], ['Che kịp', pair((i) => this.p[i].blocks)], ['Búa chạm nắp nồi', x.clangs], ['Nhanh nhất, giây', pair((i) => sec(best[i]))], ...points.map(([n]) => ['Điểm', n])], stats: [[big.replaceAll(' ', ''), 'tỉ số'], [sec(quick), 'giây, nhanh nhất'], ...points] };
+    const [x, y] = this.p, v = this.p.map((c) => Math.round(Math.min(20000, c.value))), best = this.p.map((c) => (c.times.length ? Math.min(...c.times) : null)), sec = (t) => (t === null ? '–' : t.toFixed(2).replace('.', comma)), pair = (f) => (this.solo ? `${f(0)}` : `${f(0)} : ${f(1)}`), top = this.solo ? v[0] : Math.max(...v), quick = this.solo ? best[0] : best.filter((t) => t !== null).sort((a, b) => a - b)[0] ?? null, big = `${x.score} : ${y.score}`, points = this.solo ? [[dots(top), vi`điểm`]] : []; // two people are told one score only: quick hands could lose the round and still have more points
+    return { value: v[0], big, sub: vi`Oẳn tù tì, đêm hội Sa Pa`, winner: x.score === y.score ? null : +(y.score > x.score), stars: stars(top, 4500, 8500),
+      rows: [[vi`Tỉ số`, big], [vi`Đập trúng`, pair((i) => this.p[i].hits)], [vi`Che kịp`, pair((i) => this.p[i].blocks)], [vi`Búa chạm nắp nồi`, x.clangs], [vi`Nhanh nhất, giây`, pair((i) => sec(best[i]))], ...points.map(([n]) => [vi`Điểm`, n])], stats: [[big.replaceAll(' ', ''), vi`tỉ số`], [sec(quick), vi`giây, nhanh nhất`], ...points] };
   }
 }
 

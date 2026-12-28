@@ -1,5 +1,6 @@
 // Rock, paper or scissors from the 21 points of one hand. Pure maths: runs in the worker, on the page and in Node tests.
-export const SIGNS = { bua: 'Búa', keo: 'Kéo', bao: 'Bao' };
+import { vi } from './lang.js';
+export const SIGNS = { bua: vi`Búa`, keo: vi`Kéo`, bao: vi`Bao` };
 const sub = (a, b) => [a.x - b.x, a.y - b.y, (a.z ?? 0) - (b.z ?? 0)], angle = (u, v) => { const d = u[0] * v[0] + u[1] * v[1] + u[2] * v[2]; return Math.acos(Math.min(1, Math.max(-1, d / (Math.hypot(...u) * Math.hypot(...v) || 1)))); };
 // How straight each finger is, 0 curled to 1 straight: index, middle, ring, little. p: points in metres (or any even scale), z included.
 export function fingers(p) {

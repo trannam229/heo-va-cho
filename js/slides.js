@@ -10,6 +10,8 @@ const NHAY = of('nhay',
   { cam: 'Nhảy thẻ vàng: được điểm gấp ba', key: 'Bấm đúng thẻ vàng: điểm gấp ba', figs: [both(90, 176), both(168, 176)] },
   { cam: 'Nghe “Đứng im!” thì đừng nhúc nhích', key: 'Nghe “Đứng im!” thì buông phím', figs: [CALM] });
 
+// films with words in the picture: the English ones are in guide/en (EN=1 node tools/clips.mjs)
+export const WORDS = ['nhay-1', 'nhay-2', 'nhay-3', 'flags-3', 'xanh-3'];
 export const SLIDES = {
   classic: { note: 'Né đá, nhảy gỗ, bay cao', slides: of('classic',
     { cam: 'Bước sang bên để né đá và trâu', key: 'Bấm trái, phải để né đá và trâu', tap: 'Kéo ngang để né đá và trâu', figs: sway(1), caps: '←→' },

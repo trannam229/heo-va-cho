@@ -1,4 +1,5 @@
 // Múa lân: one lion, two people inside. Player 1 is the head, player 2 the rear, and all they do is hold their hands high or low. Bend the lion to the shape cut into every gate, stretch for the lettuce, bite!
+import { vi } from '../lang.js';
 import { Round, approach, clamp, dots, mix, secs, stars } from './base.js';
 const { abs, max, min } = Math;
 // An end of the lion is at h: 0 crawling, 0.5 upright, 1 on top of a pole. Hand heights are in shoulder widths, times in seconds.
@@ -99,20 +100,20 @@ export class Game extends Round {
   bitten(g, full) { const pts = Math.round((full ? RULE.bite + RULE.sync * (1 - abs(g.bit[0] - g.bit[1]) / RULE.together) : RULE.half) * (g.last ? RULE.last : 1)); this.pass(g); this.score += pts; this.bites++; g.bit.forEach((t, i) => { if (t !== null) this.ends[i].bites++; }); if (full) { this.streak++; this.best = max(this.best, this.streak); } this.emit('bite', { n: g.n, full, pts, last: g.last, who: full ? null : g.bit[0] !== null ? 0 : 1 }); }
   finish() { if (this.over) return; const g = this.next; if (g?.feast && g.bit.some((t) => t !== null)) this.bitten(g, false); this.rip = null; super.finish(); } // the whistle in the middle of a bite: what is in the mouth counts
 
-  hud() { return { mid: `${this.passed} cổng`, note: this.over ? 'Hết giờ!' : this.wait > 0 ? 'Chờ một chút nhé' : `${secs(this.left)} giây${this.streak > 2 ? ` · ${this.streak} lần liền` : ''}`, bar: this.t / this.time }; }
+  hud() { return { mid: vi`${this.passed} cổng`, note: this.over ? vi`Hết giờ!` : this.wait > 0 ? vi`Chờ một chút nhé` : vi`${secs(this.left)} giây${this.streak > 2 ? vi` · ${this.streak} lần liền` : ''}`, bar: this.t / this.time }; }
   // Tells what to do until somebody has done it a few times, and again after a crash
   cue(i) {
     const g = this.next; if (!g || this.over || this.wait > 0 || (this.solo && i)) return null; const own = this.solo ? [0, 1] : [i], E = own.map((k) => this.ends[k]), soon = g.at - this.t;
-    if (this.rip) return this.rip.t < 0.5 ? null : { icon: 'hold', word: this.solo ? 'Hai tay ngang nhau!' : 'Tay cao bằng nhau!', kind: 'now', k: clamp(this.rip.sew / RULE.sew, 0, 1) };
-    if (g.feast && soon < 1.6 && (g.last || E.some((e) => e.bites < 1) || E.some((e) => !e.swings))) { if (g.touched === null) return own.every((k) => this.ends[k].h > RULE.tall) ? { icon: 'hold', word: 'Giữ trên cao!', kind: '' } : { icon: 'up', word: 'Vươn thật cao!', kind: 'now', k: clamp(1 - soon / 1.6, 0, 1) }; return own.every((k) => g.bit[k] !== null) ? null : { icon: 'chop', word: 'Đớp! Hạ tay nhanh!', kind: 'now' }; }
-    if (!own.some((k) => this.awake(k))) return { icon: 'up', word: this.solo ? (E.some((e) => e.swings) ? 'Giơ cả hai tay!' : 'Giơ tay nâng lân!') : E[0].lone ? 'Giơ cả hai tay!' : E[0].h > 0.55 ? 'Giơ cao hơn nữa!' : 'Giơ tay nâng lân!', kind: '' };
+    if (this.rip) return this.rip.t < 0.5 ? null : { icon: 'hold', word: this.solo ? vi`Hai tay ngang nhau!` : vi`Tay cao bằng nhau!`, kind: 'now', k: clamp(this.rip.sew / RULE.sew, 0, 1) };
+    if (g.feast && soon < 1.6 && (g.last || E.some((e) => e.bites < 1) || E.some((e) => !e.swings))) { if (g.touched === null) return own.every((k) => this.ends[k].h > RULE.tall) ? { icon: 'hold', word: vi`Giữ trên cao!`, kind: '' } : { icon: 'up', word: vi`Vươn thật cao!`, kind: 'now', k: clamp(1 - soon / 1.6, 0, 1) }; return own.every((k) => g.bit[k] !== null) ? null : { icon: 'chop', word: vi`Đớp! Hạ tay nhanh!`, kind: 'now' }; }
+    if (!own.some((k) => this.awake(k))) return { icon: 'up', word: this.solo ? (E.some((e) => e.swings) ? vi`Giơ cả hai tay!` : vi`Giơ tay nâng lân!`) : E[0].lone ? vi`Giơ cả hai tay!` : E[0].h > 0.55 ? vi`Giơ cao hơn nữa!` : vi`Giơ tay nâng lân!`, kind: '' };
     if (g.feast || soon > 2.6) return null; const off = own.filter((k) => (this.ends[k].good < 3 || this.ends[k].slip) && !this.fits(g, k)); if (!off.length) return null;
-    const side = (k) => { const to = this.goal(g, k), up = to > this.ends[k].h; return { up, word: to > 0.25 && to < 0.75 ? 'Ngang vai!' : up ? 'Giơ cao!' : 'Hạ thấp!' }; }, a = side(off[0]), b = off[1] === undefined ? a : side(off[1]), k = clamp(1 - soon / 2.6, 0, 1), now = soon < 1 ? 'now' : '';
-    if (!this.solo || (off.length === 2 && a.word === b.word)) return { icon: a.word === 'Ngang vai!' ? 'wide' : a.up ? 'up' : 'low', word: a.word, kind: now, k };
-    const o = off[0]; return { icon: a.up ? 'up' : 'low', word: `Tay ${o ? 'phải' : 'trái'} ${a.up ? 'lên' : 'xuống'}!`, kind: now, k };
+    const side = (k) => { const to = this.goal(g, k), up = to > this.ends[k].h; return { up, word: to > 0.25 && to < 0.75 ? vi`Ngang vai!` : up ? vi`Giơ cao!` : vi`Hạ thấp!` }; }, a = side(off[0]), b = off[1] === undefined ? a : side(off[1]), k = clamp(1 - soon / 2.6, 0, 1), now = soon < 1 ? 'now' : '';
+    if (!this.solo || (off.length === 2 && a.word === b.word)) return { icon: a.word === vi`Ngang vai!` ? 'wide' : a.up ? 'up' : 'low', word: a.word, kind: now, k };
+    const o = off[0]; return { icon: a.up ? 'up' : 'low', word: vi`Tay ${o ? vi`phải` : vi`trái`} ${a.up ? vi`lên` : vi`xuống`}!`, kind: now, k };
   }
   result() {
-    const s = Math.round(this.score), of = this.gates.length - 3, [a, b] = this.ends; return { value: s, big: `${this.passed} cổng`, sub: 'Múa lân đón Tết, Sa Pa', winner: null, stars: stars(s, 4000, 8500), rows: [['Điểm', dots(s)], ['Chui lọt cổng', `${this.passed} trên ${of}`], [this.solo ? 'Tay trái khít cổng' : 'Đầu lân khít cổng', `${a.fine} lần`], [this.solo ? 'Tay phải khít cổng' : 'Đuôi lân khít cổng', `${b.fine} lần`], ['Bắp cải đớp được', `${this.bites} trên 3`], ['Áo lân bị rách', `${this.rips} lần`]], stats: [[this.passed, 'cổng'], [this.bites, 'bắp cải'], [dots(s), 'điểm']] };
+    const s = Math.round(this.score), of = this.gates.length - 3, [a, b] = this.ends; return { value: s, big: vi`${this.passed} cổng`, sub: vi`Múa lân đón Tết, Sa Pa`, winner: null, stars: stars(s, 4000, 8500), rows: [[vi`Điểm`, dots(s)], [vi`Chui lọt cổng`, vi`${this.passed} trên ${of}`], [this.solo ? vi`Tay trái khít cổng` : vi`Đầu lân khít cổng`, vi`${a.fine} lần`], [this.solo ? vi`Tay phải khít cổng` : vi`Đuôi lân khít cổng`, vi`${b.fine} lần`], [vi`Bắp cải đớp được`, vi`${this.bites} trên 3`], [vi`Áo lân bị rách`, vi`${this.rips} lần`]], stats: [[this.passed, vi`cổng`], [this.bites, vi`bắp cải`], [dots(s), vi`điểm`]] };
   }
 }
 

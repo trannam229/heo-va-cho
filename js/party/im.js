@@ -1,4 +1,5 @@
 // Im re!: shake while the buffalo sleeps to stuff your sack with presents, freeze when it opens an eye. Who moves gets caught.
+import { vi } from '../lang.js';
 import { Round, approach, clamp, dots, secs, stars } from './base.js';
 // Speeds in shoulder widths a second (SW/s), drift in shoulder widths. Measured with simulated people in six rooms: standing still reads as 0.2 to 0.95 SW/s, wild shaking as 3.4 to 5,
 // and somebody who stands still drifts 0.03 to 0.2 from the remembered pose.
@@ -53,16 +54,16 @@ export class Game extends Round {
       const other = this.p[1 - who], to = this.plays(other) ? 1 - who : null; p.sack -= n; p.lost += n; p.caught++; if (to !== null) other.sack += n; this.emit('caught', { who, n, to }); // nobody there to pick them up: the buffalo eats them
     }
   }
-  hud() { const [a, b] = this.p; return { a: a.sack, b: b.sack, mid: secs(this.left), note: this.over ? 'Hết giờ!' : this.frozen ? 'Im re!' : this.phase === 'warn' ? 'Suỵt…' : this.worth > 1 ? 'Quà nhân đôi' : 'Quẫy lấy quà', bar: this.left / this.time }; }
+  hud() { const [a, b] = this.p; return { a: a.sack, b: b.sack, mid: secs(this.left), note: this.over ? vi`Hết giờ!` : this.frozen ? vi`Im re!` : this.phase === 'warn' ? vi`Suỵt…` : this.worth > 1 ? vi`Quà nhân đôi` : vi`Quẫy lấy quà`, bar: this.left / this.time }; }
   cue(i) { // telling people twice is enough; after that only those who miss it
-    const p = this.p[i], stop = this.phase !== 'nap'; if (stop) return this.n < 2 || (this.frozen && (p.e > 1.5 || p.pause > 0)) ? { icon: 'still', word: 'Đứng im!', kind: 'stop' } : null;
-    return (this.n === 0 && p.got < 6) || (this.pt > 1.6 && !p.got) ? { icon: 'shake', word: 'Quẫy lên!', kind: 'now' } : null;
+    const p = this.p[i], stop = this.phase !== 'nap'; if (stop) return this.n < 2 || (this.frozen && (p.e > 1.5 || p.pause > 0)) ? { icon: 'still', word: vi`Đứng im!`, kind: 'stop' } : null;
+    return (this.n === 0 && p.got < 6) || (this.pt > 1.6 && !p.got) ? { icon: 'shake', word: vi`Quẫy lên!`, kind: 'now' } : null;
   }
   result() {
     const [a, b] = this.p, v = a.sack ? Math.min(20000, Math.round((a.sack + a.load) * 100)) : 0, s = this.solo, vs = (k) => `${a[k]} : ${b[k]}`;
-    return { value: v, big: s ? `${a.sack} quà` : vs('sack'), sub: 'Nhặt quà Tết bên trâu ngủ', winner: a.sack === b.sack ? null : +(b.sack > a.sack), stars: stars(s ? v : Math.max(a.sack, b.sack) * 100, 6000, 10500),
-      rows: s ? [['Điểm', dots(v)], ['Quà trong bao', a.sack], ['Bao của máy', b.sack], ['Im như tượng', a.still], ['Bị trâu bắt', a.caught], ['Quà lăn mất', a.lost]] : [['Quà trong bao', vs('sack')], ['Im như tượng', vs('still')], ['Bị trâu bắt', vs('caught')], ['Quà lăn mất', vs('lost')]],
-      stats: s ? [[a.sack, 'món quà'], [a.still, 'lần im re'], [dots(v), 'điểm']] : [[vs('sack'), 'món quà'], [vs('caught'), 'lần bị bắt']] };
+    return { value: v, big: s ? vi`${a.sack} quà` : vs('sack'), sub: vi`Nhặt quà Tết bên trâu ngủ`, winner: a.sack === b.sack ? null : +(b.sack > a.sack), stars: stars(s ? v : Math.max(a.sack, b.sack) * 100, 6000, 10500),
+      rows: s ? [[vi`Điểm`, dots(v)], [vi`Quà trong bao`, a.sack], [vi`Bao của máy`, b.sack], [vi`Im như tượng`, a.still], [vi`Bị trâu bắt`, a.caught], [vi`Quà lăn mất`, a.lost]] : [[vi`Quà trong bao`, vs('sack')], [vi`Im như tượng`, vs('still')], [vi`Bị trâu bắt`, vs('caught')], [vi`Quà lăn mất`, vs('lost')]],
+      stats: s ? [[a.sack, vi`món quà`], [a.still, vi`lần im re`], [dots(v), vi`điểm`]] : [[vs('sack'), vi`món quà`], [vs('caught'), vi`lần bị bắt`]] };
   }
 }
 

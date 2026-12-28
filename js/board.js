@@ -1,6 +1,7 @@
 // High scores, kept on this device only. Pure data and dates: no DOM, runs in Node for tests.
 // An entry: { m: mode, v: value, n: name, h: hero, t: time in ms }. Bigger v is always better (race times are stored negative).
-export const PERIODS = { day: 'Hôm nay', week: 'Tuần này', all: 'Mọi thời đại' };
+import { vi } from './lang.js';
+export const PERIODS = { day: vi`Hôm nay`, week: vi`Tuần này`, all: vi`Mọi thời đại` };
 export const SIZE = 10, NAME = 16;
 
 // When a period began, in the player's own time zone. Weeks start on Monday.

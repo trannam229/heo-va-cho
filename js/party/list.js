@@ -1,20 +1,21 @@
 // The party games: what the menu needs to know before any of them is loaded. Pure data.
 // kind: 'vs' (one winner) or 'coop' (one team). max: 3 where three can play, otherwise two. tap: one button is enough on a touch screen. edge: see prize()
+import { vi } from '../lang.js';
 import { dots } from './base.js';
 export const PARTY = {
-  gia: { name: 'Giã bánh dày', kind: 'coop' },
-  im: { name: 'Im re!', kind: 'vs', aid: 'trâu tha lỗi nhỏ, thêm quà', edge: 0.35 },
-  chim: { name: 'Chim bay', kind: 'vs', aid: 'giơ chậm hay thấp vẫn tính' },
-  mo: { name: 'Leo cột mỡ', kind: 'vs', aid: 'tay bám chắc hơn', edge: 0.35 },
-  canh: { name: 'Vỗ cánh đôi', kind: 'coop' },
-  trung: { name: 'Khiêng trứng', kind: 'coop' },
-  keo: { name: 'Kéo co', kind: 'vs', aid: 'kéo khỏe hơn', edge: 0.8 },
-  lan: { name: 'Múa lân', kind: 'coop' },
-  nhuom: { name: 'Nhuộm ruộng', kind: 'vs', aid: 'cọ to hơn' },
-  ca: { name: 'Câu cá khủng', kind: 'coop' },
-  gop: { name: 'Góp ngón', kind: 'coop' },
-  oan: { name: 'Oẳn tù tì', kind: 'vs', aid: 'búa và nắp nồi to hơn', edge: 0.35 },
-  xanh: { name: 'Đèn xanh, đèn đỏ', kind: 'vs', max: 3, tap: true, aid: 'chạy khỏe hơn' },
+  gia: { name: vi`Giã bánh dày`, kind: 'coop' },
+  im: { name: vi`Im re!`, kind: 'vs', aid: vi`trâu tha lỗi nhỏ, thêm quà`, edge: 0.35 },
+  chim: { name: vi`Chim bay`, kind: 'vs', aid: vi`giơ chậm hay thấp vẫn tính` },
+  mo: { name: vi`Leo cột mỡ`, kind: 'vs', aid: vi`tay bám chắc hơn`, edge: 0.35 },
+  canh: { name: vi`Vỗ cánh đôi`, kind: 'coop' },
+  trung: { name: vi`Khiêng trứng`, kind: 'coop' },
+  keo: { name: vi`Kéo co`, kind: 'vs', aid: vi`kéo khỏe hơn`, edge: 0.8 },
+  lan: { name: vi`Múa lân`, kind: 'coop' },
+  nhuom: { name: vi`Nhuộm ruộng`, kind: 'vs', aid: vi`cọ to hơn` },
+  ca: { name: vi`Câu cá khủng`, kind: 'coop' },
+  gop: { name: vi`Góp ngón`, kind: 'coop' },
+  oan: { name: vi`Oẳn tù tì`, kind: 'vs', aid: vi`búa và nắp nồi to hơn`, edge: 0.35 },
+  xanh: { name: vi`Đèn xanh, đèn đỏ`, kind: 'vs', max: 3, tap: true, aid: vi`chạy khỏe hơn` },
 };
 export const IDS = Object.keys(PARTY);
 // Alone, the computer gets sharper with every win (level() in game.js) and leaves fewer points to take. `edge` pays for that, or the better player would stand lower on the leaderboard. Tuned with test/scores.test.mjs. r: what result() returned; level: the computer's skill, 0.4 at first

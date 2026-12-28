@@ -1,4 +1,5 @@
 // Vỗ cánh đôi: one giant paper bird, two wings, one wing for each player. Beat together and it climbs; beat alone and it rolls over to the other side and turns.
+import { vi } from '../lang.js';
 import { Round, clamp, mix, approach, dots, stars } from './base.js';
 export const RULE = {
   window: 0.25, late: 0.1, // seconds between two wing beats that still count as one; how much later than the first one's camera picture the second one's may come in
@@ -71,15 +72,15 @@ export class Game extends Round {
     }
     for (let l; (l = this.lamps[this.lamp]) && this.s >= l.s; this.lamp++) { l.got = flown && hypot(l.x - this.x, l.h - this.h) <= RULE.reach; l.t = this.t; if (l.got) { this.lit++; this.score += RULE.pts.lamp; this.emit('lamp', { i: this.lamp, n: this.lit }); } }
   }
-  hud() { return { mid: `${this.ducks} vịt con`, note: this.streak > 2 ? `${this.streak} vòng liền` : `còn ${Math.ceil(this.left)} giây`, bar: clamp(this.s / RULE.path, 0, 1) }; }
+  hud() { return { mid: vi`${this.ducks} vịt con`, note: this.streak > 2 ? vi`${this.streak} vòng liền` : vi`còn ${Math.ceil(this.left)} giây`, bar: clamp(this.s / RULE.path, 0, 1) }; }
   // Only what still has to be learned: beat together, until two beats have worked, however long that takes; then who beats and who rests in a turn, until that wing has done it twice
   cue(i) {
     if (this.over || this.boost > 0) return null; const { side, t } = this.hint;
-    if (this.t < t) return (side > 0) === (i === 0) ? { icon: 'flap', word: 'Vỗ một mình!', kind: 'now' } : { icon: 'still', word: 'Nghỉ cánh!', kind: 'stop' };
-    return this.beats < 2 ? { icon: 'flap', word: this.t > 9 && !this.wing[i] ? 'Vỗ mạnh cả hai tay!' : this.solo ? 'Vỗ cánh!' : 'Cùng vỗ!', kind: 'now' } : null; // small flaps, or one arm only, are never heard: tell the one of the two whose wing has not moved yet
+    if (this.t < t) return (side > 0) === (i === 0) ? { icon: 'flap', word: vi`Vỗ một mình!`, kind: 'now' } : { icon: 'still', word: vi`Nghỉ cánh!`, kind: 'stop' };
+    return this.beats < 2 ? { icon: 'flap', word: this.t > 9 && !this.wing[i] ? vi`Vỗ mạnh cả hai tay!` : this.solo ? vi`Vỗ cánh!` : vi`Cùng vỗ!`, kind: 'now' } : null; // small flaps, or one arm only, are never heard: tell the one of the two whose wing has not moved yet
   }
   result() {
-    const s = Math.round(this.score), N = RULE.rings; return { value: s, big: `${this.ducks} vịt con`, sub: 'Vỗ cánh đôi, từ ruộng bậc thang về bản', winner: null, stars: stars(s, 4500, 8000), rows: [['Điểm', dots(s)], ['Vòng đèn', `${this.passed} trên ${N}`], ['Đèn lồng nhỏ', this.lit], ['Nhịp vỗ đều cánh', this.beats], ['Bay trúng giữa vòng', this.hearts], ['Vịt rơi dọc đường', this.lost]], stats: [[this.ducks, 'vịt con'], [`${this.passed}/${N}`, 'vòng đèn'], [dots(s), 'điểm']] };
+    const s = Math.round(this.score), N = RULE.rings; return { value: s, big: vi`${this.ducks} vịt con`, sub: vi`Vỗ cánh đôi, từ ruộng bậc thang về bản`, winner: null, stars: stars(s, 4500, 8000), rows: [[vi`Điểm`, dots(s)], [vi`Vòng đèn`, vi`${this.passed} trên ${N}`], [vi`Đèn lồng nhỏ`, this.lit], [vi`Nhịp vỗ đều cánh`, this.beats], [vi`Bay trúng giữa vòng`, this.hearts], [vi`Vịt rơi dọc đường`, this.lost]], stats: [[this.ducks, vi`vịt con`], [`${this.passed}/${N}`, vi`vòng đèn`], [dots(s), vi`điểm`]] };
   }
 }
 

@@ -4,6 +4,7 @@
 // Đôn: a young elephant from Buôn Đôn, violet jacket, Ê Đê brocade headband, a trunk that dances along.
 // Trăng: a moon bear (gấu ngựa), berry jacket carrying the pale crescent this species wears on its chest.
 // Hồng: a unicorn princess, pearl coat and spiral golden horn, a pink gown that hangs and swings over her legs, and pink wings that open when she flies.
+import { vi } from './lang.js';
 import * as THREE from 'three';
 import { clamp } from './pose.js';
 const { damp, lerp, smoothstep: ss } = THREE.MathUtils, V3 = THREE.Vector3;
@@ -73,11 +74,11 @@ const span = (m, a, b) => { m.position.copy(a); m.quaternion.setFromUnitVectors(
 
 const STOUT = { prof: [0.1, 0.2, 0.3, 0.37, 0.41, 0.4, 0.36], h: 0.62, fat: 1.18, stout: true };
 const KIND = {
-  man: { ...STOUT, name: 'Bé Mận', jacket: '#0f8f8c', jacket2: '#0b6b70', pants: '#2b2f5e', glove: '#e0a21d', boot: '#dfe4ee', sheet: '#c42a4e', scarf: '#17a398', lens: '#ff7a4a', iris: '#5a3a22', nose: '#d98f94', go: [0.255, -0.205, 0.42], eye: [0.105, 0.045, -0.258, 0.052] },
-  coc: { prof: [0.09, 0.2, 0.275, 0.3, 0.29, 0.275, 0.27], h: 0.68, fat: 1, stout: false, name: 'Đội trưởng Cộc', jacket: '#f25a12', jacket2: '#26306e', pants: '#23262f', glove: '#1d2230', boot: '#f3b51f', sheet: '#e9a51c', scarf: '#26306e', lens: '#3fa9ff', iris: '#7a4a16', nose: '#17131a', go: [0.155, -0.155, 0.75], eye: [0.085, 0.045, -0.2, 0.046] },
-  voi: { ...STOUT, fat: 1.3, name: 'Voi Đôn', jacket: '#6a4fc0', jacket2: '#43308c', pants: '#2c3a55', glove: '#ffc52e', boot: '#e9e2f5', sheet: '#5b3fb5', scarf: '#c42a4e', lens: '#35d0a5', iris: '#6b4426', nose: '#8d97a8', go: [0.245, -0.2, 0.5], eye: [0.135, 0.035, -0.232, 0.046] },
-  gau: { ...STOUT, name: 'Gấu Trăng', jacket: '#b8264f', jacket2: '#7c1838', pants: '#2a2f3d', glove: '#f3e6c4', boot: '#e8c27a', sheet: '#2f7fc4', scarf: '#e0a21d', lens: '#ffc52e', iris: '#8a5320', nose: '#17131a', go: [0.2, -0.175, 0.6], eye: [0.098, 0.035, -0.222, 0.044] },
-  hong: { prof: [], h: 0.66, fat: 0.86, stout: false, name: 'Công chúa Hồng', jacket: '#ff8fbe', jacket2: '#f9569b', pants: '#fbeaf2', glove: '#ffd0e1', boot: '#ff9cc4', sheet: '#ff8fbd', scarf: '#ff8fbd', iris: '#9a3fc4', nose: '#d9779c', eye: [0.108, 0.05, -0.178, 0.06] },
+  man: { ...STOUT, name: vi`Bé Mận`, jacket: '#0f8f8c', jacket2: '#0b6b70', pants: '#2b2f5e', glove: '#e0a21d', boot: '#dfe4ee', sheet: '#c42a4e', scarf: '#17a398', lens: '#ff7a4a', iris: '#5a3a22', nose: '#d98f94', go: [0.255, -0.205, 0.42], eye: [0.105, 0.045, -0.258, 0.052] },
+  coc: { prof: [0.09, 0.2, 0.275, 0.3, 0.29, 0.275, 0.27], h: 0.68, fat: 1, stout: false, name: vi`Đội trưởng Cộc`, jacket: '#f25a12', jacket2: '#26306e', pants: '#23262f', glove: '#1d2230', boot: '#f3b51f', sheet: '#e9a51c', scarf: '#26306e', lens: '#3fa9ff', iris: '#7a4a16', nose: '#17131a', go: [0.155, -0.155, 0.75], eye: [0.085, 0.045, -0.2, 0.046] },
+  voi: { ...STOUT, fat: 1.3, name: vi`Voi Đôn`, jacket: '#6a4fc0', jacket2: '#43308c', pants: '#2c3a55', glove: '#ffc52e', boot: '#e9e2f5', sheet: '#5b3fb5', scarf: '#c42a4e', lens: '#35d0a5', iris: '#6b4426', nose: '#8d97a8', go: [0.245, -0.2, 0.5], eye: [0.135, 0.035, -0.232, 0.046] },
+  gau: { ...STOUT, name: vi`Gấu Trăng`, jacket: '#b8264f', jacket2: '#7c1838', pants: '#2a2f3d', glove: '#f3e6c4', boot: '#e8c27a', sheet: '#2f7fc4', scarf: '#e0a21d', lens: '#ffc52e', iris: '#8a5320', nose: '#17131a', go: [0.2, -0.175, 0.6], eye: [0.098, 0.035, -0.222, 0.044] },
+  hong: { prof: [], h: 0.66, fat: 0.86, stout: false, name: vi`Công chúa Hồng`, jacket: '#ff8fbe', jacket2: '#f9569b', pants: '#fbeaf2', glove: '#ffd0e1', boot: '#ff9cc4', sheet: '#ff8fbd', scarf: '#ff8fbd', iris: '#9a3fc4', nose: '#d9779c', eye: [0.108, 0.05, -0.178, 0.06] },
 };
 export class Hero {
   constructor(kind, env) {

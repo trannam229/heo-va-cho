@@ -1,4 +1,5 @@
 // Góp ngón: a customer orders seven, and two people hold up fingers until the two numbers together are exactly seven. No speed, no strength: look, count, agree.
+import { vi, comma } from '../lang.js';
 import { Round, approach, clamp, dots, secs, stars } from './base.js';
 const { abs, ceil, floor, max, min, round } = Math;
 export const RULE = {
@@ -16,7 +17,7 @@ export const RULE = {
 // The sizes each kind of order may have
 export const SIZE = { easy: [2, 4], big: [5, 9], glove: [4, 9], twins: [4, 8], thief: [4, 8], all: [10, 10], quick: [2, 6] };
 const SPECIALS = ['glove', 'twins', 'thief', 'big', 'glove', 'thief', 'twins', 'big'];
-export const FOODS = ['bắp ngô', 'quả quýt', 'ống cơm lam', 'trứng nướng', 'xiên hồ lô'], GUESTS = ['tuyet', 'nghe', 'rai', 'canh']; // what they order; who comes: a snowman, a buffalo calf, an otter, a penguin granny
+export const FOODS = [vi`bắp ngô`, vi`quả quýt`, vi`ống cơm lam`, vi`trứng nướng`, vi`xiên hồ lô`], GUESTS = ['tuyet', 'nghe', 'rai', 'canh']; // what they order; who comes: a snowman, a buffalo calf, an otter, a penguin granny
 
 export class Game extends Round {
   constructor(o) {
@@ -96,14 +97,14 @@ export class Game extends Round {
   }
   cue(i) {
     if (this.over || (this.solo && i)) return null; const c = this.p[i], n = this.num(i), say = (icon, word, kind = '', k = 1) => ({ icon, word, kind, k });
-    if (this.phase === 'ask' && this.glove?.who === i) return say('still', 'Găng lo rồi!'); if (c.mute > 1.5) return say('one', 'Xòe rõ ngón tay!'); if (!c.known) return say('one', 'Giơ ngón tay!', 'now'); if (this.phase !== 'ask') return null; if (this.hold > 0) return this.served < 2 || this.slips ? say('still', 'Giữ yên!', 'stop', this.hold / this.need) : null;
-    const to = this.tip?.to[i]; if (to !== undefined) return n !== to ? say('one', to ? `Giơ ${to} ngón!` : 'Giơ nắm tay!', 'now') : say('still', 'Giữ nguyên!');
-    if (this.kind === 'twins') return say('one', 'Giơ bằng nhau!'); return (!this.served && !c.n) || (c.n === null && c.blind > 1.5) ? say('one', 'Giơ ngón tay!', 'now') : null;
+    if (this.phase === 'ask' && this.glove?.who === i) return say('still', vi`Găng lo rồi!`); if (c.mute > 1.5) return say('one', vi`Xòe rõ ngón tay!`); if (!c.known) return say('one', vi`Giơ ngón tay!`, 'now'); if (this.phase !== 'ask') return null; if (this.hold > 0) return this.served < 2 || this.slips ? say('still', vi`Giữ yên!`, 'stop', this.hold / this.need) : null;
+    const to = this.tip?.to[i]; if (to !== undefined) return n !== to ? say('one', to ? vi`Giơ ${to} ngón!` : vi`Giơ nắm tay!`, 'now') : say('still', vi`Giữ nguyên!`);
+    if (this.kind === 'twins') return say('one', vi`Giơ bằng nhau!`); return (!this.served && !c.n) || (c.n === null && c.blind > 1.5) ? say('one', vi`Giơ ngón tay!`, 'now') : null;
   }
 
-  hud() { return { mid: `${this.served} khách`, note: this.over ? (this.left ? 'Dọn hàng thôi!' : 'Hết giờ!') : this.closing ? `Khách cuối · ${secs(this.left)} giây` : `${secs(this.left)} giây${this.streak > 1 ? ` · ${this.streak} khách liền` : ''}`, bar: this.phase === 'ask' ? clamp(this.wait / this.full, 0, 1) : this.phase === 'done' ? 1 : 0 }; }
+  hud() { return { mid: vi`${this.served} khách`, note: this.over ? (this.left ? vi`Dọn hàng thôi!` : vi`Hết giờ!`) : this.closing ? vi`Khách cuối · ${secs(this.left)} giây` : vi`${secs(this.left)} giây${this.streak > 1 ? vi` · ${this.streak} khách liền` : ''}`, bar: this.phase === 'ask' ? clamp(this.wait / this.full, 0, 1) : this.phase === 'done' ? 1 : 0 }; }
   result() {
-    const s = min(20000, round(this.score)), sec = this.quickest === null ? '–' : `${this.quickest.toFixed(1).replace('.', ',')} giây`; return { value: s, big: `${this.served} khách`, sub: 'Góp ngón, chợ đêm Sa Pa', winner: null, stars: stars(s, 4000, 8500), rows: [['Điểm', dots(s)], ['Khách được ăn', `${this.served} trên ${this.served + this.lost}`], ['Nhiều nhất liền một mạch', this.best], ['Món làm nhanh nhất', sec], ['Tự làm, không cần nhắc', `${this.own} món`]], stats: [[this.served, 'khách no bụng'], [this.best, 'khách liền mạch'], [dots(s), 'điểm']] };
+    const s = min(20000, round(this.score)), sec = this.quickest === null ? '–' : vi`${this.quickest.toFixed(1).replace('.', comma)} giây`; return { value: s, big: vi`${this.served} khách`, sub: vi`Góp ngón, chợ đêm Sa Pa`, winner: null, stars: stars(s, 4000, 8500), rows: [[vi`Điểm`, dots(s)], [vi`Khách được ăn`, vi`${this.served} trên ${this.served + this.lost}`], [vi`Nhiều nhất liền một mạch`, this.best], [vi`Món làm nhanh nhất`, sec], [vi`Tự làm, không cần nhắc`, vi`${this.own} món`]], stats: [[this.served, vi`khách no bụng`], [this.best, vi`khách liền mạch`], [dots(s), vi`điểm`]] };
   }
 }
 

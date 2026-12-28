@@ -1,4 +1,5 @@
 // The mountain: track shape, terrain chunks, scenery, sky and light, all driven by distance d (metres).
+import { vi } from './lang.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -279,7 +280,7 @@ export class World {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const x = c.getContext('2d');
     x.fillStyle = '#e6335a'; x.fillRect(0, 0, 1024, 160); x.fillStyle = '#ffc52e';
     for (let i = 0; i < 32; i++) for (const y of [0, 136]) { x.beginPath(); x.moveTo(i * 32, y); x.lineTo(i * 32 + 16, y + 24); x.lineTo(i * 32 + 32, y); x.fill(); }
-    x.fillStyle = '#fff'; x.font = '700 92px Bungee, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SA PA  ·  ĐÍCH', 512, 84);
+    x.fillStyle = '#fff'; x.font = '700 92px Bungee, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(vi`SA PA  ·  ĐÍCH`, 512, 84);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: '#7a4a2e' });
     for (const s of [-1, 1]) { const p = new THREE.Mesh(cyl(0.3, 0.36, 7.5, 8), wood); p.position.set(s * 8.4, 3.6, 0); g.add(p); }
