@@ -85,7 +85,7 @@ export class Bot {
   think(G, i) {
     const k = this.skill, R = this.rand, beat = G.bt + G.until, n = Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.283 * R()), c = G.p[i], o = G.p[1 - i], lead = G.goal * SIDE[i];
     const trick = c.cool <= Math.max(0, G.until - 0.3) && G.bt > 3 && G.bt - o.last < 1.7 && R() < mix(0.09, 0.34, k), shy = !trick && o.cool < G.until && R() < mix(0.02, 0.1, k) + Math.min(o.tricks, 2) * mix(0.03, 0.17, k); // once bitten: holds back when the other one could let go
-    const slow = G.solo && i ? 0.12 * (lead > 0.5) + 0.12 * Math.max(0, c.won - o.won) + Math.max(0, 0.55 - k) * 0.5 : 0; // alone with a person it eases off a little when it is ahead, and more at the low levels: that is where people play for the first time
+    const slow = G.solo && i && k <= 1 ? 0.12 * (lead > 0.5) + 0.12 * Math.max(0, c.won - o.won) + Math.max(0, 0.55 - k) * 0.5 : 0; // alone with a person it eases off a little when it is ahead (never at the impossible level, above 1), and more at the low levels: that is where people play for the first time
     const lazy = !trick && !shy && R() < mix(0.3, 0.02, k) + slow; // it catches its breath: hands away from the chest, for everybody to see
     return { beat, trick, at: beat + n * mix(0.2, 0.06, k) * (trick ? 1.5 : 1), skip: shy || lazy, lazy };
   }

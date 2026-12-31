@@ -12,4 +12,5 @@ export const MODES = {
 export const SLUG = {
   classic: 'do-deo', flags: 'dua-co', walls: 'tuong-dang', cho: 'cho-phien', trong: 'trong-hoi', den: 'dem-den-long', nho: 'nho-dieu', giai: 'cau-long', doi: 'cau-long-2-nguoi', ben: 'ben-cau', bia: 'dap-trong', cung: 'ban-cung', hoi: 'dai-hoi',
   gia: 'gia-banh-day', im: 'im-re', chim: 'chim-bay', mo: 'leo-cot-mo', canh: 'vo-canh-doi', trung: 'khieng-trung', keo: 'keo-co', lan: 'mua-lan', nhuom: 'nhuom-ruong', ca: 'cau-ca-khung', gop: 'gop-ngon', oan: 'oan-tu-ti', xanh: 'den-xanh-den-do', cheo: 'cheo-thuyen', boi: 'boi-loi',
+  tennis: 'tennis', pick: 'pickleball', chay: 'bong-chay', khang: 'danh-khang', kiem: 'dau-kiem', gon: 'bat-luan-luu', con: 'nem-con',
 };

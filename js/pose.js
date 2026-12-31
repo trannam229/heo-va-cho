@@ -2,6 +2,7 @@
 // Coordinates are mirrored (selfie view) and x is scaled by the aspect ratio, so 1 unit = image height.
 
 import { Moves } from './moves.js';
+import { Reach } from './stroke.js';
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, k) => a + (b - a) * k;
 const USED = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
@@ -49,13 +50,13 @@ class Swing {
 }
 
 export class Body {
-  constructor() { this.strokes = [new Swing('L'), new Swing('R')]; this.moves = new Moves(); this.reset(); }
+  constructor() { this.strokes = [new Swing('L'), new Swing('R')]; this.moves = new Moves(); this.reach = new Reach(); this.fine = false; this.reset(); } // fine: a sports game is on, hands are also tracked raw (stroke.js)
 
   reset() {
     this.present = false; this.lastSeen = -1e9; this.lm = null; this.f = null; this.base = null;
     this.steer = 0; this.crouch = 0; this.duck = false; this.pose = null; this.handsUp = false;
     this.jumpQueued = false; this.lastJump = -1e9; this.prevY = null; this.vy = 0; this.x = 0; this.motion = 0; this.settleTo = 0; this.tight = false; this.low = false; this.size = 0;
-    this.arms = { L: { a: -0.4, b: 0 }, R: { a: 0.4, b: 0 } }; this.swing = null; this.strokes.forEach((s) => s.reset()); this.moves.reset();
+    this.arms = { L: { a: -0.4, b: 0 }, R: { a: 0.4, b: 0 } }; this.swing = null; this.strokes.forEach((s) => s.reset()); this.moves.reset(); this.reach.reset();
   }
 
   takeSwing() { const s = this.swing; this.swing = null; return s; }
@@ -64,15 +65,16 @@ export class Body {
   // raw: 33 landmarks already mirrored and aspect-scaled. t in seconds.
   feed(raw, t, calibrating) {
     const fresh = !this.f || t - this.lastSeen > 1;
-    if (fresh) { this.f = {}; this.prevY = null; this.vy = 0; this.motion = 0; this.jumpQueued = false; this.base = null; this.settleTo = t + TUNE.settle; this.swing = null; this.strokes.forEach((s) => s.reset()); this.moves.reset(); } // back from out of view: maybe standing somewhere else
+    if (fresh) { this.f = {}; this.prevY = null; this.vy = 0; this.motion = 0; this.jumpQueued = false; this.base = null; this.settleTo = t + TUNE.settle; this.swing = null; this.strokes.forEach((s) => s.reset()); this.moves.reset(); this.reach.reset(); } // back from out of view: maybe standing somewhere else
     calibrating ||= t < this.settleTo;
     const dt = fresh ? 1 / 30 : clamp(t - this.lastSeen, 1 / 120, 0.2);
     this.lastSeen = t; this.present = true;
     const was = fresh ? null : this.lm, p = (this.lm = {});
     if (raw[11].x > raw[12].x) raw = raw.map((_, i) => raw[TWIN[i]]); // players face the screen. In a blurred picture, or when they look aside, the model may take them for somebody seen from behind and call everything left right
     if (was && this.base) { // the model sometimes calls the left hand right for a while: when both hands trade places in one frame, trade them back
-      const far = (a, b) => Math.hypot(raw[a].x - was[b].x, raw[a].y - was[b].y) / this.base.w; if ([15, 16].every((i) => raw[i].visibility > 0.4 && was[i].v > 0.4) && far(15, 15) > 0.7 && far(16, 16) > 0.7 && far(15, 16) < 0.35 && far(16, 15) < 0.35) { raw = raw.slice(); [raw[15], raw[16]] = [raw[16], raw[15]]; }
+      const far = (a, b) => Math.hypot(raw[a].x - was[b].x, raw[a].y - was[b].y) / this.base.w; if ([15, 16].every((i) => raw[i].visibility > 0.4 && was[i].v > 0.4) && far(15, 15) > 0.7 && far(16, 16) > 0.7 && far(15, 16) < 0.35 && far(16, 15) < 0.35) { raw = raw.slice(); [raw[15], raw[16]] = [raw[16], raw[15]]; if (raw[19] && raw[20]) [raw[19], raw[20]] = [raw[20], raw[19]]; }
     }
+    if (this.fine) { this.reach.feed(raw, t, this.base?.w ?? Math.max(0.03, Math.hypot(raw[12].x - raw[11].x, raw[12].y - raw[11].y)), this.base?.x ?? (raw[11].x + raw[12].x) / 2); this.moves.ev.push(...this.reach.take()); } // raw, so that nothing lags: the smoothing below is for steering and poses
     const mid = (raw[11].x + raw[12].x) / 2, wide = TUNE.stride * (this.base?.w ?? Math.hypot(raw[11].x - raw[12].x, raw[11].y - raw[12].y));
     for (const i of USED) {
       const f = (this.f[i] ??= [new OneEuro(), new OneEuro()]), own = i < 25 || Math.abs(raw[i].x - mid) < wide; // side by side, the model sometimes takes a neighbour's leg for one that is covered
@@ -137,7 +139,7 @@ export class Body {
 }
 
 export class PoseTracker {
-  constructor() { this.body = new Body(); this.mate = new Body(); this.third = new Body(); this.count = 1; this.calibrating = true; } // up to three players, from the left of the picture to the right
+  constructor() { this.body = new Body(); this.mate = new Body(); this.third = new Body(); this.count = 1; this.calibrating = true; this.fine = false; } // up to three players, from the left of the picture to the right
   get bodies() { return [this.body, this.mate, this.third].slice(0, this.count); }
   get duo() { return this.count > 1; }
   set duo(on) { this.count = on ? 2 : 1; }
@@ -155,7 +157,7 @@ export class PoseTracker {
     if (me) { this.feed(b, me, t); b.tight = 4.6 * b.base.w > aspect; } // too close to spread both arms
     else this.expire(t);
   }
-  feed(b, p, t) { const dt = t - b.lastSeen, on = dt > 0 && dt < 1; b.vx = on ? mix(b.vx, (p.x - b.px) / dt, 0.4) : 0; b.size = on ? mix(b.size, p.size, 0.4) : p.size; b.px = p.x; b.last = p.size; b.feed(p.m, t, this.calibrating); } // one bad picture (an arm across the face) must not change how big somebody is, or the next good ones look like somebody else. last: the size in the last picture, because the smoothed one lags behind somebody who comes closer
+  feed(b, p, t) { const dt = t - b.lastSeen, on = dt > 0 && dt < 1; b.vx = on ? mix(b.vx, (p.x - b.px) / dt, 0.4) : 0; b.size = on ? mix(b.size, p.size, 0.4) : p.size; b.px = p.x; b.last = p.size; b.fine = this.fine; b.feed(p.m, t, this.calibrating); } // one bad picture (an arm across the face) must not change how big somebody is, or the next good ones look like somebody else. last: the size in the last picture, because the smoothed one lags behind somebody who comes closer
   // The model may lose a player for a few pictures (a hand before the face is enough) and list somebody on the sofa behind instead. So during a game nobody becomes a player who is not about where that player was, and about as big. After a second out of sight they may come back anywhere.
   known(b, t) { return !!b.base && t - b.lastSeen < 1; }
   sure(b, t) { return !this.calibrating && this.known(b, t); }

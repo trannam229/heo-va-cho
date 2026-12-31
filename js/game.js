@@ -14,8 +14,8 @@ import { POSES, SONGS, HOLES, RECALL, RATES, buildDance, barsOf, match, rate, no
 import { Stage, STAGE, DECK } from './stage.js';
 import { Dust } from './dust.js';
 import { Court, racket, PLACE } from './court.js';
-import { Rally, LEVELS, TO, DUO, SIDE } from './rally.js';
-import { Party, PARTY, IDS, TEAM, lineup, prize, helped } from './party.js';
+import { Rally, TO, DUO, SIDE } from './rally.js';
+import { Party, PARTY, IDS, SKILL, TEAM, lineup, prize, helped } from './party.js';
 import * as audio from './audio.js';
 import { Guide } from './guide.js';
 import { SLIDES } from './slides.js';
@@ -170,7 +170,7 @@ const say = audio.say;
 function address(k) { const u = new URL(k ? SLUG[k] : '.', location.href), old = new URLSearchParams(location.search); old.delete('nguoi'); if (k && chairs(k)[0] < chairs(k)[1]) old.set('nguoi', want); u.search = old; if (u.href !== location.href) history.replaceState(null, '', u); document.title = k ? `${nameOf(k)} · ${TITLE_PAGE}` : TITLE_PAGE; }
 function setState(s) {
   if (s === 'menu' || s === 'pick') address(null); const from = state; state = s; document.body.dataset.state = s; document.body.dataset.game = game; document.body.dataset.mode = mode; document.body.classList.toggle('meeting', game === 'party' && two() && !['menu', 'pick', 'lobby'].includes(s));
-  show('menu', s === 'menu'); show('pick', s === 'pick'); show('lobby', s === 'lobby'); show('hud', ['count', 'run', 'finish', 'dance', 'rally', 'party'].includes(s)); show('lane', s === 'dance'); for (const id of ['cue1', 'cue2', 'cue3']) show(id, false); show('split', twin() || stacked()); document.body.classList.toggle('stacked', stacked()); if (stacked()) { text('berth1', vi`Mũi thuyền: ${party.kit.name(0)}`); text('berth2', vi`Đuôi thuyền: ${party.kit.name(1)}`); } show('race', busy()); document.body.classList.toggle('racing', racers.length > 1 && game === 'ski' && ['count', 'run', 'finish'].includes(s)); document.body.classList.toggle('duet', racers.length > 1 && game === 'dance' && ['count', 'dance'].includes(s)); show('meet', s === 'party' || (s === 'dance' && racers.length > 1)); const tap = ['dance', 'rally', 'party'].includes(s) && !S.body && matchMedia('(pointer: coarse)').matches, pair = tap && two(), many = heads() === 3; show('pads', tap); show('pads2', pair); show('pads3', tap && many); document.body.classList.toggle('twopads', pair); document.body.classList.toggle('trio', many); document.body.classList.toggle('onekey', game === 'party' && ['count', 'party'].includes(s) && !!PARTY[party.id]?.tap); show('stepIn', false); show('results', s === 'results'); show('camBox', camera.on && s !== 'menu' && s !== 'pick'); show('countdown', s === 'count'); show('paused', false); show('prompt', false); show('poses', false);
+  show('menu', s === 'menu'); show('pick', s === 'pick'); show('lobby', s === 'lobby'); show('hud', ['count', 'run', 'finish', 'dance', 'rally', 'party'].includes(s)); show('lane', s === 'dance'); for (const id of ['cue1', 'cue2', 'cue3']) show(id, false); divide(); show('race', busy()); document.body.classList.toggle('racing', racers.length > 1 && game === 'ski' && ['count', 'run', 'finish'].includes(s)); document.body.classList.toggle('duet', racers.length > 1 && game === 'dance' && ['count', 'dance'].includes(s)); show('meet', s === 'party' || (s === 'dance' && racers.length > 1)); const tap = ['dance', 'rally', 'party'].includes(s) && !S.body && matchMedia('(pointer: coarse)').matches, pair = tap && two(), many = heads() === 3; show('pads', tap); show('pads2', pair); show('pads3', tap && many); document.body.classList.toggle('twopads', pair); document.body.classList.toggle('trio', many); document.body.classList.toggle('onekey', game === 'party' && ['count', 'party'].includes(s) && !!PARTY[party.id]?.tap); show('stepIn', false); show('results', s === 'results'); show('camBox', camera.on && s !== 'menu' && s !== 'pick'); show('countdown', s === 'count'); show('paused', false); show('prompt', false); show('poses', false);
   if (playing()) track.start(mode, S.body, heads(), player); else if (s === 'finish' || s === 'results') track.end(true); else if (s !== 'count') track.end(false); // between the rounds of a tournament there is a countdown: still the same play
   if (s !== 'dance') audio.play(null); if (s === 'count') hud0();
   audio.mood.drums = s === 'run' || s === 'finish' || s === 'rally' || s === 'party' ? 1 : 0; if (s !== 'run') audio.mood.rush = 0;
@@ -195,7 +195,7 @@ async function openCamera() { // from the main screen: the browser asks once, th
 }
 let seen = ''; // the picture size the camera is open with
 async function eyes() { // the camera as the chosen game needs it. True if it is on and nobody has asked for something else meanwhile
-  const w = (wish = { camera: true }), size = String(lens()); audio.start(); wake(); if (fingers()) camera.loadHands();
+  const w = (wish = { camera: true }), size = String([...lens(), camera.fast]); audio.start(); wake(); if (fingers()) camera.loadHands();
   try {
     if (!camera.on || seen !== size) { camera.close(); await camera.open(...lens()); seen = size; const [eye] = camera.stream.getTracks(); if (eye) eye.onended = () => { if (state === 'results') camera.close(); else $('home').onclick(); tell(vi`Camera vừa bị ngắt. Kiểm tra dây rồi bật lại.`); }; } // a camera that is unplugged leaves its last picture behind, and a player who never moves again
     if (wish !== w) { camera.close(); return false; } // they play with keys by now
@@ -208,7 +208,7 @@ async function eyes() { // the camera as the chosen game needs it. True if it is
 let lock; async function wake() { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ } }
 
 function begin() {
-  wish = null; tell(''); guide.close(); if (game === 'party') return beginParty(); reset(); mark(mode); if (racers.length > 1) for (const h of cast().slice(0, players)) ready(h); if (game === 'smash') { G = new Rally(mode); for (let i = 0; i < (mode === 'giai' ? LEVELS.length : 1); i++) ready(rival(i)); sides = [stance(), stance()]; views.forEach((v) => (v.snap = true)); } for (const s of racers) s.body = camera.on; tracker.calibrating = true; count = 4; setState('count'); world.update(S.d, cam, clock, true);
+  wish = null; tell(''); guide.close(); if (game === 'party') return beginParty(); reset(); mark(mode); if (racers.length > 1) for (const h of cast().slice(0, players)) ready(h); if (game === 'smash') { G = new Rally(mode, undefined, tough); for (let i = 0; i < (mode === 'giai' ? G.foes.length : 1); i++) ready(rival(i)); sides = [stance(), stance()]; views.forEach((v) => (v.snap = true)); } for (const s of racers) s.body = camera.on; tracker.calibrating = true; count = 4; setState('count'); world.update(S.d, cam, clock, true);
 }
 
 /* ---------- keyboard and touch ---------- */
@@ -461,7 +461,7 @@ function summary() {
     if (mode === 'doi') { const [a, b] = G.points, i = a > b ? 0 : 1, w = heroes[[choice, rival()][i]].name; return { title, sub: vi`${w} thắng ${Math.max(a, b)} : ${Math.min(a, b)}`, value: 0, big: `${a} : ${b}`, stars: 3, rows: [[vi`Người thắng`, w], [vi`Loạt cầu dài nhất`, G.best], [vi`${heroes[choice].name} đập`, vi`${G.me.smashes} quả`], [vi`${heroes[rival()].name} đập`, vi`${G.op.smashes} quả`], fast], stats: [[`${a}:${b}`, vi`tỉ số`], [G.best, vi`chạm liền`], [Math.round(G.top), 'km/h']] }; }
     if (mode === 'ben') return { title, sub, value: G.hits, big: vi`${G.hits} chạm`, stars: of(G.hits, 25, 60), rows: [[vi`Loạt dài nhất`, G.best], [vi`Đúng khoảnh khắc`, G.perfect], fast], stats: [[G.hits, vi`lần chạm`], [G.best, vi`liền nhau`], [Math.round(G.top), 'km/h']] };
     if (mode === 'bia') return { title, sub, value: G.score, big: fmt(G.score), stars: of(G.targets, 5, 10), rows: [[vi`Trúng trống`, G.targets], [vi`Cú đập`, G.smashes], [vi`Đúng khoảnh khắc`, G.perfect], fast], stats: [[fmt(G.score), vi`điểm`], [G.targets, vi`trúng trống`], [Math.round(G.top), 'km/h']] };
-    const beaten = G.level + (G.champion ? 1 : 0); return { title, sub: G.champion ? vi`Vô địch giải làng!` : sub, value: G.score, big: fmt(G.score), stars: of(beaten, 1, 3), rows: [[vi`Đối thủ đã hạ`, `${beaten}/${LEVELS.length}`], [vi`Điểm ghi được`, G.won], [vi`Đập ăn điểm`, G.winners], [vi`Loạt cầu dài nhất`, G.best], fast], stats: [[fmt(G.score), vi`điểm`], [`${beaten}/${LEVELS.length}`, vi`đối thủ`], [Math.round(G.top), 'km/h']] }; }
+    const beaten = G.level + (G.champion ? 1 : 0); return { title, sub: G.champion ? vi`Vô địch giải làng!` : sub, value: G.score, big: fmt(G.score), stars: of(beaten, 1, 3), rows: [[vi`Đối thủ đã hạ`, `${beaten}/${G.foes.length}`], [vi`Điểm ghi được`, G.won], [vi`Đập ăn điểm`, G.winners], [vi`Loạt cầu dài nhất`, G.best], fast], stats: [[fmt(G.score), vi`điểm`], [`${beaten}/${G.foes.length}`, vi`đối thủ`], [Math.round(G.top), 'km/h']] }; }
   if (game === 'dance') { const c = D.counts; return { title: vi`QUẨY!`, sub: vi`${name}, đêm hội Sa Pa`, value: s, big: fmt(s), stars: of(s, 4500, 7500), rows: [[vi`Đỉnh`, c[0]], [vi`Đẹp`, c[1]], [vi`Được`, c[2]], [vi`Hụt nhịp`, c[3]], [vi`Chuỗi dài nhất`, D.max]], stats: [[fmt(s), vi`điểm`], [c[0], vi`lần đỉnh`], [D.max, vi`liền nhịp`]] }; }
   if (racers.length > 1) { const l = places(racers), n = l.map(nameOfRacer); return { title: vi`VÈO!`, head: vi`${n[0]} thắng!`, sub: vi`${name}, Fansipan → Sa Pa`, value: 0, big: mmss(l[0].time), stars: 3, rows: l.map((s, i) => [`${i + 1}. ${n[i]}`, mmss(s.time)]), stats: l.map((s, i) => [mmss(s.time), `${i + 1}. ${n[i]}`]) }; } // no line on the leaderboard: help for those behind makes the time no record
   if (mode === 'flags') { const t = Math.round((S.time + S.pen) * 10) / 10, all = S.items.filter((o) => o.gate).length; return { title: vi`VÈO!`, sub: vi`Đua cờ xuống Sa Pa`, value: -t, big: mmss(t), stars: 1 + (S.gates >= all * 0.7) + (S.gates >= all * 0.92), rows: [[vi`Cổng qua được`, `${S.gates}/${all}`], [vi`Bị cộng`, vi`${S.pen} giây`], top], stats: [[mmss(t), vi`thời gian`], [`${S.gates}/${all}`, vi`cổng cờ`]] }; }
@@ -470,6 +470,7 @@ function summary() {
 }
 /* ---------- high scores ---------- */
 const HERO = [vi`Bé Mận`, vi`Cộc`, vi`Voi Đôn`, vi`Gấu Trăng`, vi`Công chúa`], store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { if (!debug) try { localStorage.setItem(k, v); } catch { /* storage blocked: the board lasts until the page closes */ } } };
+let tough = [0, 1, 2, 3].find((n) => String(n) === store.get('veo-hard')) ?? 1; // the difficulty of whoever plays alone against the computer: easy, medium, hard, impossible
 let scores = null, mine = null, sent = null; // mine: this run in the local list. sent: the same run as sent to the shared board
 const shared = {}, uuid = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
 let player = store.get('veo-player'); if (!/^[0-9a-f-]{36}$/.test(player ?? '')) store.set('veo-player', (player = uuid())); // random, says nothing about who you are; lets the board keep one line per player
@@ -618,7 +619,7 @@ function react(e) {
   if (e.k === 'land') { audio.fx('drop'); dust(e.hard ? 24 : 10, e.at.x, 0.1, e.at.z, [1, 0.9, 0.7], 2.4); }
   if (e.k === 'point') { const good = e.who === 1 || G.duo; if (mode !== 'ben' && good) { court.joy = 1; audio.fx('cheer', e.hard ? 1.5 : 1); } if (G.duo) toast(vi`${who(e.who)} ghi điểm!`, `${G.points[0]} : ${G.points[1]}`, 'gold'); else if (mode === 'ben') toast(vi`Rơi cầu`, G.lives ? vi`còn ${G.lives} quả` : '', 'bad'); else toast(good ? vi`Ghi điểm!` : vi`Mất điểm`, good ? `+${fmt(e.pts)}` : '', good ? 'gold' : 'bad'); if (good && e.hard && S.photos.length < 3) { S.shotName = vi`Đập ăn điểm`; S.wantShot = S.p; } }
   if (e.k === 'target') { court.bang(e.i); audio.fx('gong', G.combo); toast(vi`Trúng trống!`, `+${fmt(e.pts)}${G.combo > 1 ? vi`, liền ${G.combo}` : ''}`, 'gold'); dust(40, e.at.x, 1, -5, [1, 0.72, 0.18], 6, 0.8, 0.2); if (S.photos.length < 3) { S.shotName = vi`Trúng trống`; S.wantShot = S.p; } }
-  if (e.k === 'beat') { toast(vi`Hạ ${who(-1)}!`, `+${fmt(500 * (e.level + 1))}`, 'gold'); audio.fx('win'); } if (e.k === 'meet') toast(who(-1), vi`trận ${e.level + 1} trong ${LEVELS.length}`, 'gold');
+  if (e.k === 'beat') { toast(vi`Hạ ${who(-1)}!`, `+${fmt(e.pts)}`, 'gold'); audio.fx('win'); } if (e.k === 'meet') toast(who(-1), vi`trận ${e.level + 1} trong ${G.foes.length}`, 'gold');
   if (e.k === 'over') { S.end = 0; if (e.champion) { audio.fx('win'); court.joy = 2; toast(G.duo ? vi`${who(G.points[0] > G.points[1] ? 1 : -1)} thắng!` : vi`Vô địch!`, '', 'gold'); if (!S.photos.length) { S.shotName = vi`Vô địch`; S.wantShot = S.p; } } else if (!S.photos.length) { S.shotName = MODES.smash[mode].name; S.wantShot = S.p; } }
 }
 function rally(dt, now) {
@@ -666,13 +667,17 @@ function drawTwin(dt) { // the same court twice, once from behind each player; s
 }
 
 // Two people in one boat: the same river twice, one picture above the other. The upper one belongs to the first player, in front in the boat, the lower one to the second, at the back
-const stacked = () => game === 'party' && ['count', 'party'].includes(state) && !!party.view?.stacked?.(party.G), halves = [0, 1].map(() => ({ eye: new THREE.Vector3(), look: new THREE.Vector3() }));
+const halved = (cols = stacked() === 'cols' && innerWidth > innerHeight) => { document.body.classList.toggle('cols', cols); document.body.classList.toggle('stacked', !!stacked() && !cols); }; // how the page lies over two pictures
+const divide = () => { show('split', twin() || !!stacked()); halved(); if (stacked()) party.view.berths(party.G).forEach((t, i) => text(`berth${i + 1}`, t)); }; addEventListener('resize', divide); // a phone that is turned may turn one picture into two
+const stacked = () => game === 'party' && ['count', 'party'].includes(state) && (party.view?.stacked?.(party.G) || false), halves = [0, 1].map(() => ({ eye: new THREE.Vector3(), look: new THREE.Vector3() }));
+const tele = () => (game === 'party' && ['count', 'party'].includes(state) && party.view?.tele) || 1; // a scene on a long field may ask for a longer lens (below 1), which brings the far side nearer
 function drawPair(dt) {
-  const w = innerWidth, h = innerHeight, vh = h / 2, aspect = w / vh, wide = clamp(1.25 - aspect, 0, 0.8), at = party.root.position, e = new THREE.Vector3(), l = new THREE.Vector3(), jolt = shake; cam.clearViewOffset(); renderer.setScissorTest(true);
+  const w = innerWidth, h = innerHeight, cols = stacked() === 'cols' && w > h, vw = cols ? w / 2 : w, vh = cols ? h : h / 2, aspect = vw / vh, wide = clamp(1.25 - aspect, 0, 0.8), at = party.root.position, // 'cols': side by side on a wide screen, one above the other on a tall one
+     e = new THREE.Vector3(), l = new THREE.Vector3(), jolt = shake; halved(cols); cam.clearViewOffset(); renderer.setScissorTest(true);
   halves.forEach((v, i) => {
     party.view.camera(e, l, party.G, wide, i); e.add(at); l.add(at); if (halves.snap) { v.eye.copy(e); v.look.copy(l); } else for (const [a, b] of [[v.eye, e], [v.look, l]]) a.set(damp(a.x, b.x, 9, dt), damp(a.y, b.y, 9, dt), damp(a.z, b.z, 9, dt));
-    cam.position.copy(v.eye); if (jolt) { cam.position.x += rand(jolt * 0.12); cam.position.y += rand(jolt * 0.12); } cam.aspect = aspect; cam.fov = lerp(62, 44, clamp((aspect - 0.9) / 1.6, 0, 1)); cam.lookAt(v.look); cam.updateProjectionMatrix(); world.sky.position.copy(cam.position); world.range.position.x = cam.position.x; world.range.position.z = cam.position.z; tone(vh * renderer.getPixelRatio());
-    const y = i ? 0 : vh; renderer.setViewport(0, y, w, vh); renderer.setScissor(0, y, w, vh); renderer.shadowMap.autoUpdate = !i; renderer.render(scene, cam); // the shadows are the same in both
+    cam.position.copy(v.eye); if (jolt) { cam.position.x += rand(jolt * 0.12); cam.position.y += rand(jolt * 0.12); } cam.aspect = aspect; cam.fov = lerp(62, 44, clamp((aspect - 0.9) / 1.6, 0, 1)) * tele(); cam.lookAt(v.look); cam.updateProjectionMatrix(); world.sky.position.copy(cam.position); world.range.position.x = cam.position.x; world.range.position.z = cam.position.z; tone(vh * renderer.getPixelRatio());
+    const x = cols ? i * vw : 0, y = cols || i ? 0 : vh; renderer.setViewport(x, y, vw, vh); renderer.setScissor(x, y, vw, vh); renderer.shadowMap.autoUpdate = !i; renderer.render(scene, cam); // the shadows are the same in both
   });
   halves.snap = false; renderer.shadowMap.autoUpdate = true; renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); cam.aspect = w / h; cam.fov = zoom(cam.aspect); cam.updateProjectionMatrix();
 }
@@ -680,8 +685,7 @@ function drawPair(dt) {
 /* ---------- party games ---------- */
 let order = lineup(); // the running order of the next tournament, drawn early so that its first game can load in time
 const ground = () => { world.clear(...(game !== 'party' ? [null] : party.view?.clear ?? [party.view?.open || state === 'results' ? party.place : null])); world.update(S.d, cam, clock, true); };
-// Alone, the computer hero starts gentle and follows the player: a win makes it a little sharper, a loss a little kinder.
-const level = (id) => (PARTY[id].kind === 'vs' ? clamp(+(store.get('lv-' + id) ?? 0.4), 0.2, 0.95) : 0.6);
+const level = (id) => (PARTY[id].kind === 'vs' ? SKILL[tough] : 0.6); // how well the computer plays with somebody alone: as chosen against them, always the same as their partner
 // One round after another: `S.cup` holds the running order and what each side has won. A single game is a cup of one.
 const blind = (id) => HANDS.includes(id) && camera.on && !camera.handsReady; // the model that reads hands is missing: a tournament goes without the games that need it
 function beginParty() {
@@ -692,8 +696,10 @@ function beginParty() {
 const FAILED = vi`Không tải được trò chơi. Kiểm tra mạng rồi thử lại, hoặc tải lại trang.`;
 // Rounds each has won more than the one who won least, for as long as the same heroes play.
 let wins = [], crew = ''; const aid = (id) => { const now = cast().slice(0, players).join(' '); if (crew !== (crew = now)) wins = cast().slice(0, players).map(() => 0); return players > 1 && PARTY[id].aid ? helped(wins) : [0, 0, 0]; };
+// The sports games (PARTY[id].fine) want every picture the camera has and hands tracked raw; all the others behave as they always have
+const tune = (id) => camera.quick((tracker.fine = game === 'party' && !!PARTY[id]?.fine));
 function nextParty() {
-  const c = S.cup, id = c.list[c.i], P = PARTY[id], help = aid(id), weak = help.flatMap((a, i) => (a > 0 ? party.kit.name(i) : [])).join(', '); c.weak = weak; party.start(id, players, level(id), undefined, help); mark(id); S.d = party.place; S.gone = false; S.end = 0; snap = halves.snap = true; ground(); if (c.list[c.i + 1]) party.load(c.list[c.i + 1]).catch(() => {});
+  const c = S.cup, id = c.list[c.i], P = PARTY[id], help = (tune(id), aid(id)), weak = help.flatMap((a, i) => (a > 0 ? party.kit.name(i) : [])).join(', '); c.weak = weak; party.start(id, players, level(id), undefined, help); mark(id); S.d = party.place; S.gone = false; S.end = 0; snap = halves.snap = true; ground(); if (c.list[c.i + 1]) party.load(c.list[c.i + 1]).catch(() => {});
   tracker.calibrating = true; count = 4; setState('count'); text('countdown', ''); say(P.name); if (mode !== 'hoi') return;
   rested = false; explain(id, { back: false, top: vi`Trò ${c.i + 1} trong ${c.list.length}${c.i ? (players === 2 ? ` · ${party.kit.name(0)} ${c.won[0]} : ${c.won[1]} ${party.kit.name(1)}` : vi` · ${fmt(c.score)} điểm`) : ''}` }); // the countdown waits until it is closed
 }
@@ -711,7 +717,7 @@ function upNext() {
 }
 function roundOver() {
   const c = S.cup, r = prize(party.id, party.G.result(), players === 1 ? level(party.id) : null), P = PARTY[party.id], last = c.i === c.list.length - 1, worth = last && c.list.length > 1 ? 2 : 1; c.last = r; c.score += r.value; let word = '';
-  if (P.kind === 'vs') { if (r.winner === null) word = vi`hòa`; else { if (players === 1) store.set('lv-' + party.id, (level(party.id) + (r.winner ? -0.1 : 0.1)).toFixed(2)); if (players > 1) { wins[r.winner]++; const low = Math.min(...wins); wins = wins.map((n) => Math.min(3, n - low)); } c.won[r.winner] += worth; word = vi`${party.kit.name(r.winner)} thắng`; } } else { if (r.stars > 1) { c.won[0] += worth; c.won[1] += worth; } word = '★'.repeat(r.stars); }
+  if (P.kind === 'vs') { if (r.winner === null) word = vi`hòa`; else { if (players > 1) { wins[r.winner]++; const low = Math.min(...wins); wins = wins.map((n) => Math.min(3, n - low)); } c.won[r.winner] += worth; word = vi`${party.kit.name(r.winner)} thắng`; } } else { if (r.stars > 1) { c.won[0] += worth; c.won[1] += worth; } word = '★'.repeat(r.stars); }
   c.rows.push([P.name, word]); if (last) { if (mode === 'hoi') party.load(order[0]).catch(() => {}); party.end(); results(); S.d = party.place; ground(); } else { c.i++; party.end(); nextParty(); }
 }
 function partySummary() {
@@ -756,7 +762,7 @@ function chase(V, e, l, wide, dt) {
 function follow(V, e, l, wide, dt) {
   V.eye.set(damp(V.eye.x, e.x, 7 + wide * 45, dt), damp(V.eye.y, e.y, 9, dt), damp(V.eye.z, e.z, 30, dt)); V.look.set(damp(V.look.x, l.x, 8 + wide * 45, dt), damp(V.look.y, l.y, 9, dt), damp(V.look.z, l.z, 30, dt));
 }
-const tilt = (V, dt) => (V.roll = damp(V.roll, state === 'run' && !calm ? -clamp(S.p.vu / 9, -1, 1) * 0.055 : 0, 4, dt)), zoom = (aspect) => (aspect < 1 ? 68 : 56) + (state === 'run' ? clamp(S.v - 17, 0, 12) * 1.1 : 0);
+const tilt = (V, dt) => (V.roll = damp(V.roll, state === 'run' && !calm ? -clamp(S.p.vu / 9, -1, 1) * 0.055 : 0, 4, dt)), zoom = (aspect) => (aspect < 1 ? 68 : 56) * tele() + (state === 'run' ? clamp(S.v - 17, 0, 12) * 1.1 : 0);
 function drawCamera(dt) {
   const wide = clamp(1.25 - cam.aspect, 0, 0.8), front = game === 'dance' || ['menu', 'lobby', 'results'].includes(state) || (state === 'finish' && S.end > 1);
   const d = S.d, e = new THREE.Vector3(), l = new THREE.Vector3();
@@ -831,37 +837,40 @@ $('resume').onclick = resume; $('pauseBtn').onclick = () => playing() && pause(v
 $('mute').onclick = () => { const on = audio.toggle(); $('mute').setAttribute('aria-label', on ? vi`Tắt âm thanh` : vi`Bật âm thanh`); $('mute').dataset.on = on; };
 /* ---------- the games to choose from ---------- */
 const GAMES = { ...Object.fromEntries(Object.entries(MODES).flatMap(([g, l]) => Object.keys(l).map((k) => [k, g]))), cung: 'cung' }, guide = new Guide(); let tile = null; // GAMES: which family each game belongs to. tile: the picture that was pressed last
-const SHELVES = [[vi`Thể thao`, ['classic', 'flags', 'walls', 'cung', 'giai', 'doi', 'ben', 'bia']], [vi`Nhảy theo nhạc`, [...Object.keys(SONGS), 'nho']], [vi`Trò hội làng`, ['hoi', ...IDS]]], LONG = { giai: vi`Cầu lông giải làng`, doi: vi`Cầu lông 2 người`, cung: vi`Bắn cung` };
-const chairs = (k) => (k === 'doi' ? [2, 2] : [1, ['ski', 'dance'].includes(GAMES[k]) ? 3 : GAMES[k] === 'party' ? PARTY[k]?.max ?? 2 : 1]), fits = (k, n) => n >= chairs(k)[0] && n <= chairs(k)[1], nameOf = (k) => LONG[k] ?? MODES[GAMES[k]][k].name;
+const SHELVES = [[vi`Thể thao`, ['classic', 'flags', 'walls', 'cung', 'giai', 'doi', 'ben', 'bia', ...IDS.filter((k) => PARTY[k].fine)]], [vi`Nhảy theo nhạc`, [...Object.keys(SONGS), 'nho']], [vi`Trò hội làng`, ['hoi', ...IDS.filter((k) => !PARTY[k].fine)]]], LONG = { giai: vi`Cầu lông giải làng`, doi: vi`Cầu lông 2 người`, cung: vi`Bắn cung` };
+const chairs = (k) => (k === 'doi' ? [2, 2] : [1, ['ski', 'dance'].includes(GAMES[k]) ? 3 : GAMES[k] === 'party' ? PARTY[k]?.max ?? 2 : 1]), fits = (k, n) => n >= chairs(k)[0] && n <= chairs(k)[1], foe = (k) => want === 1 && (k === 'giai' || k === 'hoi' || PARTY[k]?.kind === 'vs'), nameOf = (k) => LONG[k] ?? MODES[GAMES[k]][k].name;
+const TOUGH = [vi`Dễ`, vi`Trung bình`, vi`Khó`, vi`Không thể`];
 const LETTERS = { '←': 'A', '→': 'D', '↑': 'W', '↓': 'S' }, INNER = { '←': 'J', '→': 'L', '↑': 'I', '↓': 'K' };
 const explain = (k, more) => guide.show(k, { name: nameOf(k), cam: camera.on, auto: camera.on, hint: camera.on ? vi`${[vi`Giơ`, vi`Cả hai giơ`, vi`Cả ba giơ`][heads() - 1]} hai tay để chơi luôn` : '', keys: heads() === 1 ? [{}] : cast().slice(0, heads()).map((h, i) => ({ name: HERO[h], color: TEAM[i], map: i === heads() - 1 ? null : i ? INNER : LETTERS })), ...more });
 async function play(k) { // a game was chosen: set it up, show how it goes, start it
   tile = document.querySelector(`.tile[data-k=${k}]`); if (k === 'cung') { try { sessionStorage.setItem('veo-cast', JSON.stringify([want, choice, partner, third])); } catch { /* storage blocked */ } return void (location.href = `${SLUG.cung}?lang=${lang}` + (camera.on ? '#cam' : '#phim')); } audio.start(); wake(); leave(); pickGame(GAMES[k], k);
   setState('pick'); address(k); if (camera.on) { $('pick').inert = true; const ok = await eyes(); $('pick').inert = false; if (!ok) return; tracker.calibrating = true; hold = 0; setState('lobby'); }
-  const P = PARTY[k]; explain(k, { top: P ? (P.kind === 'coop' ? vi`Cùng một đội` : vi`Đấu với nhau`) : crowd() && two() ? vi`Đấu với nhau` : { ski: vi`Trượt tuyết`, dance: vi`Nhảy theo nhạc`, smash: vi`Cầu lông`, party: vi`Hội làng` }[game], done: (go) => { if (!go) $('back').onclick(); else if (!camera.on) { audio.start(); begin(); } } }); // in front of a camera the raised hands start it
+  const P = PARTY[k]; explain(k, { top: k !== 'hoi' && foe(k) ? vi`Đấu với máy, mức ${TOUGH[tough]}` : P ? (P.kind === 'coop' ? vi`Cùng một đội` : vi`Đấu với nhau`) : crowd() && two() ? vi`Đấu với nhau` : { ski: vi`Trượt tuyết`, dance: vi`Nhảy theo nhạc`, smash: vi`Cầu lông`, party: vi`Hội làng` }[game], done: (go) => { if (!go) $('back').onclick(); else if (!camera.on) { audio.start(); begin(); } } }); // in front of a camera the raised hands start it
 }
 for (const [name, list] of SHELVES) {
   const ul = document.createElement('ul'), h = Object.assign(document.createElement('h3'), { textContent: name }), s = document.createElement('section'); ul.className = 'tiles'; s.append(h, ul); $('shelves').append(s);
   for (const k of list) { const b = document.createElement('button'), [lo, hi] = chairs(k), part = (tag, t) => Object.assign(document.createElement(tag), { textContent: t }); b.className = 'tile'; b.dataset.k = k; b.onclick = () => play(k); b.append(Object.assign(new Image(640, 400), { loading: 'lazy', alt: '', src: `guide/${SLIDES[k].still ?? SLIDES[k].slides[0].clip}.webp` }), part('b', nameOf(k)), part('span', vi(SLIDES[k].note)), part('i', lo === hi ? vi`${lo} người` : vi`${lo}–${hi} người`)); const li = document.createElement('li'); li.append(b); ul.append(li); }
 }
 function pickMode(k) {
-  if (k !== mode && !wish?.camera) wish = null; if (!wish) tell(''); mode = k; party.end(); players = Math.min(want, crowd() ? 3 : PARTY[k]?.max ?? 2); if (tracker.count !== heads()) { tracker.count = heads(); tracker.mate.reset(); tracker.third.reset(); camera.people(heads()); } showMate();
+  if (k !== mode && !wish?.camera) wish = null; if (!wish) tell(''); mode = k; party.end(); tune(k); players = Math.min(want, crowd() ? 3 : PARTY[k]?.max ?? 2); if (tracker.count !== heads()) { tracker.count = heads(); tracker.mate.reset(); tracker.third.reset(); camera.people(heads()); } showMate();
   if (game === 'party') { const id = k === 'hoi' ? order[0] : k; if (!party.show(id)) party.load(id).then(() => { if (game === 'party' && mode === k && state === 'menu') pickMode(k); }, () => mode === k && !party.G && tell(FAILED)); } reset(); ground(); snap = true; }
 function pickGame(g, k = Object.keys(MODES[g])[0]) { game = g; pickMode(k); }
 for (const id of ['pads3', 'pads2']) $('pads').after(Object.assign($('pads').cloneNode(true), { id })); // on one touch screen: left half for the first player, right half for the second
 document.querySelectorAll('[id^=pads] button').forEach((e) => { const go = (on) => press(S.p, e.dataset.k, on, ['pads', 'pads2', 'pads3'].indexOf(e.parentNode.id)); e.onpointerdown = (ev) => { e.setPointerCapture(ev.pointerId); go(true); }; e.onpointerup = e.onpointercancel = () => go(false); });
 document.querySelectorAll('input[name=hero]').forEach((r) => (r.onchange = () => { choose(+r.value); showMate(); audio.fx('bell', choice * 3); }));
-function showMate() { document.querySelectorAll('input[name=players]').forEach((r) => (r.checked = +r.value === want)); show('mates', want > 1); show('thirds', want > 2); text('heroTitle', want > 1 ? vi`Bên trái` : vi`Nhân vật`); text('matesTitle', want > 2 ? vi`Ở giữa` : vi`Bên phải`); document.querySelectorAll('.tile').forEach((b) => b.classList.toggle('off', !fits(b.dataset.k, want))); document.querySelectorAll('input[name=mate]').forEach((r) => { r.checked = +r.value === partner; r.disabled = +r.value === choice; }); document.querySelectorAll('input[name=third]').forEach((r) => { r.checked = +r.value === third; r.disabled = +r.value === choice || +r.value === partner; }); if (two() || want > 1) ready(partner); if (want > 2) ready(third); }
+function showMate() { document.querySelectorAll('input[name=players]').forEach((r) => (r.checked = +r.value === want)); show('hard', want === 1); show('mates', want > 1); show('thirds', want > 2); text('heroTitle', want > 1 ? vi`Bên trái` : vi`Nhân vật`); text('matesTitle', want > 2 ? vi`Ở giữa` : vi`Bên phải`); document.querySelectorAll('.tile').forEach((b) => b.classList.toggle('off', !fits(b.dataset.k, want))); document.querySelectorAll('input[name=mate]').forEach((r) => { r.checked = +r.value === partner; r.disabled = +r.value === choice; }); document.querySelectorAll('input[name=third]').forEach((r) => { r.checked = +r.value === third; r.disabled = +r.value === choice || +r.value === partner; }); if (two() || want > 1) ready(partner); if (want > 2) ready(third); }
 document.querySelectorAll('input[name=mate]').forEach((r) => (r.onchange = () => { if (+r.value === third) third = partner; partner = +r.value; showMate(); audio.fx('bell', partner * 3); }));
 document.querySelectorAll('input[name=third]').forEach((r) => (r.onchange = () => { third = +r.value; showMate(); audio.fx('bell', third * 3); }));
 document.querySelectorAll('input[name=players]').forEach((r) => (r.onchange = () => { want = +r.value; showMate(); audio.fx('bell', want); }));
+const HARD = document.querySelectorAll('.hard input'), setHard = () => HARD.forEach((r) => (r.checked = +r.value === tough)); setHard(); // the same choice among the games and in the pop-up
+HARD.forEach((r) => (r.onchange = () => { tough = +r.value; store.set('veo-hard', tough); setHard(); audio.fx('bell', tough * 3); }));
 if (!debug) document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing()) pause(vi`Bạn vừa rời trang`); else audio.sleep(true); } else { if (!paused) audio.sleep(false); if (state !== 'menu') wake(); } // the browser lets the screen sleep again once the page has been hidden
   last = performance.now(); });
 try { const c = JSON.parse(sessionStorage.getItem('veo-cast')); if (c) { [want, choice, partner, third] = c; ready(choice); document.querySelector(`input[name=hero][value="${choice}"]`).checked = true; } } catch { /* storage blocked */ } // back from the archery page: the same people
-// Somebody comes in by the address of one game. Without the number of players in it (?nguoi=2) a pop-up asks for that; with it, or in a game that leaves no choice, the camera is asked for at once
+// Somebody comes in by the address of one game. Without the number of players in it (?nguoi=2) a pop-up asks for that; with it, or in a game that leaves no choice, the camera is asked for at once. The village cup is for one, but how hard it is remains to be chosen
 function enter(k, said) {
-  const door = $('door'), [lo, hi] = chairs(k), sure = lo === hi || (Number.isInteger(said) && fits(k, said)), at = () => { leave(); pickGame(GAMES[k], k); address(k); }; want = lo === hi ? lo : sure ? said : clamp(want, lo, hi);
-  $('doorPic').src = `guide/${SLIDES[k].still ?? SLIDES[k].slides[0].clip}.webp`; text('doorName', nameOf(k)); show('doorCount', lo < hi); for (const r of document.querySelectorAll('input[name=door]')) { r.parentNode.hidden = +r.value < lo || +r.value > hi; r.checked = +r.value === want; r.onchange = () => { want = +r.value; showMate(); at(); }; }
+  const door = $('door'), [lo, hi] = chairs(k), sure = (lo === hi && k !== 'giai') || (Number.isInteger(said) && fits(k, said)), at = () => { leave(); pickGame(GAMES[k], k); address(k); }; want = lo === hi ? lo : sure ? said : clamp(want, lo, hi);
+  $('doorPic').src = `guide/${SLIDES[k].still ?? SLIDES[k].slides[0].clip}.webp`; text('doorName', nameOf(k)); show('doorCount', lo < hi); show('doorHard', foe(k)); for (const r of document.querySelectorAll('input[name=door]')) { r.parentNode.hidden = +r.value < lo || +r.value > hi; r.checked = +r.value === want; r.onchange = () => { want = +r.value; showMate(); show('doorHard', foe(k)); at(); }; }
   let done = false; const go = () => { done = true; door.close(); play(k); }; // done: this game goes on, whatever closed the pop-up
   $('doorCam').onclick = async () => { at(); $('doorCam').disabled = true; tell(vi`Đang xin quyền camera…`); const ok = await eyes(); $('doorCam').disabled = false; if (done || !door.open) return; track.once(ok ? 'camOk' : 'camBad'); if (ok) go(); else address(k); }; // refused: the pop-up says why and stays, with the keys as the other way
   $('doorKeys').onclick = () => { wish = null; camera.close(); go(); }; door.onclose = () => { if (!done) { wish = null; camera.close(); tell(''); setState('pick'); } };

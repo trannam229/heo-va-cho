@@ -43,8 +43,8 @@ export const freeze = (s0) => () => shake(s0);
 // One, two or three people in front of one simulated camera, read the way the game reads them.
 export const ROOMS = { laptop: {}, seated: { cam: { height: 1.15 }, body: { z: 1.25, seat: 0.45 }, apart: 0.36 }, far: { body: { z: 3 } }, child: { body: { tall: 0.68, z: 1.9 } }, slow: { fps: 12, lag: 0.12 }, noisy: { jitter: 0.006 } };
 export class Room {
-  constructor({ cam = {}, body = {}, fps = 24, lag = 0.07, jitter, apart = 0.42, seed = 1, players = 1, sizes = [1, 1, 1] } = {}) {
-    Object.assign(this, { cam: { aspect: 4 / 3, ...cam }, body: { z: 2.3, ...body }, fps, lag, jitter, apart, players, sizes }); this.R = rand(seed); this.T = new PoseTracker(); this.T.count = players; this.t = 100; this.people = this.T.bodies;
+  constructor({ cam = {}, body = {}, fps = 24, lag = 0.07, jitter, apart = 0.42, seed = 1, players = 1, sizes = [1, 1, 1], fine = false } = {}) {
+    Object.assign(this, { cam: { aspect: 4 / 3, ...cam }, body: { z: 2.3, ...body }, fps, lag, jitter, apart, players, sizes }); this.R = rand(seed); this.T = new PoseTracker(); this.T.count = players; this.T.fine = fine; this.t = 100; this.people = this.T.bodies;
     this.run(3, () => still()); this.T.calibrating = false; this.people.forEach((b) => { b.moves.take(); b.takeSwing(); b.takeJump(); });
   }
   see(poses) { this.t += 1 / this.fps; this.T.update(poses.slice(0, this.players).flatMap((m, i) => (m ? [project({ ...this.body, tall: (this.body.tall ?? 1) * this.sizes[i], ...m, x: (m.x ?? 0) + (i - (this.players - 1) / 2) * 2 * this.apart }, this.cam, this.R, this.jitter)] : [])), this.cam.aspect, this.t);
@@ -53,3 +53,69 @@ export class Room {
   run(sec, move, watch) { for (let n = 0, N = Math.round(sec * this.fps); n < N; n++) { const s = (n + 1) / this.fps; this.see(Array.from({ length: this.players }, (_, i) => move(s, i))); watch?.(s, this.people.map((b) => read(b, this.t + this.lag))); } return this; }
   count(sec, move, pick, i = 0) { const got = []; this.run(sec, move, (s, inp) => inp[i].ev.forEach((e) => pick(e) && got.push({ s, ...e }))); return got; }
 }
+
+// ---- The sports games (PARTY[id].fine). Every movement takes the time since it began, winds up, strikes and recovers the way a person does.
+// Options: hand: 'L' | 'R' (the one that strikes), amp: size of the swing (0.3 = a third), dur: seconds the strike itself takes. X.at(o) is the moment the hand is fastest (the contact).
+// A key pose: { R: [x, y, forward, fx, fy], L: [...], yaw, x, down, lean }. x, y as in hands(); forward 0..1: the arm points at the camera; fx fy: the way the tool points (else the way of the forearm)
+const jerk = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * k * (k * (k * 6 - 15) + 10); };
+const HOME = { L: [-0.35, -0.75], R: [0.35, -0.75], yaw: 0, x: 0, down: 0, lean: 0 };
+const flip = (p) => ({ ...p, L: [-p.R[0], ...p.R.slice(1)].map((v, i) => (i === 3 ? -v : v)), R: [-p.L[0], ...p.L.slice(1)].map((v, i) => (i === 3 ? -v : v)), yaw: -(p.yaw ?? 0), x: -(p.x ?? 0), lean: -(p.lean ?? 0) });
+// (the curve of a path is for the striking hand, or for both on one grip)
+const blend = (a, b, k, bow) => { const n = (x = 0, y = 0) => x + (y - x) * k, h = (s) => { const p = a[s] ?? HOME[s], q = b[s] ?? HOME[s], held = s === 'R' || Math.hypot((a.L ?? HOME.L)[0] - (a.R ?? HOME.R)[0], (a.L ?? HOME.L)[1] - (a.R ?? HOME.R)[1]) < 0.45, w = held ? Math.sin(Math.PI * k) : 0; return [n(p[0], q[0]) + (bow?.[0] ?? 0) * w, n(p[1], q[1]) + (bow?.[1] ?? 0) * w, n(p[2], q[2]), ...(p[3] == null && q[3] == null ? [] : [n(p[3] ?? q[3], q[3] ?? p[3]), n(p[4] ?? q[4], q[4] ?? p[4])])]; }; return { L: h('L'), R: h('R'), yaw: n(a.yaw, b.yaw), x: n(a.x, b.x), down: n(a.down, b.down), lean: n(a.lean, b.lean) }; };
+// an arm pointing more and more at the camera: on the picture it shortens to almost nothing and the hand comes nearer
+function limb(k, [x, y, f = 0, fx, fy], tall) {
+  const s = k === 'L' ? -1 : 1, a = arm(k, x, y, tall), sx = s * 0.175 * tall, sy = 0.5 * tall, ex = sx + Math.sin(a.a) * U * tall, ey = sy - Math.cos(a.a) * U * tall, q = Math.min(1, Math.max(0, f)), at = (p, to) => mix(p, to, q);
+  return { a: a.a, b: 0, elbow: [at(ex, sx + (a.hand[0] - sx) * 0.3), at(ey, sy + (a.hand[1] - sy) * 0.3 - 0.05 * tall)], hand: [at(a.hand[0], sx + (a.hand[0] - sx) * 0.45), at(a.hand[1], sy + (a.hand[1] - sy) * 0.45)], ez: 0.02 + 0.24 * q, z: 0.06 + 0.45 * q, ...(fx == null ? {} : { point: [fx, fy] }) };
+}
+export const stance = ({ L = HOME.L, R = HOME.R, yaw = 0, x = 0, down = 0, lean = 0 }, tall = 1) => ({ arms: { L: limb('L', L, tall), R: limb('R', R, tall) }, yaw, x, down, lean });
+// legs: [seconds to get there, key pose, bend of the hands' path]
+function path(s, legs, hand = 'R') {
+  let a = legs[0][1], t = 0, p = null;
+  for (let i = 1; i < legs.length && !p; i++) { const [d, b, bow] = legs[i]; if (s < t + d) p = blend(a, b, jerk((s - t) / d), bow); t += d; a = b; }
+  p ??= blend(a, a, 1); return stance(hand === 'L' ? flip(p) : p);
+}
+// ready, wind up, wait, strike, recover. amp shrinks the strike about its middle
+function swing(windup, finish, { back = 0.45, hold = 0.1, dur = 0.22, bow, rest = 0.7, ready = HOME } = {}) {
+  const f = (s, o = {}) => {
+    const amp = o.amp ?? 1, d = o.dur ?? dur, mid = blend(windup, finish, 0.5), from = blend(mid, windup, amp), to = blend(mid, finish, amp);
+    return path(s, [[0, ready], [back, from], [hold, from], [d, to, bow && [bow[0] * amp, bow[1] * amp]], [0.25, to], [rest, ready]], o.hand);
+  };
+  f.at = (o = {}) => back + hold + (o.dur ?? dur) / 2; f.from = windup; f.to = finish; return f;
+}
+export const forehand = swing({ R: [1.5, -0.45, 0, 0.7, 0.3], L: [-0.1, -0.35], yaw: 0.55, down: 0.05 }, { R: [-0.55, 0.45, 0, -0.6, 0.6], L: [-0.8, -0.2], yaw: -0.4 }, { bow: [0, -0.15] });
+export const backhand = swing({ R: [-0.95, -0.55, 0, -0.9, 0.1], L: [-1.1, -0.6], yaw: -0.55, down: 0.05 }, { R: [0.95, 0.4, 0, 0.6, 0.6], L: [0.75, 0.35], yaw: 0.4 }); // two hands
+export const backhandOne = swing({ R: [-0.85, -0.4, 0, -0.9, 0.2], L: [-0.95, -0.45], yaw: -0.55 }, { R: [1.45, 0.25, 0, 0.9, 0.3], L: [-0.8, -0.6], yaw: 0.3 });
+export const slice = swing({ R: [-0.6, 0.45, 0, -0.5, 0.8], L: [-0.8, 0.2], yaw: -0.45 }, { R: [1.0, -0.65, 0, 0.9, -0.1], L: [-0.7, -0.4], yaw: 0.25 }, { dur: 0.26 });
+export const volley = swing({ R: [0.85, 0.15, 0.2, 0.2, 1] }, { R: [0.35, -0.3, 0.5, 0.1, 1] }, { back: 0.25, dur: 0.16 });
+export const dink = swing({ R: [0.75, -0.95, 0.2, 0.5, -0.8] }, { R: [0.15, -0.5, 0.45, 0.2, -0.3] }, { back: 0.3, dur: 0.3 });
+export const smash = swing({ R: [0.75, 0.7, 0, 0.3, -0.6], L: [-0.25, 1.35], yaw: 0.45 }, { R: [-0.45, -0.95, 0, -0.5, -0.7], L: [-0.45, 0.65], yaw: -0.4, lean: -0.08 }, { back: 0.5, bow: [0.1, 0.65], dur: 0.24 });
+// the other hand tosses the ball up, then the racket hand strikes it
+const toss = { R: [0.85, 0.15, 0, 0.3, 0.9], L: [-0.4, 1.35], yaw: 0.45, down: 0.08 }, tucked = { ...toss, L: [-0.45, 0.35] }, after = { R: [-0.55, -0.95, 0, -0.6, -0.6], L: [-0.45, -0.1], yaw: -0.45, lean: -0.08 };
+export const serve = (s, o = {}) => path(s, [[0, HOME], [0.35, { R: [0.5, -0.8], L: [-0.35, -0.9] }], [0.45, toss], [0.35, tucked], [o.dur ?? 0.24, after, [0.15, 1.3]], [0.25, after], [0.7, HOME]], o.hand);
+serve.at = (o = {}) => 1.15 + (o.dur ?? 0.24) / 2; serve.toss = 0.45; // when the other hand starts up
+export const batSwing = swing({ R: [0.85, 0.15, 0, 0.3, 1], L: [0.7, 0.05], yaw: 0.5 }, { R: [-0.85, -0.1, 0, -1, 0.2], L: [-1.0, -0.15], yaw: -0.6 }, { back: 0.5, dur: 0.2, bow: [0, -0.3], ready: { R: [0.75, 0.05, 0, 0.4, 0.9], L: [0.6, -0.05] } });
+// begins the swing and stops it half way: not a swing
+const cocked = { R: [0.85, 0.15, 0, 0.3, 1], L: [0.7, 0.05], yaw: 0.5 }, held = { R: [0.45, -0.1, 0, -0.3, 0.9], L: [0.3, -0.15], yaw: 0.2 };
+export const checkedSwing = (s, o = {}) => path(s, [[0, cocked], [0.3, cocked], [0.2, held], [0.25, held], [0.4, cocked]], o.hand);
+export const pitch = swing({ R: [1.05, 0.55], L: [-0.2, 0.0, 0.5], yaw: 0.8, down: 0.02 }, { R: [-0.45, -0.85, 0.2], L: [-0.4, -0.3, 0.3], yaw: -0.6, lean: -0.1, down: 0.1 }, { back: 0.6, dur: 0.24, bow: [0.25, 0.85] });
+// đánh khăng: scoop the small stick out of its hole; toss it and hit; tap one end and hit it as it spins up
+export const scoop = swing({ R: [0.1, -1.45, 0, 0, -1], L: [-0.1, -1.4], down: 0.22 }, { R: [0.15, 0.35, 0.2, 0.2, 1], L: [-0.05, 0.3], down: 0.02 }, { back: 0.55, dur: 0.24 });
+const tossed = { R: [1.0, 0.2, 0, 0.4, 0.9], L: [-0.2, 0.55], yaw: 0.35 }, struck = { R: [-0.6, 0.1, 0, -1, 0.2], L: [-0.55, -0.6], yaw: -0.4 };
+export const tossHit = (s, o = {}) => path(s, [[0, HOME], [0.35, { R: [0.8, -0.2], L: [-0.2, -0.75] }], [0.3, tossed], [0.1, tossed], [o.dur ?? 0.22, struck], [0.25, struck], [0.6, HOME]], o.hand);
+tossHit.at = (o = {}) => 0.75 + (o.dur ?? 0.22) / 2;
+const over = { R: [0.6, -0.55, 0.2, 0.3, 0.9], L: [-0.5, -0.9], down: 0.12 }, tapped = { R: [0.6, -1.1, 0.2, 0.2, -1], L: [-0.5, -0.9], down: 0.16 };
+export const tapHit = (s, o = {}) => path(s, [[0, HOME], [0.4, over], [0.16, tapped], [0.16, over], [0.3, tossed], [o.dur ?? 0.22, struck], [0.25, struck], [0.6, HOME]], o.hand);
+tapHit.tap = 0.4 + 0.08; tapHit.at = (o = {}) => 1.02 + (o.dur ?? 0.22) / 2;
+// đấu kiếm: the four cuts, the thrust (the arm goes out towards the camera) and the guards (a blade held across the cut that is coming)
+const CUTS = { down: [[0.45, 0.95, 0, 0.1, 1], [0.15, -1.05, 0.3, -0.2, -0.6]], up: [[0.3, -1.1, 0, -0.2, -1], [0.45, 0.85, 0.2, 0.2, 1]], left: [[1.35, 0.05, 0, 1, 0.3], [-0.65, -0.3, 0.2, -1, 0]], right: [[-0.6, 0.05, 0, -1, 0.3], [1.4, -0.3, 0.2, 1, 0]] };
+export const cuts = Object.fromEntries(Object.entries(CUTS).map(([k, [a, b]]) => [k, swing({ R: a }, { R: b }, { back: 0.4, dur: 0.2, ready: { R: [0.45, -0.55, 0.2, 0, 1] } })]));
+export const thrust = swing({ R: [0.6, -0.5, 0, 0, 1] }, { R: [0.45, 0.05, 1, 0, 1], yaw: -0.25, down: 0.08 }, { back: 0.3, dur: 0.2 });
+// cut: which way the coming cut goes. The blade lies across it
+export const guard = (s, cut = 'down', o = {}) => { const g = { down: [0.25, 0.3, 0.3, -1, 0.15], up: [0.25, -0.9, 0.3, -1, 0], left: [-0.35, -0.2, 0.3, 0, 1], right: [0.9, -0.2, 0.3, 0, 1] }[cut]; return path(s, [[0, { R: [0.45, -0.55, 0.2, 0, 1] }], [o.dur ?? 0.18, { R: g }]], o.hand); };
+// bắt luân lưu: both hands to a ball at (x, y); a dive steps and leans after it
+export const keeperReady = { L: [-0.95, -0.45, 0.2], R: [0.95, -0.45, 0.2], down: 0.1 };
+export const reach = (s, x = 1, y = 0.3, { dur = 0.22 } = {}) => path(s, [[0, keeperReady], [dur, { L: [x - 0.25, y, 0.25], R: [x + 0.25, y, 0.25], x: x * 0.05, down: y < -0.6 ? 0.25 : 0.05 }]]);
+export const dive = (s, dir = 1, { y = 0.2, dur = 0.4 } = {}) => path(s, [[0, keeperReady], [dur, { L: [dir * 1.25 - 0.15, y + 0.1, 0.2], R: [dir * 1.25 + 0.15, y, 0.2], x: dir * 0.45, lean: dir * 0.5, down: 0.12 }]]);
+// ném còn: the hand circles beside the body, then lets go upwards and forwards
+export const whirl = (s, { rate = 1.6, amp = 1, hand = 'R' } = {}) => { const a = s * rate * 6.2832, p = { R: [0.95 + 0.12 * amp * Math.sin(a), -0.4 + 0.45 * amp * Math.cos(a), 0.15 + 0.15 * Math.sin(a), Math.sin(a - 0.7), Math.cos(a - 0.7)], L: HOME.L }; return stance(hand === 'L' ? flip(p) : p); };
+export const release = swing({ R: [1.15, -0.9, 0, 0.2, -1] }, { R: [0.3, 0.95, 0.35, -0.2, 1], lean: -0.04 }, { back: 0.35, dur: 0.22 });

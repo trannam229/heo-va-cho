@@ -123,7 +123,7 @@ export class Bot {
   choose(o) { const w = SIGNS.map((s) => (o.was && BEATS[s] === o.was ? 1.45 : 1)); let r = this.rand() * w.reduce((a, b) => a + b); return SIGNS[w.findIndex((x) => (r -= x) < 0)] ?? 'bua'; } // likes what would have beaten your last sign, a little
   // see who has won, understand it, move: a slow head also mixes up hammer and lid
   think(G, i) {
-    const k = this.skill, R = this.rand, n = R() + R() + R() - 1.5, ahead = G.solo ? clamp((G.p[i].score - G.p[1 - i].score) * 0.06, -0.09, 0.45) : 0, right = G.att === i ? 'slam' : 'guard', at = G.shown + Math.max(0.3, mix(0.82, 0.42, k) + n * mix(0.42, 0.2, k) + ahead);
+    const k = this.skill, R = this.rand, n = R() + R() + R() - 1.5, ahead = G.solo ? clamp((G.p[i].score - G.p[1 - i].score) * 0.06, -0.09, k > 1 ? 0 : 0.45) : 0, right = G.att === i ? 'slam' : 'guard', at = G.shown + Math.max(0.3, mix(0.82, 0.42, k) + n * mix(0.42, 0.2, k) + ahead);
     return R() < mix(0.24, 0.02, k) ? { at: at - 0.05, act: right === 'slam' ? 'guard' : 'slam', then: { at: at + 0.6, act: right } } : { at, act: right };
   }
   input(G, i, dt) {

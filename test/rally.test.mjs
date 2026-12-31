@@ -27,8 +27,8 @@ for (const [name, o] of Object.entries(SEATS)) {
 }
 
 // whole games by a scripted player
-export function play(mode, { skill = 1, err = 0.08, seed = 1, kind, still = false } = {}) {
-  const r = rand(seed), g = new Rally(mode, r.u); let plan = null, seen = null, time = 0; const log = {};
+export function play(mode, { skill = 1, err = 0.08, seed = 1, kind, still = false, hard } = {}) {
+  const r = rand(seed), g = new Rally(mode, r.u, hard); let plan = null, seen = null, time = 0; const log = {};
   while (!g.over && time < 1500) {
     time += 1 / 60; if (g.phase === 'serve' && g.server === 1 && g.wait > 1) g.swing({ kind: 'up', aim: 0, power: 0.5, hand: 'R' });
     if (g.due() !== null && g.shot !== seen) { seen = g.shot; plan = r.u() < skill ? { at: r.n() * err, kind: kind ?? (seen.meet.high ? 'down' : 'up'), aim: g.op.x > 0 ? -0.8 : 0.8 } : null; if (mode === 'bia' && plan) plan.aim = [-0.85, 0, 0.85][g.lit]; }
@@ -47,6 +47,9 @@ console.log('cup, only lifts : level', avg(wall, (x) => x.g.level).toFixed(2), '
 console.log('long rally: hits', avg(many('ben', { skill: 0.95 }), (x) => x.g.hits) | 0, ' targets:', avg(bia, (x) => x.g.targets).toFixed(1), 'score', avg(bia, (x) => x.g.score) | 0);
 assert(avg(good, (x) => x.g.level) > avg(poor, (x) => x.g.level), 'playing better goes further'); assert(avg(poor, (x) => x.g.won) >= 1, 'a beginner still wins points');
 
+{ // the four difficulties: each one beats the same player more often than the one before; easy is won, impossible is not, and an easy cup never pays more than a medium one
+  const at = LEVELS.map((_, hard) => many('giai', { skill: 0.85, err: 0.11, hard }, 12)), beaten = at.map((l) => avg(l, (x) => x.g.level + !!x.g.champion)); console.log('opponents beaten at each difficulty:', beaten.map((x) => x.toFixed(1)).join(' '));
+  assert(beaten[0] > beaten[1] && beaten[1] > beaten[2] && beaten[2] > beaten[3], 'every level is harder'); assert(beaten[0] > 2.5 && beaten[3] === 0, 'easy can be won, impossible cannot'); assert(avg(at[0], (x) => x.g.score) < avg(at[1], (x) => x.g.score), 'an easy win pays less'); assert(at.flat().every((x) => x.g.over && x.g.score <= 30000)); }
 { // stepping matters: a wide shuttle cannot be hit from the wrong side
   const g = new Rally('ben', () => 0.5); g.serve(-1); g.send({ x: 0, y: 1.1, z: -3 }, 1, 'lift', 2.3, { deep: 4.6 }); while (g.due() > 0) g.update(1 / 60, { x: -1 }); assert(g.step() > 0, 'asks for a step to the right'); g.swing({ kind: 'down', aim: 0, power: 1, hand: 'R' }); g.update(1 / 60, { x: -1 }); assert(g.take().some((e) => e.k === 'far') && !g.hits); }
 { // an arm going up and then down is a smash, and only going up is a clear

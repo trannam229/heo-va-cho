@@ -49,3 +49,20 @@ window.hostCheck = async () => {
   } catch (e) { bad.push(String(e.stack).slice(0, 500)); }
   delete P.load; v.camera.on = false; v.camera.video.play = play; if (md) delete navigator.mediaDevices; home(); return bad;
 };
+// formSheet('forehand'): a hero playing one form of js/party/form.js at seven moments, one row for each side it is looked at from, with a stand-in tool in its hand. Returns the picture (data URL) and shows it.
+window.formSheet = async (name, { o = {}, kind = 'man', ks = [0, 0.2, 0.4, 0.5, 0.6, 0.8, 1], views = ['behind', 'right'], w = 300, h = 360 } = {}) => {
+  const THREE = await import('three'), { Hero } = await import('/js/heroes.js'), { Party } = await import('/js/party.js'), { form } = await import('/js/party/form.js');
+  const gl = (window.sheetGL ??= new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })); gl.setSize(w, h, false);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, w / h, 0.1, 60); scene.background = new THREE.Color('#cfe3f2'); scene.add(new THREE.HemisphereLight('#ffffff', '#8a7a66', 2.2)); const sun = new THREE.DirectionalLight('#fff3df', 1.6); sun.position.set(-3, 5, 3); scene.add(sun, new THREE.GridHelper(8, 16, '#6c7f92', '#93a8bb'));
+  const hero = new Hero(kind, null); scene.add(hero.root);
+  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }), part = (g, c, x, y, z) => { const m = new THREE.Mesh(g, mat(c)); m.position.set(x, y, z); return m; }, rod = (r1, r2, from, to, c) => part(new THREE.CylinderGeometry(r1, r2, to - from, 10), c, 0, -(from + to) / 2, 0);
+  const TOOLS = { racket: () => [rod(0.022, 0.025, -0.06, 0.24, '#222'), part(new THREE.TorusGeometry(0.14, 0.014, 8, 32), '#e23b3b', 0, -0.41, 0).translateY(0), part(new THREE.CircleGeometry(0.135, 32), '#f5f0c0', 0, -0.41, 0)], bat: () => [rod(0.02, 0.045, -0.08, 0.72, '#b9813f')], sword: () => [rod(0.025, 0.025, -0.1, 0.1, '#333'), part(new THREE.BoxGeometry(0.16, 0.025, 0.05), '#c9a13b', 0, -0.11, 0), part(new THREE.BoxGeometry(0.045, 0.68, 0.012), '#e8eef5', 0, -0.46, 0)], stick: () => [rod(0.022, 0.028, -0.08, 0.58, '#8a5a2b')], con: () => [rod(0.006, 0.006, 0, 0.42, '#d4452f'), part(new THREE.SphereGeometry(0.085, 16, 12), '#e8b521', 0, -0.48, 0)], ball: () => [part(new THREE.SphereGeometry(0.07, 16, 12), '#fdfdfd', 0, -0.06, 0)], none: () => [] };
+  const tool = { forehand: 'racket', backhand: 'racket', slice: 'racket', volley: 'racket', serve: 'racket', smash: 'racket', dink: 'racket', bat: 'bat', pitch: 'ball', flip: 'stick', toss: 'stick', tap: 'stick', guard: 'sword', cut: 'sword', thrust: 'sword', parry: 'sword', lunge: 'sword', whirl: 'con', release: 'con' }[name] ?? 'none';
+  const held = new THREE.Group(); TOOLS[tool]().forEach((m) => held.add(m)); hero.wrists[o.hand === 'L' ? 0 : 1].add(held);
+  const sheet = document.createElement('canvas'); sheet.width = w * ks.length; sheet.height = h * views.length; const x = sheet.getContext('2d'); const host = { root: { position: new THREE.Vector3() }, kit: { world: (v, a, b, c) => v.set(a, b, c) } };
+  const EYES = { behind: [0.5, 2.1, -4.6], right: [-4.7, 1.6, 0.3], front: [0, 1.7, 4.7], left: [4.7, 1.6, 0.3] };
+  views.forEach((view, r) => ks.forEach((k, i) => { const pose = { yaw: 0, ...form(name, k, o) }; for (let n = 0; n < 2; n++) Party.prototype.pose.call(host, hero, pose, null, 0, 1, 0);
+    cam.position.set(...EYES[view]); cam.lookAt(0, 1.15, 0.15); gl.render(scene, cam); x.drawImage(gl.domElement, i * w, r * h); x.fillStyle = '#000'; x.font = 'bold 15px sans-serif'; x.fillText(`${name}${o.dir ? ' ' + o.dir : ''} k=${k} ${view}`, i * w + 8, r * h + 18); }));
+  Object.assign(sheet.style, { position: 'fixed', left: 0, top: 0, zIndex: 99, maxWidth: '100vw' }); document.querySelectorAll('canvas.sheet').forEach((c) => c.remove()); sheet.className = 'sheet'; document.body.append(sheet);
+  return sheet.toDataURL('image/png');
+};

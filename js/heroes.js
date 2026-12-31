@@ -70,6 +70,7 @@ function furry(parent, geo, len, stripes, p) { const g = group(parent, p); add(g
 function puffy(profile, len, tubes, puff = 0.02) { const pts = [], n = tubes * 9; for (let i = 0; i <= n; i++) { const t = i / n, x = t * (profile.length - 1), j = Math.min(profile.length - 2, Math.floor(x)); pts.push(new THREE.Vector2(Math.max(0.001, lerp(profile[j], profile[j + 1], ss(x - j, 0, 1)) + puff * (Math.sqrt(Math.abs(Math.sin(t * tubes * Math.PI))) - 0.6)), -t * len)); }
   const g = new THREE.LatheGeometry(pts.reverse(), 30); return g; }
 const UP = new V3(0, -1, 0), dir = new V3(), GRIP = new THREE.Quaternion();
+const BX = new V3(), BY = new V3(), BZ = new V3(), BASE = new THREE.Matrix4(), POINT = new THREE.Quaternion(), BONES = new THREE.Quaternion();
 const span = (m, a, b) => { m.position.copy(a); m.quaternion.setFromUnitVectors(UP, dir.copy(b).sub(a).normalize()); };
 
 const STOUT = { prof: [0.1, 0.2, 0.3, 0.37, 0.41, 0.4, 0.36], h: 0.62, fat: 1.18, stout: true };
@@ -99,7 +100,7 @@ export class Hero {
 
     const T = (this.torso = group(rig)); // origin at the hips, spine up
     this.h = Q.h; if (uni) this.gown(T, { jacket, jacket2, gold, env }); else {
-    add(T, puffy(Q.prof, this.h + 0.06, stout ? 6 : 7, 0.03), jacket, [0, this.h, 0], [1, 1, stout ? 0.95 : 0.8]); add(T, SPH, pants, [0, 0, 0.01], stout ? [0.34, 0.2, 0.32] : [0.25, 0.18, 0.21]);
+    add(T, puffy(Q.prof, this.h + 0.06, stout ? 6 : 7, 0.03), jacket, [0, this.h, 0], [1, 1, stout ? 0.95 : 0.8]); this.pelvis = add(T, SPH, pants, [0, 0, 0.01], stout ? [0.34, 0.2, 0.32] : [0.25, 0.18, 0.21]);
     add(T, new THREE.TorusGeometry(stout ? 0.17 : 0.14, 0.065, 12, 28), jacket2, [0, this.h - 0.01, 0], [1, 1, 1.5], [Math.PI / 2, 0, 0]);
     add(T, puffy(stout ? [0.38, 0.41, 0.4] : [0.285, 0.29, 0.28], 0.11, 1, 0.02), jacket2, [0, 0.13, 0], [1.02, 1, stout ? 0.97 : 0.82]); }
     if (uni) add(T, SPH, pants, [0, 0, 0.01], [0.19, 0.16, 0.16]);
@@ -165,6 +166,7 @@ export class Hero {
     const sm = new THREE.MeshStandardMaterial({ map: brocade(Q.scarf), side: THREE.DoubleSide, roughness: 0.9 }); this.ribbon = new THREE.Mesh(this.rib, sm); this.ribbon.castShadow = true; this.ribbon.frustumCulled = false; rig.add(this.ribbon); this.ribbon.visible = !uni; if (!uni) add(T, new THREE.TorusGeometry(stout ? 0.175 : 0.15, 0.06, 12, 30), sm, [0, this.h + 0.045, -0.005], [1.05, 1, 1.25], [Math.PI / 2 - 0.1, 0, 0]);
 
     this.shadow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 28).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { o: { value: 0.4 } }, vertexShader: 'varying vec2 v; void main(){ v=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float o; void main(){ gl_FragColor=vec4(.05,.1,.25,o*smoothstep(.5,.05,length(v))); }' }));
+    this.wrists = this.arms.map(({ e }) => group(e, [0, -0.36, 0])); // the palm: what is held turns here (see aim()) and hangs along -y
     this.held = [0, 0]; this.arm = [{ a: -0.5, b: 0, f: 0.5, g: 0.8 }, { a: 0.5, b: 0, f: 0.5, g: 0.8 }]; this.c = 0; this.lean = 0; this.blink = 2; this.k = { A: new V3(), K: new V3(), H: new V3(), n: new V3() };
   }
   // Her gown: a satin bodice, a skirt of three layers that drape() hangs over the legs in every frame, a bow, the tail, and the wings.
@@ -228,29 +230,51 @@ export class Hero {
   set lite(on) { this.root.traverse((o) => { if (o.name === 'shell') o.visible = !on; }); }
 
   // Puts the hands on things: hold[i] is a point in the world for arm i, or null to let that arm go. Upper arm and forearm meet at an elbow that points down and out.
-  grip(hold, dt) {
+  grip(hold, dt, elbow) {
     this.torso.updateWorldMatrix(true, false); const U = 0.29, F = 0.35, { A: T, K: D, H: P, n: X } = this.k;
     for (const i of [0, 1]) {
       this.held[i] = damp(this.held[i], hold[i] ? 1 : 0, 14, dt); if (hold[i]) (this.gripAt ??= [new V3(), new V3()])[i].copy(hold[i]); if (this.held[i] < 0.01 || !this.gripAt) continue;
       const { a, e } = this.arms[i], s = i ? 1 : -1; this.torso.worldToLocal(T.copy(this.gripAt[i])).sub(a.position); const d = clamp(T.length(), 0.12, U + F - 0.004); D.copy(T).normalize();
-      const c = clamp((U * U + d * d - F * F) / (2 * U * d), -1, 1); P.set(s * 0.8, -0.7, 0.45); P.addScaledVector(D, -P.dot(D)).normalize(); X.copy(D).multiplyScalar(U * c).addScaledVector(P, U * Math.sqrt(1 - c * c)); // X: the elbow
+      const c = clamp((U * U + d * d - F * F) / (2 * U * d), -1, 1); const q = elbow?.[i ? 'R' : 'L']; if (q) P.set(q[0], q[1], -q[2]).applyQuaternion(GRIP.copy(this.torso.quaternion).invert()); else P.set(s * 0.8, -0.7, 0.45); P.addScaledVector(D, -P.dot(D)).normalize(); X.copy(D).multiplyScalar(U * c).addScaledVector(P, U * Math.sqrt(1 - c * c)); // X: the elbow
       GRIP.setFromUnitVectors(UP, dir.copy(X).normalize()); a.quaternion.slerp(GRIP, this.held[i]); T.copy(D).multiplyScalar(d).sub(X).normalize().applyQuaternion(GRIP.copy(a.quaternion).invert()); GRIP.setFromUnitVectors(UP, T); e.quaternion.slerp(GRIP, this.held[i]);
     }
   }
 
+  // Turns what each hand holds, whatever the forearm does. tool: { L, R: [dx, dy, dz, open] } in the hero's own frame (x its right, y up, z forward):
+  // the way the thing points from the palm. A thing made for this hangs along -y with its flat face towards ±z (a racket's strings, a blade's flats, a bat is round).
+  // The face looks forward and a little up; `open` turns it further up, radians. A hand with no direction lets the thing follow the forearm
+  aim(tool) {
+    this.tooled = !!tool;
+    for (const i of [0, 1]) {
+      const w = this.wrists[i], d = tool?.[i ? 'R' : 'L'], { a, e } = this.arms[i]; if (!d) { w.quaternion.identity(); continue; }
+      BY.set(-d[0], -d[1], d[2]).normalize(); BZ.set(0, 0.35, -1).addScaledVector(BY, -BZ.dot(BY)); if (BZ.lengthSq() < 0.04) BZ.set(0, 1, 0).addScaledVector(BY, -BY.y); BZ.normalize();
+      if (d[3]) { BX.crossVectors(BY, BZ); BZ.multiplyScalar(Math.cos(d[3])).addScaledVector(BX, Math.sin(d[3]) * (BX.y < 0 ? -1 : 1)); }
+      POINT.setFromRotationMatrix(BASE.makeBasis(BX.crossVectors(BY, BZ), BY, BZ)); w.quaternion.copy(BONES.copy(this.torso.quaternion).multiply(a.quaternion).multiply(e.quaternion).invert()).multiply(POINT);
+    }
+  }
+
+  /* Besides what the old games use, for whole-body movement (all optional; frame: the hero's own, x its right, y up, z forward, metres; positive turns go to its LEFT):
+       feet   [left, right], each [x, z, lift, yaw, heel]: where the foot stands, how high it is off the floor, which way the toe points, how far the heel is up (radians). Set at once, not damped
+       shift  [x, z] hips moved from over the middle: weight onto a foot.  sink: hips lowered.  hips: hips turned by this (rad), whatever the chest does (twist)
+       side   chest tipped to the hero's right.  head: head turned.  tip: the whole body tipped over to its right (a dive)
+       tool   see aim().  elbow: { L, R: [x, y, z] } which way that elbow points when `hold` places the hand */
   animate(dt, t, o) {
     this.c = damp(this.c, o.crouch, 12, dt); this.lean = damp(this.lean, o.lean, 8, dt);
     const c = this.c, joy = o.joy ?? 0, w = Math.min(1, o.speed / 20), l = this.lean, stance = 0.32 * w, bend = clamp(stance + c * 0.8 + (o.air ? 0.25 : 0), 0, 1), chatter = Math.sin(t * 31) * 0.006 * w * (o.air ? 0 : 1);
     this.root.rotation.set(o.pitch, o.yaw, o.roll ?? 0, 'YXZ'); this.rig.rotation.z = -l * 0.48; // whole body tips into the turn, chest stays upright
     let hy = lerp(0.98, 0.52, bend) + chatter + Math.sin(t * 2) * 0.006 * (1 - w), hz = 0.06 + bend * 0.2; let hx = l * 0.05;
     const D = o.dance, hop = [0, 0]; if (D) { hx += D.sway * 0.09; hy += D.bob * 0.05 - 0.05; hop[D.foot] = D.lift * 0.13; } // hips, bounce and stepping feet follow the beat
-    this.torso.position.set(hx, hy, hz); this.torso.rotation.set((D ? -0.02 : -0.08) - stance * 0.75 - c * (D ? 0.35 : 0.62), D ? D.sway * 0.16 : 0, l * 0.34 - (D ? D.sway * 0.07 : 0));
+    const F = o.feet, turn = o.hips ?? 0, cos = Math.cos(turn), sin = Math.sin(turn); hy -= o.sink ?? 0; if (o.shift) { hx += o.shift[0]; hz -= o.shift[1]; }
+    if (F) F.forEach((q, i) => { const s = i ? 1 : -1, far = Math.min(0.79, Math.hypot(q[0] - hx - s * 0.11 * cos, -q[1] + 0.05 - hz + s * 0.11 * sin)); hy = Math.min(hy, 0.29 + (q[2] ?? 0) + Math.sqrt(0.799 ** 2 - far * far)); }); // the hips come down as far as the legs need: nobody's foot leaves the leg
+    this.torso.position.set(hx, hy, hz); this.torso.rotation.set((D ? -0.02 : -0.08) - stance * 0.75 - c * (D ? 0.35 : 0.62), D ? D.sway * 0.16 : 0, l * 0.34 - (D ? D.sway * 0.07 : 0) - (o.side ?? 0));
     const { A, K, H, n } = this.k;
     const run = o.run?.k ?? 0, tilt = o.run?.tilt ?? 0; // running on foot: ph is the stride in radians, k how big the steps are, 0..1, tilt how much the ground falls per metre ahead
-    this.feet.forEach((f, i) => { const s = i ? 1 : -1, wide = 0.13 + 0.05 * w + (D ? 0.05 + c * 0.08 : 0), q = run ? o.run.ph + i * Math.PI : 0, up = Math.max(0, Math.sin(q)) * 0.36 * run, fore = Math.cos(q) * 0.36 * run; hop[i] += up + fore * tilt; f.position.y = hop[i]; f.position.x = damp(f.position.x, s * wide, 8, dt); f.position.z = -s * l * 0.1 + fore; f.rotation.x = o.air ? 0.16 : -up * 1.3; f.rotation.y = damp(f.rotation.y, (o.wedge ?? 0) * -s, 6, dt); f.rotation.z = -l * 0.15;
-      A.set(f.position.x, 0.27 + hop[i], f.position.z + 0.05); H.set(hx + s * 0.11, hy - 0.02, hz); n.copy(H).sub(A); const reach = Math.min(n.length(), this.L * 2 - 0.001), h = Math.sqrt(this.L ** 2 - (reach / 2) ** 2); n.normalize(); K.copy(A).addScaledVector(n, reach / 2); K.z -= h * Math.abs(n.y); K.y += h * n.z; K.x += s * h * 0.25;
+    this.feet.forEach((f, i) => { const s = i ? 1 : -1, wide = 0.13 + 0.05 * w + (D ? 0.05 + c * 0.08 : 0), q = run ? o.run.ph + i * Math.PI : 0, up = Math.max(0, Math.sin(q)) * 0.36 * run, fore = Math.cos(q) * 0.36 * run; hop[i] += up + fore * tilt; let toe = 0;
+      if (F) { const [x, z, lift = 0, yaw = 0, heel = 0] = F[i]; toe = yaw; f.position.set(x, lift + 0.15 * Math.sin(heel), -z); f.rotation.order = 'YXZ'; f.rotation.set(-heel, yaw, 0); A.set(0, 0.27, 0.05).applyEuler(f.rotation).add(f.position); }
+      else { f.position.y = hop[i]; f.position.x = damp(f.position.x, s * wide, 8, dt); f.position.z = -s * l * 0.1 + fore; f.rotation.order = 'XYZ'; f.rotation.x = o.air ? 0.16 : -up * 1.3; f.rotation.y = damp(f.rotation.y, (o.wedge ?? 0) * -s, 6, dt); f.rotation.z = -l * 0.15; A.set(f.position.x, 0.27 + hop[i], f.position.z + 0.05); }
+      H.set(hx + s * 0.11 * cos, hy - 0.02, hz - s * 0.11 * sin); n.copy(H).sub(A); const reach = Math.min(n.length(), this.L * 2 - 0.001), h = Math.sqrt(this.L ** 2 - (reach / 2) ** 2); n.normalize(); K.copy(A).addScaledVector(n, reach / 2); K.x -= h * Math.abs(n.y) * Math.sin(toe); K.z -= h * Math.abs(n.y) * Math.cos(toe); K.y += h * n.z; K.x += s * h * 0.25; // the knee bends the way the toe points
       const g = this.legs[i]; span(g.up, H, K); span(g.lo, K, A); g.knee.position.copy(K); });
-    this.head.rotation.set(0.06 + stance * 0.65 + c * 0.55 + (o.look ?? 0), -l * 0.45, -l * 0.25 + Math.sin(t * 1.3) * 0.03 * (1 - w));
+    this.head.rotation.set(0.06 + stance * 0.65 + c * 0.55 + (o.look ?? 0), -l * 0.45, -l * 0.25 + Math.sin(t * 1.3) * 0.03 * (1 - w)); this.head.rotation.y += o.head ?? 0;
 
     for (const i of [0, 1]) {
       const s = i ? 1 : -1, R = this.arm[i]; let a = s * (0.5 + 0.12 * w) + l * 0.35, b = a * 0.45, f = 0.75 + Math.sin(t * 2.2 + i * 3) * 0.05, g = 1.0; // hands forward, poles trailing
@@ -266,11 +290,14 @@ export class Hero {
       a.rotation.set(lerp(a.rotation.x, x, on), lerp(0, y, on), lerp(a.rotation.z, z, on)); e.rotation.set(lerp(e.rotation.x, g, on), 0, lerp(e.rotation.z, 0, on)); this.torso.rotation.y += s * to(-0.35, 0.05, 0.45) * on; this.torso.rotation.x += to(0.12, 0, -0.18) * on;
     }
     if (o.bow) this.torso.rotation.x -= o.bow; if (o.twist) this.torso.rotation.y += o.twist;
+    if (this.pelvis) this.pelvis.rotation.y = F || turn ? turn - this.torso.rotation.y : 0;
     const e = (x) => x * x * (3 - 2 * x), S = this.spin.rotation; S.set(0, 0, 0);
     if (o.trick) { const k = e(o.trick.k), p = o.trick.pose; if (p === 'up') S.x = k * 6.283; if (p === 'tuck') S.x = -k * 6.283; if (p === 'wide') S.y = k * 6.283; if (p === 'one') S.x = -1.2 * Math.sin(Math.PI * o.trick.k); }
     if (o.tumble) { S.x = -e(1 - o.tumble) * 6.283; S.z = Math.sin(o.tumble * 9) * 0.3; }
 
-    if (o.hold) this.grip(o.hold, dt); else this.held[0] = this.held[1] = 0;
+    if (o.tip) S.z -= o.tip;
+    if (o.hold) this.grip(o.hold, dt, o.elbow); else this.held[0] = this.held[1] = 0;
+    if (o.tool || this.tooled) this.aim(o.tool);
 
     const P = this.rib.attributes.position, back = clamp(w * 1.25, 0, 1), anchor = K.set(0.1, this.h + 0.05, 0.16).applyEuler(this.torso.rotation).add(this.torso.position); let x = anchor.x, y = anchor.y, z = anchor.z;
     for (let i = 0; i < P.count / 2; i++) { const q = i / 17, amp = q * (0.35 + 0.35 * back), ph = t * (3 + 8 * back) - i * 0.62, wy = Math.sin(ph) * amp, wx = Math.cos(ph * 0.7 + 1) * amp * 0.7 - l * 0.5 * q, half = 0.075, tw = Math.sin(ph * 0.8) * 0.5 * q;

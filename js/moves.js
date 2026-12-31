@@ -127,11 +127,22 @@ export class Moves {
   }
 }
 
+// The hands of a player in the sports games (`fine` in read() and idle()), made from plain numbers: for computer players, keys() and tests. A camera makes the same thing (stroke.js).
+// Each hand: { x, y } in SW from the middle of the shoulders, y up; optionally vx, vy (SW/s), line: { x, y } the way the tool points, extend 0..1. coil -1..1: shoulders turned; x: body stepped aside, SW
+export function fineOf({ L = { x: -0.5, y: -0.8 }, R = { x: 0.5, y: -0.8 }, coil = 0, x = 0 } = {}) {
+  const H = { L, R };
+  return { at: (h, ahead = 0) => ({ x: H[h].x + (H[h].vx ?? 0) * ahead, y: H[h].y + (H[h].vy ?? 0) * ahead }), line: (h) => H[h].line ?? { x: h === 'L' ? -0.35 : 0.35, y: 0.94 }, extend: (h) => H[h].extend ?? 0, coil, x };
+}
+// A `stroke` event from plain numbers, the same shape the camera sends (see stroke.js). age: seconds since it really happened
+export const strokeOf = (o) => ({ k: 'stroke', hand: 'R', two: false, t: 0, age: 0, x: 0.5, y: 0, dx: -1, dy: 0, speed: 10, arc: 1.5, side: 'fore', from: { x: 1.2, y: 0 }, ...o });
+const RESTING = fineOf();
+
 // What a party game receives for each player, whatever drives it: a camera, keys, or a computer hero.
-export const idle = () => ({ live: true, arms: null, hy: -0.8, hx: 0, hand: { L: { x: -0.4, y: -0.8 }, R: { x: 0.4, y: -0.8 } }, elbow: { L: -0.7, R: -0.7 }, up: false, hug: false, energy: 0, run: 0, drift: 0, stray: 0, sway: 0, crouch: 0, sign: null, count: null, ev: [] });
+export const idle = () => ({ live: true, arms: null, hy: -0.8, hx: 0, hand: { L: { x: -0.4, y: -0.8 }, R: { x: 0.4, y: -0.8 } }, elbow: { L: -0.7, R: -0.7 }, up: false, hug: false, energy: 0, run: 0, drift: 0, stray: 0, sway: 0, crouch: 0, sign: null, count: null, fine: RESTING, ev: [] });
 // now: seconds on the camera's clock; each event's `age` is how long ago it really happened. Moves left over from a pause are forgotten, and somebody who walks out stops moving at once: after two pictures without them, however slow the camera is
 export function read(body, now, late = 0) {
   const m = body.moves, ev = m.take().filter((e) => now - e.t < 0.6).map((e) => ({ ...e, age: clamp(now - e.t + late, 0, 0.4) })), s = body.takeSwing(); body.takeJump(); if (s && now - s.t < 0.6) ev.push({ k: 'swing', ...s, kind: s.kind, age: clamp(now - s.t + late, 0, 0.4) });
   const on = body.present && now - (m.lastT ?? -9) < clamp(m.pace * 2.5, 0.35, 0.6), two = [m.swing.L, m.swing.R], arms = Math.min(1.6 * m.energy, two.includes(null) ? Infinity : Math.max(MOVE.alone, 1.15 * Math.min(...two))), slow = 1 + 3.4 * clamp(m.pace - 0.042, 0, 0.16), run = slow * (m.legs === null ? arms : Math.max(arms, m.legs, 0.6 * (arms + m.legs))); // slow: with few pictures a second a hand is caught at fewer places of its swing and seems to go less far, and three people cost the camera twice the time of one; measured from 24 to 5.5 a second. run: how hard somebody runs on the spot, arms and legs together. Either is enough, because many cameras do not see the legs; the factor makes the arms alone count like the feet at the same pace. Beyond a trot the quieter hand sets the limit, or waving one hand would be faster than running
-  return { live: body.present, arms: body.present ? body.arms : null, hy: m.hold, hx: m.hx, hand: m.hand, elbow: m.elbow, up: m.up, hug: m.hug, energy: on ? m.energy : 0, run: on ? run : 0, drift: m.drift, stray: m.stray, sway: m.sway, crouch: body.crouch, sign: m.sign && now - m.sign.t < 0.7 ? m.sign.s : null, count: m.fingers && now - m.fingers.t < 0.9 ? m.fingers.n : null, mark: () => m.mark(), ev };
+  if (body.fine) body.reach.now = now + late;
+  return { fine: body.fine ? body.reach.view : RESTING, live: body.present, arms: body.present ? body.arms : null, hy: m.hold, hx: m.hx, hand: m.hand, elbow: m.elbow, up: m.up, hug: m.hug, energy: on ? m.energy : 0, run: on ? run : 0, drift: m.drift, stray: m.stray, sway: m.sway, crouch: body.crouch, sign: m.sign && now - m.sign.t < 0.7 ? m.sign.s : null, count: m.fingers && now - m.fingers.t < 0.9 ? m.fingers.n : null, mark: () => m.mark(), ev };
 }

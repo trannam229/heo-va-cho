@@ -56,6 +56,8 @@ export class Scene {
   update(G, dt, clock) {} // move the meshes. G is null on the menu. Runs every frame, also during the countdown and the results
   // How hero i looks this frame, or null to hide it. Everything is optional; see `pose` in ../party.js for the full list.
   hero(i, G, inp, dt, clock) { return { ...this.spots[i], arms: 'live' }; }
+  // A round can be drawn once per player: stacked(G) true, one above the other, camera(eye, look, G, wide, i) for each; 'cols', side by side on a wide screen. berths(G): what the two halves are called
+  berths() { return [vi`Mũi thuyền: ${this.kit.name(0)}`, vi`Đuôi thuyền: ${this.kit.name(1)}`]; }
   camera(eye, look, G, wide) { eye.set(0, 2.1, 6.4 + wide * 4); look.set(0, 1.1, 0); } // during a round only. wide: 0 on a landscape screen, up to 0.8 on a tall phone
   react(e, G) { if (e.k === 'hurry') { this.kit.toast(vi`Còn 10 giây!`, '', 'gold'); this.kit.fx('tick'); } if (e.k === 'over') { this.kit.fx('win'); this.kit.fx('cheer', 1.6); this.crowd?.cheer(2); } } // one event from the game: sounds, sparks, toasts. Call super.react(e, G) first
 }
