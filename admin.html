@@ -29,9 +29,9 @@ fieldset label{position:relative;padding:9px 16px;border-radius:8px;cursor:point
 details summary{cursor:pointer;color:var(--soft);font-size:.87rem}details table{margin-top:6px}
 .seg{display:flex;gap:2px;height:28px;margin:12px 0 10px}.seg span{border-radius:4px;min-width:3px;color:#fff;font-size:.85rem;line-height:28px;padding-left:8px;overflow:clip}.legend{display:grid;gap:4px;margin:0;padding:0;list-style:none}.legend li{display:flex;gap:8px;align-items:center}.legend li::before{content:"";width:11px;height:11px;border-radius:3px;background:var(--c,none);flex:none}.legend span{margin-left:auto;font-variant-numeric:tabular-nums}
 .seg+.legend+h2{margin-top:18px}dl{display:grid;grid-template-columns:1fr auto;gap:7px 16px;margin:12px 0 0}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}dt{color:var(--soft)}
-.wide{overflow-x:auto;margin:10px -18px -16px;border-top:1px solid var(--grid)}table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}#games{min-width:900px}caption{text-align:left}
-th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap;font-weight:400}thead th{color:var(--soft);font-size:.85rem}th:first-child,td:first-child{text-align:left}#games tr>:first-child{position:sticky;left:0;background:var(--card);z-index:1;padding-left:18px}#games tbody th{font-weight:600}#games tbody th small{display:block;font-weight:400;color:var(--soft)}
-#games thead tr>th:nth-child(n){padding:0}#games thead button{width:100%;border:0;background:none;padding:9px 12px;min-height:40px;text-align:inherit;font-size:.85rem;color:var(--soft)}#games thead th:first-child button{padding-left:18px}th[aria-sort] button{color:var(--ink)!important;font-weight:600}th[aria-sort=descending] button::before{content:"↓ ";content:"↓ "/""}th[aria-sort=ascending] button::before{content:"↑ ";content:"↑ "/""}
+.wide{overflow-x:auto;margin:10px -18px -16px;border-top:1px solid var(--grid)}table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}#games{min-width:900px}#people{min-width:760px}.tall{max-height:min(560px,75vh);overflow:auto}.tall thead th{position:sticky;top:0;background:var(--card);z-index:1}.tall thead tr>th:first-child{z-index:2}caption{text-align:left}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap;font-weight:400}thead th{color:var(--soft);font-size:.85rem}th:first-child,td:first-child{text-align:left}table.sheet tr>:first-child{position:sticky;left:0;background:var(--card);z-index:1;padding-left:18px}table.sheet tbody th{font-weight:600}table.sheet tbody small{display:block;font-weight:400;color:var(--soft)}
+table.sheet thead tr>th:nth-child(n){padding:0}table.sheet thead button{width:100%;border:0;background:none;padding:9px 12px;min-height:40px;text-align:inherit;font-size:.85rem;color:var(--soft)}table.sheet thead th:first-child button{padding-left:18px}th[aria-sort] button{color:var(--ink)!important;font-weight:600}th[aria-sort=descending] button::before{content:"↓ ";content:"↓ "/""}th[aria-sort=ascending] button::before{content:"↑ ";content:"↑ "/""}
 .zero td,.zero th{color:var(--soft)}.part{display:inline-grid;grid-template-columns:64px 3.6em;gap:8px;align-items:center}.part::before{content:"";height:8px;border-radius:0 4px 4px 0;background:linear-gradient(var(--s1) 0 0) 0/var(--w) 100% no-repeat}
 #tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--card);border-radius:8px;padding:7px 11px;font-size:.87rem;white-space:pre-line;max-width:240px}
 #login{max-width:360px;margin:14vh auto 0;display:grid;gap:12px}#login div{display:flex;gap:8px}#login input{flex:1;min-width:0}#login .go{background:var(--ink);color:var(--card);font-weight:600}.msg{color:var(--down)}.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
@@ -63,8 +63,12 @@ th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--grid);whit
       <div class="card"><h2>Từ lúc mở trang đến lúc chơi</h2><p class="soft">Mỗi tab trình duyệt tính một lần</p><dl id="funnel"></dl></div>
     </section>
     <section class="card">
+      <h2 id="peopleT">Từng người</h2><p id="peopleS"></p><p class="soft">Người có chơi xong ván trong kỳ đang xem. Tỉ lệ quay lại: trong số ngày từ sau hôm đầu đến hôm nay, bao nhiêu ngày có chơi.</p>
+      <div class="wide tall" role="region" aria-labelledby="peopleT" tabindex="0"><table id="people" class="sheet" aria-labelledby="peopleT"><thead><tr></tr></thead><tbody></tbody></table></div>
+    </section>
+    <section class="card">
       <h2 id="gamesT">Từng trò</h2><p class="soft">Bấm tên cột để xếp. Đại hội tính là một ván riêng, các trò bên trong không cộng thêm.</p>
-      <div class="wide" role="region" aria-labelledby="gamesT" tabindex="0"><table id="games" aria-labelledby="gamesT"><thead><tr></tr></thead><tbody></tbody></table></div>
+      <div class="wide" role="region" aria-labelledby="gamesT" tabindex="0"><table id="games" class="sheet" aria-labelledby="gamesT"><thead><tr></tr></thead><tbody></tbody></table></div>
     </section>
     <p class="soft" id="note"></p>
   </div>
@@ -108,6 +112,24 @@ function parts(id, names, by, total) {
   $(id + 'L').replaceChildren(...list.map((x) => { const li = make('li', {}, x.name, make('span', { textContent: x.v ? `${num(x.v)} lượt · ${pct(x.v, total)} · TB ${short(x.s / x.v)}` : '0 lượt' })); li.style.setProperty('--c', x.c); return li; }));
 }
 
+/* ---------- a table that sorts by any column. rows(): [{ tr, vals }], a tie goes by the second column ---------- */
+const collator = new Intl.Collator('vi', { numeric: true });
+function sheet(id, names, sort, rows) {
+  const head = $(id).tHead.rows[0], order = () => { const [i, way] = sort; [...head.cells].forEach((th, k) => (k === i ? th.setAttribute('aria-sort', way > 0 ? 'ascending' : 'descending') : th.removeAttribute('aria-sort'))); $(id).tBodies[0].append(...rows().sort((a, b) => way * (i ? a.vals[i] - b.vals[i] : collator.compare(a.vals[0], b.vals[0])) || b.vals[1] - a.vals[1]).map((r) => r.tr)); };
+  head.append(...names.map((name, i) => { const b = make('button', { type: 'button', textContent: name, onclick: () => { sort = [i, sort[0] === i ? -sort[1] : i ? -1 : 1]; order(); $('sorted').textContent = `Đã xếp theo ${name}, ${sort[1] > 0 ? 'tăng dần' : 'giảm dần'}`; } }); b.setAttribute('aria-description', 'Xếp được'); return make('th', { scope: 'col' }, b); })); return order;
+}
+const part = (text, w) => { const p = make('span', { className: 'part', textContent: text }); p.style.setProperty('--w', `${Math.max(0, w) * 100}%`); return p; };
+
+/* ---------- who comes back ---------- */
+let comers = []; const orderPeople = sheet('people', ['Tên', 'Ván chơi xong', 'Tỉ lệ quay lại', 'Số ngày quay lại', 'Lần đầu', 'Gần nhất'], [1, -1], () => comers);
+function drawPeople(w) {
+  $('people').hidden = !w?.all; if (!w) { $('peopleS').textContent = 'Chưa đọc được danh sách này. Trang tự thử lại sau một phút.'; return; }
+  $('peopleS').textContent = `${w.could ? `Từ trước tới nay, ${num(w.back)} trong ${num(w.could)} người đã quay lại vào một ngày khác (${pct(w.back, w.could)}). ` : ''}${w.all ? `Kỳ này có ${num(w.all)} người.` : 'Kỳ này chưa ai chơi xong ván nào.'}${w.list.length < w.all ? ` Bảng chỉ hiện ${num(w.list.length)} người chơi nhiều nhất.` : ''}`;
+  comers = w.list.map((x) => { const r = rate(x.back, x.could), name = x.name || 'Chưa đặt tên', day = (d) => date(d, { day: 'numeric', month: 'numeric', year: '2-digit' });
+    return { vals: [name, x.n, r, x.back, Date.parse(x.first), Date.parse(x.last)], tr: make('tr', {}, make('th', { scope: 'row' }, name, ...(x.also.length ? [make('small', { textContent: `từng dùng: ${x.also.join(', ')}` })] : [])), make('td', { textContent: num(x.n) }), make('td', {}, x.could ? part(pct(x.back, x.could), r) : 'mới đến'), make('td', { textContent: x.could ? `${num(x.back)} / ${num(x.could)}` : '–' }), make('td', { textContent: day(x.first) }), make('td', { textContent: day(x.last) })) }; });
+  $('people').tBodies[0].replaceChildren(); orderPeople();
+}
+
 /* ---------- the table of games: rows stay, only their cells change ---------- */
 const cell = (v, text, extra) => ({ v, text, extra }), rate = (a, b) => (b ? a / b : -1);
 const COLS = [
@@ -116,17 +138,12 @@ const COLS = [
   ['Tổng giờ', (g) => cell(g.s, g.s ? long(g.s) : '0')], ['Tỉ lệ giờ', (g, all) => cell(rate(g.s, all.s), pct(g.s, all.s), 'part')],
   ['TB mỗi ván', (g) => cell(rate(g.s, g.n), g.n ? short(g.s / g.n) : '–')], ['Chơi hết ván', (g) => cell(rate(g.d, g.n), pct(Math.min(g.d, g.n), g.n))], ['Dùng camera', (g) => cell(rate(g.cam, g.n), pct(g.cam, g.n))],
   ['So kỳ trước', (g, all, was) => cell(was?.n ? g.n / was.n : g.n ? 1e9 : -1, change(g.n, was?.n) ?? (was && g.n ? 'mới có' : '–'))],
-], rows = new Map(), collator = new Intl.Collator('vi'); let sort = [1, -1];
-$('games').tHead.rows[0].append(...COLS.map(([name], i) => { const b = make('button', { type: 'button', textContent: name, onclick: () => { sort = [i, sort[0] === i ? -sort[1] : i ? -1 : 1]; order(); $('sorted').textContent = `Đã xếp theo ${name}, ${sort[1] > 0 ? 'tăng dần' : 'giảm dần'}`; } }); return make('th', { scope: 'col' }, b); }));
-function order() {
-  const [i, way] = sort, body = $('games').tBodies[0]; [...$('games').tHead.rows[0].cells].forEach((th, k) => (k === i ? th.setAttribute('aria-sort', way > 0 ? 'ascending' : 'descending') : th.removeAttribute('aria-sort')));
-  body.append(...[...rows.values()].sort((a, b) => way * (i ? a.vals[i] - b.vals[i] : collator.compare(a.vals[0], b.vals[0])) || b.vals[1] - a.vals[1]).map((r) => r.tr));
-}
+], rows = new Map(), order = sheet('games', COLS.map(([name]) => name), [1, -1], () => [...rows.values()]);
 function table(now, was) {
   const list = Object.values(now.games), most = { 2: Math.max(0, ...list.map((g) => rate(g.n, now.n))), 4: Math.max(0, ...list.map((g) => rate(g.s, now.s))) }; // the longest bar is the game on top
   for (const k of new Set([...Object.keys(GAMES), ...Object.keys(now.games)])) {
     const g = now.games[k] ?? { n: 0, s: 0, d: 0, cam: 0 }, got = COLS.map(([, f]) => f(g, now, was && (was.games[k] ?? { n: 0 }), k)), r = rows.get(k) ?? { tr: make('tr', {}, ...COLS.map((_, i) => (i ? make('td') : make('th', { scope: 'row' })))) }; rows.set(k, r); r.vals = got.map((c) => c.v); r.tr.className = g.n ? '' : 'zero';
-    got.forEach((c, i) => { const e = r.tr.cells[i]; if (c.extra === 'part') { const p = make('span', { className: 'part', textContent: c.text }); p.style.setProperty('--w', `${(Math.max(0, c.v) / (most[i] || 1)) * 100}%`); e.replaceChildren(p); } else e.replaceChildren(c.text, ...(c.extra ? [make('small', { textContent: c.extra })] : [])); });
+    got.forEach((c, i) => { const e = r.tr.cells[i]; if (c.extra === 'part') e.replaceChildren(part(c.text, c.v / (most[i] || 1))); else e.replaceChildren(c.text, ...(c.extra ? [make('small', { textContent: c.extra })] : [])); });
   } order();
 }
 
@@ -145,7 +162,7 @@ function draw(r) {
   const plays = (v) => `${num(v)} lượt`; $('charts').replaceChildren(...(r.p === 'day' ? [] : [columns(`Lượt chơi theo ${by}`, 'Số ván đã bắt đầu', list.map((x) => ({ ...x, v: x.n })), plays), columns(`Giờ chơi theo ${by}`, 'Đơn vị: giờ, không tính lúc tạm dừng', list.map((x) => ({ ...x, v: x.s / 3600 })), (v) => long(v * 3600))]), columns('Khung giờ trong ngày', 'Lượt chơi theo giờ bắt đầu, giờ Việt Nam', now.hours.map((v, h) => ({ v, label: `${h}h`, name: `${h}:00 – ${h}:59` })), plays));
   parts('inputs', INPUTS, now.inputs, now.n); parts('heads', HEADS, now.heads, now.n);
   const m = now.marks; $('funnel').replaceChildren(...[['Lượt mở trang', num(m.visit)], ['Có chơi ít nhất một ván', `${num(m.play)} · ${pct(m.play, m.visit)}`], ['Mở trang rồi đi luôn', num(Math.max(0, m.visit - m.play))], ['Bật được camera', num(m.camOk)], ['Camera bị chặn hoặc lỗi', `${num(m.camBad)} · ${pct(m.camBad, m.camOk + m.camBad)}`]].flatMap(([a, b]) => [make('dt', { textContent: a }), make('dd', { textContent: b })]));
-  table(now, was); $('note').textContent = `Bắt đầu đếm từ ${date(r.start, { day: 'numeric', month: 'numeric', year: 'numeric' })}, giờ Việt Nam. "Người chơi" là số trình duyệt khác nhau (ước lượng, sai số khoảng 1%): cả nhà chung một máy tính là một.`;
+  drawPeople(r.who); table(now, was); $('note').textContent = `Bắt đầu đếm từ ${date(r.start, { day: 'numeric', month: 'numeric', year: 'numeric' })}, giờ Việt Nam. "Người chơi" là số trình duyệt khác nhau (ước lượng, sai số khoảng 1%): cả nhà chung một máy tính là một. Bảng "Từng người" cũng tính theo trình duyệt, lấy tên dùng gần nhất, và chỉ đếm ván chơi xong có điểm.`;
 }
 function gate(on, msg = '') { $('login').hidden = !on; $('app').hidden = on; $('app').style.display = on ? 'none' : 'grid'; $('loginMsg').textContent = msg; if (on) $('key').focus(); }
 const WHY = { nokey: 'Máy chủ chưa có ADMIN_KEY (ít nhất 12 ký tự). Thêm biến này trên Vercel rồi deploy lại.', key: 'Sai mật khẩu.', 'slow down': 'Thử quá nhiều lần. Đợi một phút.' };

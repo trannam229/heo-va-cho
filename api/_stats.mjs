@@ -39,3 +39,13 @@ export function sum(data, from, to) {
   }
   return out;
 }
+
+// Who comes back, from the finished runs the leaderboard keeps: { n: name, t: time in ms, pid: browser }. One browser is one person, under the last name it used.
+// Listed: whoever finished a run from `from` to `to`, n of them. All else is about the whole time up to today: `back` of the `could` days after the first one had a finished run. The totals could and back count everybody, listed or not: of those who came on an earlier day and play today, all came back.
+export function people(runs, from, to, now, most = 500) {
+  const by = new Map(), end = at(today(now)); for (const { n, t, pid } of runs.filter((r) => r?.pid && r.t).sort((a, b) => a.t - b.t)) {
+    const d = today(t), p = by.get(pid) ?? { names: new Set(), days: new Set(), n: 0 }; by.set(pid, p); p.days.add(d); p.last = d; p.first ??= d; if (n) { p.names.delete(n); p.names.add(n); } if (d >= from && d <= to) p.n++;
+  }
+  const everybody = [...by.values()].map(({ names, days, n, first, last }) => { const [name = '', ...also] = [...names].reverse(); return { name, also: also.slice(0, 3), n, first, last, back: days.size - 1, could: (end - at(first)) / DAY }; }), list = everybody.filter((p) => p.n).sort((a, b) => b.n - a.n);
+  return { all: list.length, could: everybody.filter((p) => p.could).length, back: everybody.filter((p) => p.back).length, list: list.slice(0, most) };
+}

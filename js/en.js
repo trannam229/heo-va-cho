@@ -1162,7 +1162,7 @@ globalThis.EN = {
   "Bật camera để chơi": "Turn on the camera to play",
   "Dùng phím": "Use the keys",
   "Bảng xếp hạng": "Leaderboard",
-  "Hình từ camera ở lại trên máy bạn. Chỉ điểm và tên được gửi lên bảng xếp hạng. Lượt xem trang và lượt chơi được đếm ẩn danh.": "Camera pictures stay on your device. Only your score and name are sent to the leaderboard. Page views and plays are counted anonymously.",
+  "Hình từ camera ở lại trên máy bạn. Chỉ điểm và tên được gửi lên bảng xếp hạng; người làm trò chơi cũng xem tên nào hay quay lại. Lượt xem trang và lượt chơi được đếm ẩn danh.": "Camera pictures stay on your device. Only your score and name are sent to the leaderboard; the maker of the games also sees which names come back. Page views and plays are counted anonymously.",
   "Về màn hình chính": "Back to the main screen",
   "Chọn trò chơi": "Choose a game",
   "Mấy người chơi?": "How many players?",
