@@ -22,7 +22,8 @@ import { SLIDES } from './slides.js';
 import { mark, next } from './random.js';
 import { MODES, SLUG } from './modes.js';
 import * as track from './track.js';
-import { PERIODS, NAME, top, rank, prune, parse } from './board.js';
+import { hello } from './hello.js';
+import { PERIODS, SIZE, NAME, top, rank, prune, parse } from './board.js';
 
 const { damp, lerp, smoothstep } = THREE.MathUtils;
 const TITLE = { ski: vi`VÈO!`, dance: vi`QUẨY!`, smash: vi`BỐP!`, party: vi`HỘI!` };
@@ -494,9 +495,15 @@ const points = (m, v) => (m === 'flags' ? mmss(-v) : m === 'nho' ? vi`${v} dáng
 const ranks = () => Object.entries(PERIODS).flatMap(([p, name]) => { const k = mine ? rank(scores, mine, p) : 0; return k > 0 && k <= 10 ? [vi`hạng ${k} ${name.toLowerCase()}`] : []; }).join(', ');
 function drawBoard() {
   const m = $('boardMode').value, p = document.querySelector('input[name=period]:checked').value, all = shared[m], list = all ? all[p] : all === null ? top(scores, m, p) : [], when = new Intl.DateTimeFormat(LOCALE, { ...(p === 'day' ? { hour: '2-digit', minute: '2-digit' } : p === 'week' ? { weekday: 'short', day: 'numeric', month: 'numeric' } : { day: '2-digit', month: '2-digit', year: '2-digit' }), ...(all && { timeZone: 'Asia/Ho_Chi_Minh' }) });
-  $('boardRows').replaceChildren(...list.map((e, i) => { const tr = document.createElement('tr'), cell = (tag, cls, t) => { const c = document.createElement(tag); c.className = cls; c.textContent = t; tr.append(c); return c; }; if (e.me || (!all && mine && e.t === mine.t && e.m === mine.m)) { tr.className = 'me'; tr.setAttribute('aria-current', 'true'); }
-    cell('th', '', i + 1).scope = 'row'; const n = cell('td', 'n', e.n || HERO[e.h]); if (HERO[e.h] && HERO[e.h] !== e.n && e.n) { const h = document.createElement('span'); h.textContent = ` ${HERO[e.h]}`; n.append(h); } cell('td', 'v r', points(m, e.v)); cell('td', 'r', e.t ? when.format(e.t) : vi`trước đây`); return tr; }));
-  document.querySelector('#boardWrap thead').hidden = !list.length; text('boardNote', all ? vi`Bảng chung của mọi người chơi, tính theo giờ Việt Nam.` : all === null ? vi`Không kết nối được bảng chung. Đây là điểm trên máy này.` : ''); text('boardEmpty', list.length ? '' : all === undefined ? vi`Đang tải bảng…` : vi`${PERIODS[p]} chưa có điểm nào. Chơi một ván để đứng đầu!`);
+  const own = (e) => e.me || (!all && mine && e.t === mine.t && e.m === mine.m), at = list.findIndex(own) + 1, best = all && !at && list.length === SIZE && top(scores, m, p)[0], rows = all === undefined ? [] : [...list, ...Array(Math.max(0, 3 - list.length))]; // the podium always has three steps: a free one waits for somebody
+  $('boardRows').replaceChildren(...rows.map((e, i) => {
+    const li = document.createElement('li'), add = (to, tag, cls, t = '') => { const c = document.createElement(tag); c.className = cls; c.textContent = t; to.append(c); return c; }; li.className = (i < 3 ? `pod p${i + 1}` : 'line') + (e ? (own(e) ? ' me' : '') : ' free'); if (e && own(e)) li.setAttribute('aria-current', 'true');
+    li.style.setProperty('--i', i); add(li, 'b', 'k', i + 1); const face = add(li, 'span', 'face', HERO[e?.h] ? '' : '?'); if (!e) { add(li, 'span', 'n', vi`Chờ bạn`); return li; }
+    li.style.setProperty('--w', e.v > 0 ? e.v / list[0].v : list[0].v / e.v); if (HERO[e.h]) face.append(Object.assign(new Image(96, 96), { src: `guide/${FACE[e.h]}.webp`, alt: e.n && e.n !== HERO[e.h] ? HERO[e.h] : '' })); // times are kept negative, so the shortest one is the longest bar
+    add(li, 'span', 'n', e.n || HERO[e.h]); add(li, 'strong', 'v', points(m, e.v)); add(li, 'small', 't', e.t ? when.format(e.t) : vi`trước đây`); return li;
+  }));
+  text('boardMine', all && at ? vi`Bạn đang đứng hạng ${at}!` : best ? vi`Điểm của bạn: ${points(m, best.v)}. Vượt ${points(m, list.at(-1).v)} để vào top 10!` : '');
+  text('boardNote', all ? vi`Bảng chung của mọi người chơi, tính theo giờ Việt Nam.` : all === null ? vi`Không kết nối được bảng chung. Đây là điểm trên máy này.` : ''); text('boardEmpty', list.length ? '' : all === undefined ? vi`Đang tải bảng…` : vi`${PERIODS[p]} chưa có điểm nào. Chơi một ván để đứng đầu!`);
 }
 for (const [g, name] of [['ski', vi`VÈO! Trượt tuyết`], ['dance', vi`QUẨY!`], ['smash', vi`BỐP! Cầu lông`], ['party', vi`HỘI! Trò hội làng`]]) { const o = document.createElement('optgroup'); o.label = name; for (const [k, m] of Object.entries(MODES[g])) if (k !== 'doi') o.append(new Option(m.name, k)); $('boardMode').append(o); }
 Object.entries(PERIODS).forEach(([k, name], i) => { const l = document.createElement('label'); l.append(Object.assign(document.createElement('input'), { type: 'radio', name: 'period', value: k, checked: !i, onchange: drawBoard }), name); $('periods').append(l); });
@@ -876,7 +883,9 @@ function enter(k, said) {
   $('doorKeys').onclick = () => { wish = null; camera.close(); go(); }; door.onclose = () => { if (!done) { wish = null; camera.close(); tell(''); setState('pick'); } };
   at(); door.showModal(); if (sure) $('doorCam').onclick(); addEventListener('pointerdown', () => audio.start(), { once: true }); // a browser keeps quiet until the page has been touched once
 }
-pickGame('ski'); { const k = Object.keys(SLUG).find((k) => SLUG[k] === location.pathname.split('/').pop() && k !== 'cung'), said = Number(new URLSearchParams(location.search).get('nguoi') ?? NaN); setState('menu'); if (k) enter(k, said); } camera.load();
-{ const [, what, eye] = /^#(tro|ngau)(-cam)?$/.exec(location.hash) ?? [], on = () => what === 'ngau' && $('random').onclick(); if (what) { history.replaceState(null, '', location.pathname + location.search); if (eye) openCamera().then((ok) => ok && on()); else { setState('pick'); on(); } } } // the archery page sends its players back to the games, or on to a random one
+pickGame('ski'); { const k = Object.keys(SLUG).find((k) => SLUG[k] === location.pathname.split('/').pop() && k !== 'cung'), said = Number(new URLSearchParams(location.search).get('nguoi') ?? NaN); setState('menu'); const start = () => {
+  if (k) enter(k, said);
+  const [, what, eye] = /^#(tro|ngau)(-cam)?$/.exec(location.hash) ?? [], on = () => what === 'ngau' && $('random').onclick(); if (what) { history.replaceState(null, '', location.pathname + location.search); if (eye) openCamera().then((ok) => ok && on()); else { setState('pick'); on(); } } // the archery page sends its players back to the games, or on to a random one
+}; if (debug) start(); else hello(store, (name) => { $('nick').value = name; start(); }); } camera.load(); // somebody new says a name first
 if (debug) window.veo = { get S() { return S; }, get racers() { return racers; }, get D() { return D; }, get G() { return G; }, get sides() { return sides; }, court, party, set order(l) { order = l; }, get order() { return order; }, set players(n) { want = n; pickMode(mode); }, guide, play, POSES, pick(g, m) { pickGame(g, m); setState('menu'); }, press(k, who = 0) { press(S.p, k, true, who); }, stage, get state() { return state; }, get quality() { return quality; }, get ema() { return ema; }, set quality(q) { quality = q; resize(); }, tracker, camera, world, cam, scene, renderer, heroes, choose, begin, results, finish, setState, snap() { snap = true; }, jump(d) { S.d = d; S.p.wasRamp = false; world.update(d, cam, clock, true); snap = true; }, go(sec, dt = 1 / 60) { let t = last; for (let i = 0; i < sec / dt; i++) { t += dt * 1000; frame(t, true); } last = performance.now(); } };
 if (!debug) renderer.setAnimationLoop((t) => frame(performance.now())); // the browser stops this loop when the tab is hidden

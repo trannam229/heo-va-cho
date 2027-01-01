@@ -4,7 +4,7 @@ import { figure } from './dance.js';
 import { SLIDES, WORDS } from './slides.js';
 const RAD = Math.PI / 180, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
 const LOOK = 4; // seconds a slide stays when the pop-up turns its own pages
-const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+export const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const man = ({ l, r, c = 0, x = 0, y = 0, run = false }) => figure({ c, run, arms: { L: { a: -l[0] * RAD, b: -l[1] * RAD }, R: { a: r[0] * RAD, b: r[1] * RAD } } }).replace('<svg', `<svg style="translate:${x * 14}% ${y * -14}%"`);
 const WORD = { '←': vi`trái`, '→': vi`phải`, '↑': vi`lên`, '↓': vi`xuống`, '␣': vi`phím cách` }, TURN = { '←': '→', '→': '←' };
 

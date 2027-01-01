@@ -15,6 +15,7 @@ import { clamp } from './pose.js';
 import { NAME } from './board.js';
 import * as audio from './audio.js';
 import { Guide } from './guide.js';
+import { hello } from './hello.js';
 import { mark } from './random.js';
 import * as track from './track.js';
 
@@ -196,6 +197,6 @@ document.addEventListener('visibilitychange', () => { if (debug) return; if (doc
 
 const from = location.hash.slice(1); if (['cam', 'phim'].includes(from)) { document.body.dataset.how = from; if (from === 'phim') text('mouseBtn', vi`Chơi`); } // how they already chose to play on the other page
 const leave = (to) => { location.href = `./?lang=${lang}#${to}${hands || document.body.dataset.how === 'cam' ? '-cam' : ''}`; };
-setState('menu');
+setState('menu'); if (!debug) hello(store, (name) => ($('nick').value = name));
 if (debug) window.phap = { get range() { return range; }, get state() { return state; }, get quality() { return quality; }, set quality(q) { quality = q; resize(); }, get ema() { return ema; }, archer, camera, valley, bow, cam, scene, renderer, aim, ptr, view, begin, setState, shoot, results, fresh, set hands(h) { hands = h; }, go(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) frame(performance.now(), dt); return state; } };
 else renderer.setAnimationLoop(() => frame(performance.now())); // the browser stops this loop when the tab is hidden

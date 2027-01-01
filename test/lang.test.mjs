@@ -22,4 +22,6 @@ const { vi, fill } = await import(fileURLToPath(new URL('js/lang.js', root))); a
 // who gets which page: the rules of vercel.json, as serve.mjs reads them too
 const { route } = await import('../tools/route.mjs');
 for (const [url, page] of [['/', '/vi.html'], ['/?lang=vi', '/vi.html'], ['/?lang=en', '/en.html'], ['/?lang=fr', '/vi.html'], ['/cung.html', '/cung-vi.html'], ['/cung.html?lang=vi', '/cung-vi.html'], ['/cung.html?lang=en', '/cung-en.html'], ['/js/game.js', '/js/game.js']]) assert.equal(route(new URL(url, 'http://x')), page, url);
+// the funny names for new players fit on the board in both languages and come through the server unchanged
+const { clean } = await import('../api/_board.mjs'), names = texts(/NAMES = \[.*?\]/.exec(read('js/hello.js'))[0]).flatMap((n) => [n, EN[n]]); assert(names.length > 40); assert.equal(new Set(names).size, names.length); for (const n of names) assert.equal(clean({ m: 'cho', v: 5000, n, h: 0, id: '00000000-0000-4000-8000-000000000001', pid: '00000000-0000-4000-8000-000000000002' }).n, n);
 console.log('language tests passed');
